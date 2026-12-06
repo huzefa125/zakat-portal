@@ -1,8 +1,8 @@
 // Stand-ins until campaigns have their own uploaded images (Phase 2).
 const placeholders = [
-  "/images/vegetables.jpg",
-  "/images/bread.jpg",
-  "/images/volunteers.jpg",
+  "/images/girl-gift.jpg",
+  "/images/meal.jpg",
+  "/images/kids-play.jpg",
 ];
 
 /** The same campaign always gets the same picture. */

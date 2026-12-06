@@ -9,10 +9,15 @@ export function AccountLink() {
   const { data: session } = authClient.useSession();
   const router = useRouter();
 
-  if (!session) return <Link href="/login">{t("login")}</Link>;
+  if (!session)
+    return (
+      <Link href="/login" className="text-black/70 hover:text-black">
+        {t("login")}
+      </Link>
+    );
   return (
     <button
-      className="hover:text-brand-600 cursor-pointer uppercase"
+      className="cursor-pointer text-black/70 hover:text-black"
       onClick={async () => {
         await authClient.signOut();
         router.push("/");

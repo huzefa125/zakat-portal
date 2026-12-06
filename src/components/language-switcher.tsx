@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { localeNames, routing, type AppLocale } from "@/i18n/routing";
 
-function changeLanguage(locale: string) {
+export function changeLanguage(locale: string) {
   const { name, maxAge } = routing.localeCookie as {
     name: string;
     maxAge: number;
@@ -60,7 +60,7 @@ export function LanguageSwitcher() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className="hover:border-ink aria-expanded:border-ink flex h-11 cursor-pointer items-center gap-2 rounded-3xl rounded-ss-md border border-black/15 bg-white px-4 text-sm font-semibold tracking-normal transition"
+        className="hover:border-ink aria-expanded:border-ink flex h-10 cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 text-sm font-medium transition"
       >
         <svg
           viewBox="0 0 24 24"
@@ -83,7 +83,7 @@ export function LanguageSwitcher() {
       <ul
         id={menuId}
         hidden={!open}
-        className="absolute end-0 top-full z-30 mt-2 w-44 rounded-3xl rounded-se-md border border-black/5 bg-white p-2 shadow-[0_20px_50px_-15px_rgb(0_0_0/0.3)]"
+        className="absolute end-0 top-full z-30 mt-2 w-44 rounded-3xl border border-black/5 bg-white p-2 shadow-[0_20px_50px_-15px_rgb(0_0_0/0.3)]"
       >
         {routing.locales.map((locale) => {
           const selected = locale === current;
@@ -96,7 +96,7 @@ export function LanguageSwitcher() {
                 onClick={() =>
                   selected ? setOpen(false) : changeLanguage(locale)
                 }
-                className="hover:bg-brand-50 aria-[current]:bg-ink flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-start text-sm font-semibold tracking-normal transition aria-[current]:text-white"
+                className="hover:bg-brand-50 aria-[current]:bg-forest flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-start text-sm font-semibold tracking-normal transition aria-[current]:text-white"
               >
                 {/* Arabic script looks small at the Latin size. */}
                 <span className={locale === "en" ? "" : "text-base"}>

@@ -11,12 +11,14 @@ async function Form() {
 
 export default async function DonatePage() {
   const t = await getTranslations("Donate");
+  const campaigns = await getTranslations("Campaigns");
   return (
     <main>
       <SplitPage
         title={t("heading")}
         intro={t("intro")}
-        image="/images/hero.jpg"
+        tag={campaigns("tag")}
+        image="/images/children.jpg"
       >
         <Suspense fallback={<p>{t("working")}</p>}>
           <Form />

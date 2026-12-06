@@ -9,7 +9,7 @@ export async function AuthPage({ mode }: { mode: AuthMode }) {
       <SplitPage
         title={t(mode)}
         intro={t(`intro.${mode}`)}
-        image="/images/volunteers.jpg"
+        image="/images/kids-play.jpg"
       >
         <AuthForm mode={mode} />
       </SplitPage>

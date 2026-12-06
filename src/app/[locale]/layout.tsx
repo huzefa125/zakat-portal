@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import {
   Alexandria,
-  Gloock,
   Gulzar,
   Noto_Nastaliq_Urdu,
-  Schibsted_Grotesk,
+  Source_Serif_4,
 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
@@ -16,14 +15,8 @@ import { SiteNav } from "@/components/site-nav";
 import "../globals.css";
 
 // preload: false, so a font file is downloaded only by pages that use it.
-const latin = Schibsted_Grotesk({
+const latin = Source_Serif_4({
   variable: "--font-latin",
-  subsets: ["latin"],
-  preload: false,
-});
-const heading = Gloock({
-  variable: "--font-heading",
-  weight: "400",
   subsets: ["latin"],
   preload: false,
 });
@@ -45,7 +38,7 @@ const arabic = Alexandria({
 });
 
 const fontClass: Record<AppLocale, string> = {
-  en: `${latin.variable} ${heading.variable}`,
+  en: latin.variable,
   ur: `${urdu.variable} ${urduHeading.variable}`,
   ar: arabic.variable,
 };

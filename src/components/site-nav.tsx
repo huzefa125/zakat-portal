@@ -1,32 +1,40 @@
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
-import { AccountLink } from "./account-link";
-import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
+import { NavMenu } from "./nav-menu";
 
 export function SiteNav() {
   const t = useTranslations("Meta");
   const nav = useTranslations("Nav");
 
   return (
-    <header className="bg-sand/95 sticky top-0 z-20 backdrop-blur">
-      <nav className="container-page flex flex-wrap items-center gap-x-4 gap-y-3 py-4 text-[13px] font-semibold tracking-wide uppercase lg:gap-x-7">
-        <Link href="/" className="me-auto flex items-center gap-2.5 text-base">
-          <Logo className="size-12" />
-          <span className="max-sm:sr-only">{t("title")}</span>
+    <header className="sticky top-0 z-20 border-b border-black/5 bg-white/90 backdrop-blur">
+      <nav className="container-page grid h-20 grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+        <Link
+          href="/"
+          className="text-forest flex items-center gap-2 justify-self-start text-lg font-semibold"
+        >
+          <Logo className="size-10" />
+          {t("title")}
         </Link>
-        <div className="order-last flex w-full flex-wrap items-center gap-3 max-sm:text-[11px] max-sm:tracking-normal sm:gap-5 md:order-none md:me-auto md:w-auto">
+        <div className="flex items-center gap-5 text-sm max-md:hidden">
           <Suspense>
             <NavLinks />
           </Suspense>
-          <AccountLink />
         </div>
-        <LanguageSwitcher />
-        <Link href="/donate" className="btn-primary px-6 text-xs">
-          {nav("donate")}
-        </Link>
+        <div className="flex items-center gap-2 justify-self-end">
+          <Link
+            href="/donate"
+            className="btn-primary px-5 py-2.5 max-sm:hidden"
+          >
+            {nav("donate")}
+          </Link>
+          <Suspense>
+            <NavMenu />
+          </Suspense>
+        </div>
       </nav>
     </header>
   );

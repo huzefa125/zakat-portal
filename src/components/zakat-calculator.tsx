@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { formatUsd } from "@/lib/money";
 import { calculateZakat, type ZakatInput } from "@/lib/zakat";
+import { Folder } from "./folder";
 import { Field } from "./form";
 
 const fields: (keyof ZakatInput)[] = [
@@ -31,7 +32,7 @@ export function ZakatCalculator() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
       <form
-        className="card grid gap-5 sm:grid-cols-2"
+        className="grid gap-5 rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.35)] sm:grid-cols-2 sm:p-10"
         onSubmit={(e) => e.preventDefault()}
       >
         {fields.map((key) => (
@@ -49,28 +50,30 @@ export function ZakatCalculator() {
           />
         ))}
       </form>
-      <aside className="bg-ink flex flex-col gap-4 rounded-3xl rounded-ss-md p-8 text-white lg:sticky lg:top-24">
-        <p className="text-white/70">
-          {t("net", { amount: formatUsd(netCents, locale) })}
-        </p>
-        <p className="text-sm">{t("due")}</p>
-        <p className="text-white text-4xl font-bold" aria-live="polite">
-          {formatUsd(dueCents, locale)}
-        </p>
-        {belowNisab && <p>{t("belowNisab")}</p>}
-        {dueCents >= 100 && (
-          <Link
-            href={{
-              pathname: "/donate",
-              query: { amount: (dueCents / 100).toFixed(2) },
-            }}
-            className="btn-light"
-          >
-            {t("give")}
-          </Link>
-        )}
-        <p className="text-xs text-white/60">{t("note")}</p>
-      </aside>
+      <Folder tone="var(--color-forest)" className="lg:sticky lg:top-28">
+        <aside className="flex flex-col gap-4 p-8 pt-4 text-white">
+          <p className="text-white/70">
+            {t("net", { amount: formatUsd(netCents, locale) })}
+          </p>
+          <p className="text-sm">{t("due")}</p>
+          <p className="text-lime text-5xl" aria-live="polite">
+            {formatUsd(dueCents, locale)}
+          </p>
+          {belowNisab && <p>{t("belowNisab")}</p>}
+          {dueCents >= 100 && (
+            <Link
+              href={{
+                pathname: "/donate",
+                query: { amount: (dueCents / 100).toFixed(2) },
+              }}
+              className="btn-light"
+            >
+              {t("give")}
+            </Link>
+          )}
+          <p className="text-xs text-white/60">{t("note")}</p>
+        </aside>
+      </Folder>
     </div>
   );
 }

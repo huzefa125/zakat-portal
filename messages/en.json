@@ -4,8 +4,8 @@
     "description": "Give your Zakat securely online."
   },
   "Home": {
-    "heading": "Give your Zakat",
-    "intro": "Work out what you owe, choose where it goes, and give securely online. Your receipt arrives by email.",
+    "heading": "A brighter future starts with your Zakat",
+    "intro": "Work out what you owe, choose where it goes, and give securely online.",
     "donate": "Donate now",
     "campaigns": "See campaigns",
     "calculate": "Calculate your Zakat",
@@ -13,8 +13,8 @@
     "otherAmount": "Other amount (USD)",
     "notSure": "Not sure how much? Use the calculator",
     "allCampaigns": "View all campaigns",
-    "how": "How giving works",
-    "faqTitle": "Common questions",
+    "how": "Giving Zakat takes just a few minutes",
+    "faqTitle": "Frequently asked questions",
     "features": {
       "secure": {
         "title": "Secure payments",
@@ -91,12 +91,38 @@
         "title": "Zakat calculator",
         "text": "Estimate what is due on your savings and assets.",
         "action": "Calculate"
+      },
+      "community": {
+        "title": "Join the community",
+        "text": "Create an account for larger gifts.",
+        "action": "Sign up"
       }
     },
     "bandTitle": "Not sure how much to give?",
     "bandText": "The calculator estimates what is due on your savings and assets. You can also pick an amount here.",
     "ctaTitle": "Give your Zakat today",
-    "ctaText": "Your receipt arrives by email."
+    "ctaText": "Your receipt arrives by email.",
+    "faqIntro": "Answers to what donors ask most.",
+    "marquee": "let's help each other",
+    "bento": {
+      "statValue": "2.5%",
+      "statText": "of qualifying wealth held for one lunar year is due as Zakat.",
+      "heard": "Let them be heard",
+      "campaignsTag": "Campaigns",
+      "campaignsTitle": "Choose a cause to support",
+      "joinTitle": "Join our community of givers",
+      "joinAction": "Create account",
+      "calculatorTag": "Calculator",
+      "calculatorTitle": "Work out the Zakat you owe",
+      "explore": "Explore campaigns",
+      "home": "Your home for Zakat"
+    },
+    "community": {
+      "text": "Join our community of givers and be part of a positive change. So far:",
+      "label": "{count, plural, one {donor has already given} other {donors have already given}}",
+      "first": "Be one of the first to give",
+      "action": "Yes, I want to give"
+    }
   },
   "Nav": {
     "language": "Language",
@@ -105,7 +131,10 @@
     "login": "Log in",
     "logout": "Log out",
     "calculator": "Zakat calculator",
-    "home": "Home"
+    "home": "Home",
+    "contact": "Contact",
+    "menu": "Open menu",
+    "close": "Close menu"
   },
   "Campaigns": {
     "heading": "Campaigns",
@@ -117,7 +146,8 @@
     "progress": "Fundraising progress",
     "raised": "{amount} raised",
     "goal": "Goal {amount}",
-    "gifts": "{count, plural, =0 {Be the first to give} one {# gift} other {# gifts}}"
+    "gifts": "{count, plural, =0 {Be the first to give} one {# gift} other {# gifts}}",
+    "tag": "Zakat"
   },
   "Donate": {
     "heading": "Make a donation",
@@ -139,7 +169,9 @@
     "thankYou": "Thank you",
     "thankYouBody": "Your receipt will arrive by email once the payment is confirmed. Bank payments can take a few business days.",
     "intro": "Choose an amount and pay securely by card, bank account or another method.",
-    "stripeNote": "You will pay on Stripe's secure page. Your payment details never reach our servers."
+    "stripeNote": "You will pay on Stripe's secure page. Your payment details never reach our servers.",
+    "moreCampaigns": "Browse campaigns",
+    "home": "Back to home"
   },
   "Auth": {
     "login": "Log in",
@@ -212,5 +244,37 @@
     "title": "Page not found",
     "text": "This page does not exist or is no longer available.",
     "home": "Back to home"
+  },
+  "Contact": {
+    "tag": "Contact us",
+    "heading": "We'd love to hear from you",
+    "intro": "Questions about Zakat, a donation or a receipt? Send us a message and our team will reply by email.",
+    "faqTitle": "Questions about Zakat?",
+    "faqText": "Many common questions are already answered on our home page.",
+    "faqAction": "Read the answers",
+    "receiptTitle": "About a receipt",
+    "receiptText": "Receipts are emailed once a payment is confirmed. If yours has not arrived, include your receipt number or the email you gave.",
+    "calcTitle": "Not sure what you owe? Try the calculator",
+    "calcAction": "Open the Zakat calculator",
+    "formTitle": "Send a message",
+    "formIntro": "We reply to the email address you give here.",
+    "name": "Full name",
+    "email": "Email",
+    "topic": "What is it about?",
+    "topics": {
+      "general": "General",
+      "donation": "A donation",
+      "receipt": "A receipt",
+      "campaign": "A campaign"
+    },
+    "message": "Your message",
+    "send": "Send message",
+    "sending": "Sending…",
+    "sentTitle": "Message sent",
+    "sentText": "Thank you. We will reply to your email address.",
+    "tooMany": "Too many messages. Please try again in an hour.",
+    "captcha": "Please complete the security check.",
+    "unavailable": "The contact form is not available right now.",
+    "failed": "Something went wrong. Please try again."
   }
 }

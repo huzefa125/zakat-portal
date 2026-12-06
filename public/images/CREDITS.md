@@ -1,11 +1,11 @@
 # Placeholder photos
 
-Stock photos found through Openverse, listed there as public domain. Replace them with the organization's own photos before launch; they do not show its work or the people it helps.
+Stock photos found through Openverse, listed there as CC0 (public domain). Replace them with the organization's own photos before launch; they do not show its work or the people it helps.
 
-| File | Title | Creator | Licence | Source |
-| --- | --- | --- | --- | --- |
-| hero.jpg | Family Portrait | Family Moments | cc0 | https://stocksnap.io/photo/family-portrait-OIUD9DEKPG |
-| bread.jpg | Sandwich Bread | Brooke Cagle | cc0 | https://stocksnap.io/photo/sandwich-bread-NS5Q6MVMZQ |
-| volunteers.jpg | Children planting 43 trees annual | unknown | cc0 | https://www.rawpixel.com/image/9658472/image-plant-person-tree |
-| mosque.jpg | Mosque People | Pavlo Luchkovski | cc0 | https://stocksnap.io/photo/mosque-people-1MRH5HY5VD |
-| vegetables.jpg | Free closeup fresh vegetables table | unknown | cc0 | https://www.rawpixel.com/image/5927583/photo-image-public-domain-plant-fruit |
+| File | Title | Licence | Source |
+| --- | --- | --- | --- |
+| children.jpg | Cute Asian children smiling | cc0 | https://www.rawpixel.com/image/6112869/photo-image-public-domain-kid-person |
+| girl-gift.jpg | Young girl smiles receiving packet | cc0 | https://www.rawpixel.com/image/3372899/free-photo-image-children-african-smile-africa |
+| kids-play.jpg | Cute African kids playing | cc0 | https://www.rawpixel.com/image/6111633/photo-image-public-domain-kids-person |
+| meal.jpg | Community meal service event | cc0 | https://www.rawpixel.com/image/9658987/food |
+| mosque.jpg | Mosque People (Pavlo Luchkovski) | cc0 | https://stocksnap.io/photo/mosque-people-1MRH5HY5VD |

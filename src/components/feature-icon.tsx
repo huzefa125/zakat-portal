@@ -10,7 +10,7 @@ export type FeatureName = keyof typeof paths;
 
 export function FeatureIcon({ name }: { name: FeatureName }) {
   return (
-    <span className="bg-brand-50 text-brand-700 flex size-12 shrink-0 items-center justify-center rounded-2xl rounded-ss-sm">
+    <span className="text-forest flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"

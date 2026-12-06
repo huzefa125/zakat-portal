@@ -15,14 +15,20 @@ async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
   const locale = (await rootLocale()) as string;
   const campaign = await getCampaign(slug, locale);
   if (!campaign) notFound();
+  const t = await getTranslations("Campaigns");
+  const donate = await getTranslations("Donate");
   return (
     <SplitPage
       title={campaign.title}
       intro={campaign.description}
+      tag={t("tag")}
       image={campaignImage(campaign.slug)}
     >
       <div className="flex flex-col gap-6">
-        <CampaignProgress campaign={campaign} locale={locale} />
+        <h2 className="text-3xl">{donate("heading")}</h2>
+        <div className="bg-cream rounded-2xl p-4">
+          <CampaignProgress campaign={campaign} locale={locale} />
+        </div>
         <DonateSection campaignSlug={campaign.slug} />
       </div>
     </SplitPage>

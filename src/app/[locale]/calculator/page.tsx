@@ -6,11 +6,7 @@ export default async function CalculatorPage() {
   const t = await getTranslations("Calculator");
   return (
     <main>
-      <PageHeader
-        title={t("heading")}
-        intro={t("intro")}
-        image="/images/mosque.jpg"
-      />
+      <PageHeader title={t("heading")} intro={t("intro")} />
       <div className="container-page pt-2 pb-16">
         <ZakatCalculator />
       </div>

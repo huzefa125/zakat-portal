@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <main>
       <MessageCard>
-        <h1 className="text-3xl font-bold">{t("title")}</h1>
+        <h1 className="text-4xl">{t("title")}</h1>
         <p className="text-black/55">{t("text")}</p>
         <Link href="/" className="btn-primary">
           {t("home")}

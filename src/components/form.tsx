@@ -12,4 +12,4 @@ export function Field({
   );
 }
 
-export const buttonClass = "btn-primary w-full";
+export const buttonClass = "btn-primary w-full py-3.5 text-base";

@@ -7,6 +7,7 @@ const give = [
   { key: "donate", href: "/donate" },
   { key: "campaigns", href: "/campaigns" },
   { key: "calculator", href: "/calculator" },
+  { key: "contact", href: "/contact" },
 ] as const;
 
 export function SiteFooter() {
@@ -16,21 +17,21 @@ export function SiteFooter() {
   const t = useTranslations("Footer");
 
   return (
-    <footer className="bg-ink mt-auto text-white/70">
+    <footer className="bg-forest mt-auto text-white/70">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="flex items-center gap-2.5 text-lg font-bold text-white">
-            <Logo className="size-12 rounded-full bg-white p-1.5" />
+          <p className="flex items-center gap-2.5 text-xl text-white">
+            <Logo className="size-12 rounded-full bg-white p-1" />
             {meta("title")}
           </p>
           <p className="mt-4 max-w-sm text-sm">{t("about")}</p>
         </div>
         <div>
-          <p className="font-semibold text-white">{t("give")}</p>
+          <p className="text-lime font-medium">{t("give")}</p>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             {give.map(({ key, href }) => (
               <li key={key}>
-                <Link href={href} className="hover:text-white">
+                <Link href={href} className="hover:text-lime">
                   {nav(key)}
                 </Link>
               </li>
@@ -38,15 +39,15 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <p className="font-semibold text-white">{t("account")}</p>
+          <p className="text-lime font-medium">{t("account")}</p>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             <li>
-              <Link href="/login" className="hover:text-white">
+              <Link href="/login" className="hover:text-lime">
                 {auth("login")}
               </Link>
             </li>
             <li>
-              <Link href="/signup" className="hover:text-white">
+              <Link href="/signup" className="hover:text-lime">
                 {auth("signup")}
               </Link>
             </li>

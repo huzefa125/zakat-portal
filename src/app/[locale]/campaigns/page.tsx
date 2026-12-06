@@ -7,12 +7,8 @@ export default async function CampaignsPage() {
   const t = await getTranslations("Campaigns");
   return (
     <main>
-      <PageHeader
-        title={t("heading")}
-        intro={t("intro")}
-        image="/images/volunteers.jpg"
-      />
-      <div className="container-page pt-6 pb-16">
+      <PageHeader title={t("heading")} intro={t("intro")} />
+      <div className="container-page pt-2 pb-20">
         <Suspense fallback={<p>{t("loading")}</p>}>
           <CampaignList />
         </Suspense>

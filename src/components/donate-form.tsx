@@ -139,9 +139,10 @@ export function DonateForm({
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
       />
-      <label className="flex items-center gap-2 text-sm">
+      <label className="bg-brand-50 flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-sm">
         <input
           type="checkbox"
+          className="accent-forest size-4"
           checked={coverFee}
           onChange={(e) => setCoverFee(e.target.checked)}
         />
@@ -162,7 +163,7 @@ export function DonateForm({
           />
         </>
       )}
-      <p className="bg-brand-50 rounded-xl px-4 py-3 text-lg font-bold">
+      <p className="bg-cream rounded-2xl px-5 py-3 text-lg font-medium">
         {t("total", { total: formatUsd(total, locale) })}
       </p>
       <Turnstile key={attempt} onToken={setToken} />

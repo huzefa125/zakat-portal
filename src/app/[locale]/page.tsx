@@ -1,22 +1,31 @@
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { Backdrop } from "@/components/backdrop";
 import { CampaignList } from "@/components/campaign-list";
-import { FeatureIcon } from "@/components/feature-icon";
-import { HeroArt } from "@/components/hero-art";
-import { PhotoCard } from "@/components/photo-card";
+import { DonorCount } from "@/components/donor-count";
+import { Folder } from "@/components/folder";
+import { HeroBento } from "@/components/hero-bento";
+import { Marquee } from "@/components/marquee";
 import { QuickGive } from "@/components/quick-give";
-import { SectionHeading } from "@/components/section-heading";
+import { StepArt } from "@/components/step-art";
 import { Link } from "@/i18n/navigation";
 
-const features = ["secure", "receipt", "guest", "languages"] as const;
 const ways = [
-  { key: "general", href: "/donate", image: "/images/bread.jpg" },
-  { key: "campaigns", href: "/campaigns", image: "/images/volunteers.jpg" },
+  { key: "general", href: "/donate", image: "/images/meal.jpg" },
+  { key: "campaigns", href: "/campaigns", image: "/images/kids-play.jpg" },
   { key: "calculator", href: "/calculator", image: "/images/mosque.jpg" },
+  { key: "community", href: "/signup", image: "/images/children.jpg" },
 ] as const;
 const steps = ["s1", "s2", "s3"] as const;
 const faqs = ["what", "who", "login", "safe", "receipt", "fee"] as const;
+
+// Small photos floating around the donor count: [image, position].
+const floaters = [
+  ["/images/children.jpg", "start-0 top-6 size-20 sm:size-24"],
+  ["/images/kids-play.jpg", "start-[8%] bottom-4 size-16 sm:size-20"],
+  ["/images/girl-gift.jpg", "end-[4%] top-0 size-16 sm:size-20"],
+  ["/images/meal.jpg", "end-[10%] bottom-10 size-20 sm:size-24"],
+] as const;
 
 export default async function HomePage() {
   const t = await getTranslations("Home");
@@ -24,160 +33,182 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-col">
+      {/* Hero */}
       <section className="relative isolate overflow-hidden">
-        <Backdrop />
-        <div className="container-page grid items-center gap-8 pt-10 pb-20 lg:grid-cols-[1fr_1.1fr] lg:pt-14 lg:pb-24">
-          <div className="flex flex-col items-start gap-6">
-            <h1 className="text-5xl leading-[1.08] font-bold uppercase sm:text-6xl lg:text-7xl rtl:leading-normal">
-              {t("heading")}
-            </h1>
-            <p className="max-w-md text-lg text-black/60">{t("intro")}</p>
-            <div className="mt-2 flex flex-wrap gap-3">
-              <Link href="/donate" className="btn-primary">
-                {t("donate")}
-              </Link>
-              <Link
-                href="/calculator"
-                className="btn border-ink hover:bg-ink border hover:text-white"
+        <div
+          aria-hidden="true"
+          className="bg-lime/25 absolute start-1/2 top-0 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full blur-3xl rtl:translate-x-1/2"
+        />
+        <div className="container-page flex flex-col items-center pt-12 pb-16 text-center sm:pt-16">
+          <h1 className="max-w-3xl text-4xl leading-[1.1] sm:text-6xl rtl:leading-normal">
+            {t("heading")}
+          </h1>
+          <p className="mt-5 max-w-md text-black/60">{t("intro")}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/donate" className="btn-primary">
+              {t("donate")}
+            </Link>
+            <Link href="/calculator" className="btn-secondary">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-3 fill-current rtl:-scale-x-100"
               >
-                {t("calculate")}
-              </Link>
-            </div>
-          </div>
-          <HeroArt src="/images/hero.jpg" alt={t("heroAlt")} />
-        </div>
-      </section>
-
-      {/* Sits half over the hero. */}
-      <section className="container-page relative z-10 -mt-12">
-        <ul className="card grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((key) => (
-            <li key={key} className="flex flex-col gap-3">
-              <FeatureIcon name={key} />
-              <h2 className="text-xl font-bold">
-                {t(`features.${key}.title`)}
-              </h2>
-              <p className="text-sm text-black/55">
-                {t(`features.${key}.text`)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="container-page py-20">
-        <SectionHeading title={t("waysTitle")} intro={t("waysIntro")} />
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {ways.map(({ key, href, image }) => (
-            <li key={key}>
-              <PhotoCard
-                href={href}
-                image={image}
-                title={t(`ways.${key}.title`)}
-                text={t(`ways.${key}.text`)}
-                action={t(`ways.${key}.action`)}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="bg-white py-20">
-        <div className="container-page">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
-            <div className="max-w-xl">
-              <h2 className="text-4xl font-bold sm:text-5xl rtl:leading-normal">
-                {campaigns("heading")}
-              </h2>
-              <p className="mt-3 text-black/55">{campaigns("intro")}</p>
-            </div>
-            <Link
-              href="/campaigns"
-              className="btn border-ink hover:bg-ink border text-xs hover:text-white"
-            >
-              {t("allCampaigns")}
+                <path d="M6 4v16l14-8z" />
+              </svg>
+              {t("calculate")}
             </Link>
           </div>
-          <Suspense fallback={<p>{campaigns("loading")}</p>}>
-            <CampaignList limit={3} />
-          </Suspense>
+          <div className="mt-10 w-full text-start">
+            <HeroBento />
+          </div>
         </div>
       </section>
 
-      <section className="container-page py-20">
-        <SectionHeading title={t("how")} />
-        <ol className="grid gap-10 sm:grid-cols-3 sm:gap-6">
-          {steps.map((key, index) => (
-            <li key={key} className="relative text-center">
-              {index < steps.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute start-[calc(50%+2.5rem)] top-7 w-[calc(100%-3.5rem)] border-t-2 border-dashed border-black/15 max-sm:hidden"
-                />
-              )}
-              <span className="bg-ink text-white mx-auto flex size-14 items-center justify-center rounded-3xl rounded-ss-md text-xl font-bold">
-                {index + 1}
-              </span>
-              <h3 className="mt-5 text-2xl font-bold">
-                {t(`steps.${key}.title`)}
-              </h3>
-              <p className="mx-auto mt-2 max-w-xs text-black/55">
-                {t(`steps.${key}.text`)}
-              </p>
-            </li>
-          ))}
-        </ol>
+      {/* Steps on lime */}
+      <section className="container-page py-10">
+        <div className="bg-lime rounded-[2rem] px-6 py-14 text-center sm:px-12 sm:py-20">
+          <h2 className="mx-auto max-w-xl text-3xl leading-tight sm:text-4xl rtl:leading-normal">
+            {t("how")}
+          </h2>
+          <ol className="mt-14 grid gap-12 sm:grid-cols-3 sm:gap-8">
+            {steps.map((key) => (
+              <li key={key} className="flex flex-col items-center">
+                <StepArt name={key} />
+                <h3 className="mt-6 text-2xl">{t(`steps.${key}.title`)}</h3>
+                <p className="mt-2 max-w-60 text-sm text-black/70">
+                  {t(`steps.${key}.text`)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section className="bg-brand-700 py-20 text-white">
-        <div className="container-page grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      {/* Campaigns */}
+      <section className="container-page py-16">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-xl">
+            <h2 className="text-3xl sm:text-4xl rtl:leading-normal">
+              {campaigns("heading")}
+            </h2>
+            <p className="mt-3 text-black/55">{campaigns("intro")}</p>
+          </div>
+          <Link href="/campaigns" className="btn-secondary">
+            {t("allCampaigns")}
+          </Link>
+        </div>
+        <Suspense fallback={<p>{campaigns("loading")}</p>}>
+          <CampaignList limit={3} />
+        </Suspense>
+      </section>
+
+      {/* Community count */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-white via-[#f6faec] to-white py-20">
+        <div className="container-page relative">
+          {floaters.map(([src, position]) => (
+            <div
+              key={src}
+              aria-hidden="true"
+              className={`absolute overflow-hidden rounded-2xl max-md:hidden ${position}`}
+            >
+              <Image
+                src={src}
+                alt=""
+                fill
+                sizes="96px"
+                className="object-cover grayscale"
+              />
+            </div>
+          ))}
+          <div className="relative mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
+            <p className="text-xl sm:text-2xl">{t("community.text")}</p>
+            <Suspense fallback={<p className="h-32" />}>
+              <DonorCount />
+            </Suspense>
+            <Link href="/donate" className="btn-primary mt-2 py-2.5 text-xs">
+              {t("community.action")}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Marquee text={t("marquee")} />
+
+      {/* Ways to give */}
+      <section className="container-page py-16">
+        <div className="mx-auto mb-10 max-w-md text-center">
+          <h2 className="text-3xl sm:text-4xl">{t("waysTitle")}</h2>
+          <p className="mt-3 text-sm text-black/55">{t("waysIntro")}</p>
+        </div>
+        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {ways.map(({ key, href, image }) => (
+            <li key={key}>
+              <Link href={href} className="group block">
+                <Folder tone="#d4d4d4" className="aspect-[4/4.4]">
+                  <Image
+                    src={image}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 260px, 50vw"
+                    className="object-cover grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
+                  />
+                </Folder>
+                <h3 className="mt-3 text-lg">{t(`ways.${key}.title`)}</h3>
+                <p className="text-xs text-black/55">{t(`ways.${key}.text`)}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="container-page scroll-mt-24 py-10">
+        <div className="bg-cream rounded-[2rem] px-6 py-14 sm:px-14">
+          <div className="flex flex-col items-center text-center">
+            <span className="bg-lime flex size-14 items-center justify-center rounded-full text-3xl">
+              ?
+            </span>
+            <h2 className="mt-4 text-3xl sm:text-4xl">{t("faqTitle")}</h2>
+            <p className="mt-2 text-sm text-black/55">{t("faqIntro")}</p>
+          </div>
+          <div className="mt-10 border-b border-black/10">
+            {faqs.map((key) => (
+              <details
+                key={key}
+                className="group border-t border-black/10 py-5"
+              >
+                <summary className="text-forest flex cursor-pointer list-none items-center justify-between gap-4 text-lg [&::-webkit-details-marker]:hidden">
+                  {t(`faq.${key}.q`)}
+                  <span
+                    aria-hidden="true"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-sm transition group-open:rotate-45"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 max-w-2xl text-sm text-black/65">
+                  {t(`faq.${key}.a`)}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Closing band */}
+      <section className="container-page py-16">
+        <div className="bg-forest grid items-center gap-10 rounded-[2rem] px-6 py-14 text-white sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="flex flex-col items-start gap-5">
-            <h2 className="text-4xl font-bold sm:text-5xl rtl:leading-normal">
+            <h2 className="text-3xl sm:text-5xl rtl:leading-normal">
               {t("bandTitle")}
             </h2>
-            <p className="max-w-md text-white/80">{t("bandText")}</p>
+            <p className="max-w-md text-white/75">{t("bandText")}</p>
             <Link href="/calculator" className="btn-light">
               {t("calculate")}
             </Link>
           </div>
           <QuickGive />
-        </div>
-      </section>
-
-      <section className="container-page grid gap-10 py-20 lg:grid-cols-[1fr_1.5fr]">
-        <div>
-          <h2 className="text-4xl font-bold">{t("faqTitle")}</h2>
-        </div>
-        <div className="flex flex-col gap-3">
-          {faqs.map((key) => (
-            <details
-              key={key}
-              className="group rounded-3xl rounded-ss-md bg-white p-5 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.18)]"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                {t(`faq.${key}.q`)}
-                <span
-                  aria-hidden="true"
-                  className="bg-brand-50 flex size-8 shrink-0 items-center justify-center rounded-full text-lg transition group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <p className="mt-3 text-black/65">{t(`faq.${key}.a`)}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-brand-100 py-16">
-        <div className="container-page flex flex-col items-center gap-5 text-center">
-          <h2 className="text-4xl font-bold sm:text-5xl rtl:leading-normal">
-            {t("ctaTitle")}
-          </h2>
-          <p className="max-w-md">{t("ctaText")}</p>
-          <Link href="/donate" className="btn-primary">
-            {t("donate")}
-          </Link>
         </div>
       </section>
     </main>

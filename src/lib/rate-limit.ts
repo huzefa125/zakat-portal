@@ -6,6 +6,7 @@ const rules = {
   auth: { points: 20, duration: 10 * 60 },
   // Stops the sign-up and reset forms being used to flood one inbox.
   authEmail: { points: 6, duration: 60 * 60 },
+  contact: { points: 5, duration: 60 * 60 },
 } as const;
 
 const globalForLimits = globalThis as unknown as {

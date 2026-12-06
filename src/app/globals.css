@@ -1,30 +1,48 @@
 @import "tailwindcss";
 
-/* White, gray and black only. Red is kept for error messages. */
+/* Deep green, lime and near-black on white. Red is kept for error messages. */
 @theme {
-  --color-brand-50: #efefef;
-  --color-brand-100: #e4e4e4;
-  --color-brand-600: #404040;
-  --color-brand-700: #262626;
-  --color-sand: #f8f8f8;
-  --color-ink: #111111;
+  --color-brand-50: #f2f5ec;
+  --color-brand-100: #e4e9dc;
+  --color-brand-600: #1d5a42;
+  --color-brand-700: #0f3d2e;
+  --color-forest: #0f3d2e;
+  --color-lime: #c6ec72;
+  --color-lime-deep: #a9d94a;
+  --color-stone: #d5d9d4;
+  --color-cream: #efeee8;
+  --color-sand: #ffffff;
+  --color-ink: #1b1b1b;
+
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 body {
   background: var(--color-sand);
   color: var(--color-ink);
-  font-family: var(--font-latin), system-ui, sans-serif;
+  font-family: var(--font-latin), Georgia, serif;
 }
 
-/* English and Urdu have a heading font; Arabic headings use its text font. */
+/* English headings use the text font; Urdu has its own heading font. */
 h1,
 h2,
 h3 {
   font-family: var(--font-heading, inherit);
+  letter-spacing: -0.01em;
 }
 
-/* Both heading fonts come in one weight; don't let the browser fake bold. */
-html:is(:lang(en), :lang(ur)) :is(h1, h2, h3) {
+html:lang(en) :is(h1, h2, h3) {
+  font-weight: 500;
+}
+
+/* Gulzar comes in one weight; don't let the browser fake bold. */
+html:lang(ur) :is(h1, h2, h3) {
   font-synthesis-weight: none;
 }
 
@@ -46,9 +64,52 @@ html:lang(ur) :is(h1, h2, h3) {
   line-height: 2.2;
 }
 
-/* Rounded on three corners, nearly square at the leading top corner. */
 @utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-3xl rounded-ss-md px-7 py-3 text-sm font-semibold tracking-wide uppercase transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/*
+ * Folder outline: a tab on the leading 40% of the top edge, 16px tall,
+ * sloping down into a body with 24px corners. Browsers without shape()
+ * get a plain rounded card.
+ */
+.folder {
+  border-radius: 1.5rem;
+}
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .folder {
+    border-radius: 0;
+    clip-path: shape(
+      from 0 18px,
+      curve to 18px 0 with 0 0,
+      hline to 40%,
+      curve to calc(40% + 30px) 16px with calc(40% + 14px) 0 / calc(40% + 14px)
+        16px,
+      hline to calc(100% - 24px),
+      curve to 100% 40px with 100% 16px,
+      vline to calc(100% - 24px),
+      curve to calc(100% - 24px) 100% with 100% 100%,
+      hline to 24px,
+      curve to 0 calc(100% - 24px) with 0 100%,
+      close
+    );
+  }
+  .folder:dir(rtl) {
+    clip-path: shape(
+      from 100% 18px,
+      curve to calc(100% - 18px) 0 with 100% 0,
+      hline to 60%,
+      curve to calc(60% - 30px) 16px with calc(60% - 14px) 0 / calc(60% - 14px)
+        16px,
+      hline to 24px,
+      curve to 0 40px with 0 16px,
+      vline to calc(100% - 24px),
+      curve to 24px 100% with 0 100%,
+      hline to calc(100% - 24px),
+      curve to 100% calc(100% - 24px) with 100% 100%,
+      close
+    );
+  }
 }
 
 @layer components {
@@ -56,19 +117,22 @@ html:lang(ur) :is(h1, h2, h3) {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
   .card {
-    @apply rounded-3xl rounded-ss-md bg-white p-6 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.18)] sm:p-8;
+    @apply rounded-3xl border border-black/5 bg-white p-6 shadow-[0_10px_40px_-24px_rgb(0_0_0/0.2)] sm:p-8;
   }
   .btn-primary {
-    @apply btn bg-ink hover:bg-brand-600 text-white;
+    @apply btn bg-ink text-white hover:bg-black;
+  }
+  .btn-secondary {
+    @apply btn bg-black/[0.07] text-ink hover:bg-black/[0.12];
   }
   /* For dark backgrounds. */
   .btn-light {
-    @apply btn text-ink hover:bg-brand-100 bg-white;
+    @apply btn text-ink bg-white hover:bg-lime;
   }
   .input {
-    @apply focus:border-ink focus:ring-brand-100 w-full rounded-2xl rounded-ss-sm border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
+    @apply focus:border-forest focus:ring-lime/60 w-full rounded-2xl border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
   }
   .chip {
-    @apply hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink cursor-pointer rounded-2xl rounded-ss-sm border border-black/15 bg-white px-3 py-3 text-center font-semibold transition aria-pressed:text-white;
+    @apply hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest cursor-pointer rounded-full border border-black/15 bg-white px-3 py-2.5 text-center font-medium transition aria-pressed:text-white;
   }
 }

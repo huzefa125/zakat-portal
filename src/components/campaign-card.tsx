@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { campaignImage } from "@/lib/campaign-image";
 import type { CampaignView } from "@/modules/campaigns";
 import { CampaignProgress } from "./campaign-progress";
+import { ArrowDot } from "./folder";
 
 /** `wide` lays the photo beside the text, for when there is only one. */
 export async function CampaignCard({
@@ -20,10 +21,10 @@ export async function CampaignCard({
 
   return (
     <article
-      className={`group flex h-full flex-col overflow-hidden rounded-3xl rounded-ss-md bg-white shadow-[0_10px_40px_-20px_rgb(0_0_0/0.25)] transition hover:-translate-y-1 hover:shadow-[0_20px_50px_-20px_rgb(0_0_0/0.3)] ${wide ? "md:flex-row" : ""}`}
+      className={`group flex h-full flex-col gap-4 rounded-3xl border border-black/[0.08] bg-white p-3 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgb(0_0_0/0.35)] ${wide ? "md:flex-row md:gap-8" : ""}`}
     >
       <div
-        className={`relative aspect-[4/3] overflow-hidden ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
+        className={`relative aspect-[16/10] overflow-hidden rounded-2xl ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
       >
         <Image
           src={campaignImage(campaign.slug)}
@@ -36,24 +37,28 @@ export async function CampaignCard({
           }
           className="object-cover transition duration-500 group-hover:scale-105"
         />
+        <span className="text-forest absolute start-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium">
+          {t("tag")}
+        </span>
       </div>
       <div
-        className={`flex flex-1 flex-col gap-4 p-6 ${wide ? "md:justify-center md:p-10" : ""}`}
+        className={`flex flex-1 flex-col gap-3 px-2 pb-2 ${wide ? "md:justify-center md:py-6 md:pe-8" : ""}`}
       >
-        <h3 className={`font-bold ${wide ? "text-3xl" : "text-2xl"}`}>
+        <h3 className={`leading-snug ${wide ? "text-3xl" : "text-xl"}`}>
           <Link href={href}>{campaign.title}</Link>
         </h3>
         <p
-          className={`line-clamp-3 flex-1 text-black/55 ${wide ? "md:flex-none" : ""}`}
+          className={`line-clamp-2 flex-1 text-sm text-black/55 ${wide ? "md:flex-none" : ""}`}
         >
           {campaign.description}
         </p>
         <CampaignProgress campaign={campaign} locale={locale} />
         <Link
           href={href}
-          className={`btn-primary mt-1 text-xs ${wide ? "self-start" : ""}`}
+          className={`bg-cream hover:bg-lime mt-1 flex items-center justify-between gap-3 rounded-full py-1.5 ps-5 pe-1.5 text-sm font-medium transition ${wide ? "md:max-w-xs" : ""}`}
         >
           {t("give")}
+          <ArrowDot className="bg-ink text-white" />
         </Link>
       </div>
     </article>
