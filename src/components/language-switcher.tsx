@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { localeNames, routing, type AppLocale } from "@/i18n/routing";
 
-export function changeLanguage(locale: string) {
+function changeLanguage(locale: string) {
   const { name, maxAge } = routing.localeCookie as {
     name: string;
     maxAge: number;

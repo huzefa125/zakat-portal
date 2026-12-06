@@ -22,6 +22,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const needsCaptcha = mode !== "reset";
   const problem = (status: number) => t(status === 429 ? "tooMany" : "failed");
 
@@ -94,15 +95,30 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         />
       )}
       {mode !== "forgot" && (
-        <Field
-          label={t("password")}
-          name="password"
-          type="password"
-          dir="ltr"
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          minLength={mode === "login" ? undefined : 10}
-          required
-        />
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          {t(mode === "login" ? "passwordLogin" : "password")}
+          <span className="relative">
+            <input
+              name="password"
+              type={showPassword ? "text" : "password"}
+              dir="ltr"
+              autoComplete={
+                mode === "login" ? "current-password" : "new-password"
+              }
+              minLength={mode === "login" ? undefined : 10}
+              required
+              className="input pe-20 font-normal"
+            />
+            <button
+              type="button"
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full px-3 py-1.5 text-xs text-black/60 hover:bg-black/5 hover:text-black"
+            >
+              {t(showPassword ? "hide" : "show")}
+            </button>
+          </span>
+        </label>
       )}
       {needsCaptcha && <Turnstile key={attempt} onToken={setToken} />}
       {message && (
@@ -117,14 +133,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         {t(action)}
       </button>
       {mode === "login" && (
-        <p className="flex flex-wrap gap-3 text-sm">
-          <Link href="/forgot-password" className="underline">
+        <p className="flex flex-wrap justify-between gap-3 text-sm">
+          <Link
+            href="/forgot-password"
+            className="text-black/60 underline-offset-4 hover:text-black hover:underline"
+          >
             {t("forgot")}
           </Link>
-          <span>{t("noAccount")}</span>
-          <Link href="/signup" className="underline">
-            {t("signup")}
-          </Link>
+          <span className="text-black/60">
+            {t("noAccount")}{" "}
+            <Link
+              href="/signup"
+              className="text-forest font-medium underline-offset-4 hover:underline"
+            >
+              {t("signup")}
+            </Link>
+          </span>
         </p>
       )}
     </form>

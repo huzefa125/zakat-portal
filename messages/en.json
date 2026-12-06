@@ -122,6 +122,41 @@
       "label": "{count, plural, one {donor has already given} other {donors have already given}}",
       "first": "Be one of the first to give",
       "action": "Yes, I want to give"
+    },
+    "statement": {
+      "before": "Give your",
+      "highlight": "Zakat",
+      "after": "where it matters most"
+    },
+    "benefits": {
+      "tag": "Our promise",
+      "title": "Why give with us",
+      "explore": "See campaigns",
+      "lead": "We are here to",
+      "items": {
+        "secure": {
+          "label": "payments",
+          "aim": "Keep your payment safe"
+        },
+        "receipt": {
+          "label": "receipts",
+          "aim": "Confirm every gift"
+        },
+        "guest": {
+          "label": "guest giving",
+          "aim": "Make giving quick"
+        },
+        "languages": {
+          "label": "languages",
+          "aim": "Speak your language"
+        }
+      }
+    },
+    "words": "Purify|Give|Support|Uplift|Transform",
+    "closing": {
+      "title": "Give your Zakat today. Change a life tomorrow.",
+      "text": "Work out what you owe, choose where it goes, and get your receipt by email.",
+      "action": "Donate now"
     }
   },
   "Nav": {
@@ -171,7 +206,23 @@
     "intro": "Choose an amount and pay securely by card, bank account or another method.",
     "stripeNote": "You will pay on Stripe's secure page. Your payment details never reach our servers.",
     "moreCampaigns": "Browse campaigns",
-    "home": "Back to home"
+    "home": "Back to home",
+    "blessing": "May Allah reward you with goodness",
+    "nextTitle": "What happens next",
+    "next": {
+      "confirm": {
+        "title": "Your payment is confirmed",
+        "text": "Card payments confirm within moments. Bank payments can take a few business days."
+      },
+      "receipt": {
+        "title": "Your receipt is emailed",
+        "text": "A PDF receipt goes to your email once the payment is confirmed."
+      },
+      "work": {
+        "title": "Your Zakat goes to work",
+        "text": "Your gift goes to the campaign you chose, or to general Zakat."
+      }
+    }
   },
   "Auth": {
     "login": "Log in",
@@ -193,7 +244,11 @@
       "forgot": "Enter your email and we will send you a link to set a new password.",
       "reset": "Choose a new password for your account."
     },
-    "tooMany": "Too many attempts. Please try again in an hour."
+    "tooMany": "Too many attempts. Please try again in an hour.",
+    "panelTitle": "Your Zakat, given simply and securely.",
+    "passwordLogin": "Password",
+    "show": "Show",
+    "hide": "Hide"
   },
   "Email": {
     "verifySubject": "Verify your email",

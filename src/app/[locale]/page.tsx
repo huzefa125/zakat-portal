@@ -6,7 +6,12 @@ import { DonorCount } from "@/components/donor-count";
 import { Folder } from "@/components/folder";
 import { HeroBento } from "@/components/hero-bento";
 import { Marquee } from "@/components/marquee";
-import { QuickGive } from "@/components/quick-give";
+import {
+  Benefits,
+  ClosingBanner,
+  Statement,
+  WordStrip,
+} from "@/components/home-sections";
 import { StepArt } from "@/components/step-art";
 import { Link } from "@/i18n/navigation";
 
@@ -64,6 +69,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <Statement />
 
       {/* Steps on lime */}
       <section className="container-page py-10">
@@ -135,6 +142,8 @@ export default async function HomePage() {
 
       <Marquee text={t("marquee")} />
 
+      <Benefits />
+
       {/* Ways to give */}
       <section className="container-page py-16">
         <div className="mx-auto mb-10 max-w-md text-center">
@@ -196,21 +205,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Closing band */}
-      <section className="container-page py-16">
-        <div className="bg-forest grid items-center gap-10 rounded-[2rem] px-6 py-14 text-white sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          <div className="flex flex-col items-start gap-5">
-            <h2 className="text-3xl sm:text-5xl rtl:leading-normal">
-              {t("bandTitle")}
-            </h2>
-            <p className="max-w-md text-white/75">{t("bandText")}</p>
-            <Link href="/calculator" className="btn-light">
-              {t("calculate")}
-            </Link>
-          </div>
-          <QuickGive />
-        </div>
-      </section>
+      <WordStrip />
+
+      <ClosingBanner />
     </main>
   );
 }
