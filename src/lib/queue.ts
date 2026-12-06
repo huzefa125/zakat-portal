@@ -1,0 +1,54 @@
+import { fromPrisma, PgBoss } from "pg-boss";
+import type { Prisma } from "@/generated/prisma/client";
+
+export const QUEUES = {
+  sendReceipt: "send-receipt",
+  expirePending: "expire-pending",
+  sweepReceipts: "sweep-receipts",
+} as const;
+
+const globalForBoss = globalThis as unknown as { boss?: Promise<PgBoss> };
+
+async function start(options: { worker: boolean }) {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL is not set");
+  // Only the worker runs maintenance and schedules.
+  const boss = new PgBoss({
+    connectionString,
+    supervise: options.worker,
+    schedule: options.worker,
+  });
+  boss.on("error", (error) => console.error("pg-boss", error));
+  await boss.start();
+  await boss.createQueue(QUEUES.sendReceipt, {
+    retryLimit: 8,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
+  await boss.createQueue(QUEUES.expirePending);
+  await boss.createQueue(QUEUES.sweepReceipts);
+  return boss;
+}
+
+export function queue(options = { worker: false }) {
+  return (globalForBoss.boss ??= start(options).catch((error) => {
+    globalForBoss.boss = undefined;
+    throw error;
+  }));
+}
+
+/**
+ * Queues a receipt. Pass the transaction to make the job appear only if the
+ * surrounding change commits. Job data holds IDs only.
+ */
+export async function enqueueReceipt(
+  donationId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  const boss = await queue();
+  await boss.send(
+    QUEUES.sendReceipt,
+    { donationId },
+    tx ? { db: fromPrisma(tx) } : {},
+  );
+}

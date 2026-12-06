@@ -1,0 +1,71 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { captcha } from "better-auth/plugins";
+import { linkVerifiedDonor } from "@/modules/donors";
+import { db } from "./db";
+import { sendMail } from "./mail";
+import { toLocale, translatorFor } from "./translate";
+
+function languageOf(request?: Request) {
+  const match = request?.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)NEXT_LOCALE=([a-z]+)/);
+  return toLocale(match?.[1]);
+}
+
+async function sendAuthMail(
+  kind: "verify" | "reset",
+  to: string,
+  url: string,
+  request?: Request,
+) {
+  const t = await translatorFor(languageOf(request), "Email");
+  await sendMail({
+    to,
+    subject: t(`${kind}Subject`),
+    text: `${t(`${kind}Body`)}\n\n${url}`,
+  });
+}
+
+function create() {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set");
+  const turnstile = process.env.TURNSTILE_SECRET_KEY;
+  if (!turnstile) throw new Error("TURNSTILE_SECRET_KEY is not set");
+
+  return betterAuth({
+    secret,
+    baseURL: process.env.SITE_URL ?? "http://localhost:3000",
+    database: prismaAdapter(db(), { provider: "postgresql" }),
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, url }, request) =>
+        sendAuthMail("reset", user.email, url, request),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }, request) =>
+        sendAuthMail("verify", user.email, url, request),
+      afterEmailVerification: async (user) => {
+        await linkVerifiedDonor(user);
+      },
+    },
+    // Limits are applied in the route handler, shared across processes.
+    rateLimit: { enabled: false },
+    advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
+    plugins: [
+      captcha({ provider: "cloudflare-turnstile", secretKey: turnstile }),
+    ],
+  });
+}
+
+const globalForAuth = globalThis as unknown as {
+  auth?: ReturnType<typeof create>;
+};
+
+export const auth = () => (globalForAuth.auth ??= create());

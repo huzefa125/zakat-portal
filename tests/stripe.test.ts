@@ -1,0 +1,69 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { startCheckout } from "@/modules/donations";
+import { apiOverride, stripeGateway } from "@/modules/donations/stripe";
+
+// Runs the real Stripe library against stripe-mock (`npm run db:up`). The mock
+// checks each request against Stripe's API description but moves no money.
+afterAll(() => db().$disconnect());
+
+describe("Stripe gateway", () => {
+  it("sends requests Stripe's API accepts", async () => {
+    const donationId = randomUUID();
+    const page = await stripeGateway.createPage({
+      donationId,
+      lines: [
+        { name: "General Zakat", amountCents: 5000 },
+        { name: "Processing fee covered", amountCents: 181 },
+      ],
+      email: "mock@example.com",
+      language: "ur",
+      successUrl: "http://localhost:3000/donate/thank-you",
+      cancelUrl: "http://localhost:3000/donate?amount=50",
+      expiresAt: new Date(Date.now() + 3600 * 1000),
+    });
+    expect(page.id).toMatch(/^cs_/);
+    expect(page.url).toMatch(/^https:/);
+    await expect(stripeGateway.pageUrl(page.id)).resolves.not.toBeUndefined();
+    await expect(stripeGateway.expirePage(page.id)).resolves.toBeUndefined();
+  });
+
+  it("records the payment page on a new donation", async () => {
+    await db().donation.deleteMany();
+    await db().donor.deleteMany();
+    await db().setting.upsert({
+      where: { key: "guestThresholdCents" },
+      create: { key: "guestThresholdCents", value: 50_000 },
+      update: { value: 50_000 },
+    });
+    const result = await startCheckout(
+      {
+        checkoutId: randomUUID(),
+        amountCents: 5000,
+        coverFee: true,
+        language: "en",
+        name: "Mock Giver",
+        email: "mock@example.com",
+      },
+      null,
+      stripeGateway,
+    );
+    const saved = await db().donation.findUniqueOrThrow({
+      where: { id: result.donationId },
+    });
+    expect(saved.stripeCheckoutSessionId).toMatch(/^cs_/);
+    expect(result.url).toMatch(/^https:/);
+    expect(saved.status).toBe("PENDING");
+  });
+
+  it("refuses to point a live key anywhere but Stripe", () => {
+    expect(() => apiOverride("sk_live_x", "127.0.0.1:12111")).toThrow();
+    expect(apiOverride("sk_live_x", "")).toEqual({});
+    expect(apiOverride("sk_test_123", "stripemock:12111")).toEqual({
+      host: "stripemock",
+      port: "12111",
+      protocol: "http",
+    });
+  });
+});

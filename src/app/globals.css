@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* White, gray and black only. Red is kept for error messages. */
+@theme {
+  --color-brand-50: #efefef;
+  --color-brand-100: #e4e4e4;
+  --color-brand-600: #404040;
+  --color-brand-700: #262626;
+  --color-sand: #f8f8f8;
+  --color-ink: #111111;
+}
+
+body {
+  background: var(--color-sand);
+  color: var(--color-ink);
+  font-family: var(--font-latin), system-ui, sans-serif;
+}
+
+/* English and Urdu have a heading font; Arabic headings use its text font. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading, inherit);
+}
+
+/* Both heading fonts come in one weight; don't let the browser fake bold. */
+html:is(:lang(en), :lang(ur)) :is(h1, h2, h3) {
+  font-synthesis-weight: none;
+}
+
+:lang(ur) {
+  font-family: var(--font-urdu), serif;
+}
+
+:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+html:lang(ur) :is(h1, h2, h3) {
+  font-family: var(--font-heading), var(--font-urdu), serif;
+}
+
+/* Nastaliq letters are tall and clip at normal line height. */
+html:lang(ur) body,
+html:lang(ur) :is(h1, h2, h3) {
+  line-height: 2.2;
+}
+
+/* Rounded on three corners, nearly square at the leading top corner. */
+@utility btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-3xl rounded-ss-md px-7 py-3 text-sm font-semibold tracking-wide uppercase transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .card {
+    @apply rounded-3xl rounded-ss-md bg-white p-6 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.18)] sm:p-8;
+  }
+  .btn-primary {
+    @apply btn bg-ink hover:bg-brand-600 text-white;
+  }
+  /* For dark backgrounds. */
+  .btn-light {
+    @apply btn text-ink hover:bg-brand-100 bg-white;
+  }
+  .input {
+    @apply focus:border-ink focus:ring-brand-100 w-full rounded-2xl rounded-ss-sm border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
+  }
+  .chip {
+    @apply hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink cursor-pointer rounded-2xl rounded-ss-sm border border-black/15 bg-white px-3 py-3 text-center font-semibold transition aria-pressed:text-white;
+  }
+}

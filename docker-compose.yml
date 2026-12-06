@@ -1,0 +1,27 @@
+# Local development and tests only. The server runs PostgreSQL directly.
+name: zakat-portal
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: zakat
+      POSTGRES_PASSWORD: zakat_local
+      POSTGRES_DB: zakat
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zakat"]
+      interval: 2s
+      retries: 30
+
+  # Offline imitation of Stripe's API, used by the tests.
+  stripemock:
+    image: stripe/stripe-mock:latest
+    ports:
+      - "127.0.0.1:12111:12111"
+
+volumes:
+  pgdata:

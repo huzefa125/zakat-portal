@@ -1,0 +1,178 @@
+// Zakat Portal schema v1.
+// Money is always stored as integer cents (USD). Never use floats for amounts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Language {
+  en
+  ur
+  ar
+}
+
+enum DonationStatus {
+  PENDING
+  /// Paid by a method that settles later (such as a US bank debit). Final
+  /// once Stripe reports success or failure; the expiry job leaves it alone.
+  PROCESSING
+  PAID
+  FAILED
+  REFUNDED
+  DISPUTED
+}
+
+model Donor {
+  id              String     @id @default(cuid())
+  /// Stored lower-cased and trimmed, so one person maps to one row.
+  email           String     @unique
+  name            String
+  language        Language   @default(en)
+  /// Past guest donations may only be shown to an account once this is set.
+  emailVerifiedAt DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  /// The login account, once the donor has verified this email.
+  userId          String?    @unique
+  user            User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  donations       Donation[]
+}
+
+model Campaign {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  /// Per-language text: { "en": "...", "ur": "...", "ar": "..." }. "en" is required.
+  title       Json
+  description Json
+  imageId     String?
+  /// Fundraising target. Progress is shown publicly only when this is set.
+  goalCents   Int?
+  isActive    Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  donations   Donation[]
+}
+
+model Donation {
+  id                    String         @id @default(cuid())
+  donorId               String
+  donor                 Donor          @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  campaignId            String?
+  campaign              Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  /// Name as typed at checkout; printed on the receipt.
+  donorName             String
+  /// Random ID made by the browser, so a retried checkout reuses one donation.
+  checkoutId            String         @unique
+  /// Total returned to the donor (full or partial refunds).
+  refundedCents         Int            @default(0)
+  /// The gift itself, excluding any covered fee.
+  amountCents           Int
+  /// Extra paid by the donor through "cover the processing fee".
+  feeCoveredCents       Int            @default(0)
+  currency              String         @default("usd")
+  status                DonationStatus @default(PENDING)
+  isGuest               Boolean
+  /// Language used at checkout; receipts and emails use it.
+  language              Language
+  stripePaymentIntentId String?        @unique
+  /// The hosted payment page. Its PaymentIntent appears once the donor pays.
+  stripeCheckoutSessionId String?      @unique
+  paidAt                DateTime?
+  receiptSentAt         DateTime?
+  /// Set while a worker is sending, so two jobs cannot send the same receipt.
+  receiptClaimedAt      DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  /// Guest threshold check: this donor's donations in the last 24 hours.
+  @@index([donorId, createdAt])
+  @@index([campaignId])
+  @@index([status, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model ProcessedStripeEvent {
+  /// Stripe event ID (evt_...). The primary key is what prevents double processing.
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ---- Login (Better Auth) ----
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  donor         Donor?
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ---- Rate limiting (used by rate-limiter-flexible, not through Prisma) ----
+
+model RateLimit {
+  key    String  @id @db.VarChar(255)
+  points Int     @default(0)
+  expire BigInt?
+
+  @@map("rate_limit")
+}

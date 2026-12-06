@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { locale as rootLocale } from "next/root-params";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { CampaignProgress } from "@/components/campaign-progress";
+import { DonateSection } from "@/components/donate-section";
+import { SplitPage } from "@/components/split-page";
+import { campaignImage } from "@/lib/campaign-image";
+import { getCampaign } from "@/modules/campaigns";
+
+async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
+  const { slug } = await params;
+  const locale = (await rootLocale()) as string;
+  const campaign = await getCampaign(slug, locale);
+  if (!campaign) notFound();
+  return (
+    <SplitPage
+      title={campaign.title}
+      intro={campaign.description}
+      image={campaignImage(campaign.slug)}
+    >
+      <div className="flex flex-col gap-6">
+        <CampaignProgress campaign={campaign} locale={locale} />
+        <DonateSection campaignSlug={campaign.slug} />
+      </div>
+    </SplitPage>
+  );
+}
+
+export default async function CampaignPage({
+  params,
+}: PageProps<"/[locale]/campaigns/[slug]">) {
+  const t = await getTranslations("Campaigns");
+  return (
+    <main>
+      <Suspense
+        fallback={<p className="container-page py-12">{t("loading")}</p>}
+      >
+        <Campaign params={params} />
+      </Suspense>
+    </main>
+  );
+}
