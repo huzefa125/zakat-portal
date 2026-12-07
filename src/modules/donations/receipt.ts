@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { formatUsd } from "@/lib/money";
+import { QUEUES } from "@/lib/queue";
 import { toLocale, translatorFor } from "@/lib/translate";
 import { escapeHtml, renderReceiptPdf } from "./receipt-pdf";
 
@@ -94,7 +95,10 @@ export async function sendReceipt(
   return "sent" as const;
 }
 
-/** Paid donations still without a receipt after ten minutes. */
+/**
+ * Paid donations still without a receipt after ten minutes, and with no
+ * receipt job waiting or running, so a backlog is not queued twice.
+ */
 export async function unsentReceiptIds() {
   const rows = await db().donation.findMany({
     where: {
@@ -105,5 +109,13 @@ export async function unsentReceiptIds() {
     select: { id: true },
     take: 500,
   });
-  return rows.map((row) => row.id);
+  if (!rows.length) return [];
+  const ids = rows.map((row) => row.id);
+  const live = await db().$queryRaw<{ id: string }[]>`
+    SELECT data->>'donationId' AS id FROM pgboss.job
+    WHERE name = ${QUEUES.sendReceipt}
+      AND state IN ('created', 'retry', 'active')
+      AND data->>'donationId' = ANY(${ids})`;
+  const queued = new Set(live.map((row) => row.id));
+  return ids.filter((id) => !queued.has(id));
 }

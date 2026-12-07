@@ -1,13 +1,14 @@
 import { cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 
-/** How many different donors have a paid gift. */
+/** How many different donors have a paid gift. Counted in the database. */
 export async function donorCount() {
   "use cache";
   cacheLife("minutes");
-  const rows = await db().donation.groupBy({
-    by: ["donorId"],
-    where: { status: "PAID" },
-  });
-  return rows.length;
+  const [row] = await db().$queryRaw<[{ count: bigint }]>`
+    SELECT COUNT(DISTINCT "donorId") AS count
+    FROM "Donation"
+    WHERE status = 'PAID'
+  `;
+  return Number(row.count);
 }

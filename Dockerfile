@@ -1,0 +1,21 @@
+# Web app (Railway "web" service).
+# Migrations are not run here, so replicas starting together cannot race.
+# In Railway, set the service's Pre-Deploy Command to: npx prisma migrate deploy
+FROM node:26-slim
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
+
+COPY . .
+# Inlined into the browser bundle at build time, so it must be a build arg.
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+RUN npm run build \
+  && chown -R node:node /app/.next
+
+ENV NODE_ENV=production
+# The server only needs to write its cache in .next; everything else stays root-owned.
+USER node
+CMD ["sh", "-c", "npx next start -H 0.0.0.0 -p ${PORT:-3000}"]

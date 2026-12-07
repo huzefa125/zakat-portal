@@ -1,21 +1,30 @@
 import "dotenv/config";
 import { queue, QUEUES, enqueueReceipt } from "@/lib/queue";
 import {
+  closeReceiptBrowser,
   expirePendingDonations,
+  pruneProcessedEvents,
   sendReceipt,
   stripeGateway,
   unsentReceiptIds,
 } from "@/modules/donations";
 
+/** Receipts printed and mailed at the same time. */
+const RECEIPT_CONCURRENCY = Number(process.env.RECEIPT_CONCURRENCY) || 4;
+
 async function main() {
   const boss = await queue({ worker: true });
 
-  await boss.work<{ donationId: string }>(QUEUES.sendReceipt, async (jobs) => {
-    for (const job of jobs) {
-      const result = await sendReceipt(job.data.donationId);
-      console.log(`receipt ${job.data.donationId}: ${result}`);
-    }
-  });
+  await boss.work<{ donationId: string }>(
+    QUEUES.sendReceipt,
+    { localConcurrency: RECEIPT_CONCURRENCY },
+    async (jobs) => {
+      for (const job of jobs) {
+        const result = await sendReceipt(job.data.donationId);
+        console.log(`receipt ${job.data.donationId}: ${result}`);
+      }
+    },
+  );
 
   await boss.work(QUEUES.expirePending, async () => {
     const expired = await expirePendingDonations(stripeGateway);
@@ -27,13 +36,22 @@ async function main() {
     for (const id of await unsentReceiptIds()) await enqueueReceipt(id);
   });
 
+  await boss.work(QUEUES.pruneEvents, async () => {
+    const pruned = await pruneProcessedEvents();
+    if (pruned) console.log(`pruned ${pruned} old Stripe event IDs`);
+  });
+
   await boss.schedule(QUEUES.expirePending, "*/10 * * * *");
   await boss.schedule(QUEUES.sweepReceipts, "5-55/10 * * * *");
+  await boss.schedule(QUEUES.pruneEvents, "30 3 * * *");
   console.log("worker ready");
 
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {
-      boss.stop().finally(() => process.exit(0));
+      boss
+        .stop()
+        .then(closeReceiptBrowser)
+        .finally(() => process.exit(0));
     });
   }
 }

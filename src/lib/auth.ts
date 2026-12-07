@@ -37,6 +37,9 @@ function create() {
     secret,
     baseURL: process.env.SITE_URL ?? "http://localhost:3000",
     database: prismaAdapter(db(), { provider: "postgresql" }),
+    // A signed cookie holds the session for 5 minutes, so page views do not
+    // each query the database. A revoked session can live that long.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,

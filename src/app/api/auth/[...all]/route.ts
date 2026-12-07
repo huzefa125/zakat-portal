@@ -13,8 +13,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const pathname = new URL(request.url).pathname;
+  // Signing out is harmless and must always work.
+  if (pathname.endsWith("/sign-out")) return auth().handler(request);
   if (!(await allow("auth", clientIp(request)))) return tooMany();
-  if (sendsEmail.test(new URL(request.url).pathname)) {
+  if (sendsEmail.test(pathname)) {
     const body = await request
       .clone()
       .json()

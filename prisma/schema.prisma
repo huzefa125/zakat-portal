@@ -2,8 +2,9 @@
 // Money is always stored as integer cents (USD). Never use floats for amounts.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  previewFeatures = ["partialIndexes"]
+  output          = "../src/generated/prisma"
 }
 
 datasource db {
@@ -93,6 +94,8 @@ model Donation {
   @@index([donorId, createdAt])
   @@index([campaignId])
   @@index([status, createdAt])
+  /// Receipt safety sweep: paid donations still waiting for a receipt.
+  @@index([paidAt], map: "Donation_unsent_receipt_idx", where: raw("status = 'PAID' AND \"receiptSentAt\" IS NULL"))
 }
 
 model Setting {
@@ -106,6 +109,9 @@ model ProcessedStripeEvent {
   id          String   @id
   type        String
   processedAt DateTime @default(now())
+
+  /// Old rows are pruned daily.
+  @@index([processedAt])
 }
 
 // ---- Login (Better Auth) ----

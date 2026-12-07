@@ -1,0 +1,20 @@
+# Job worker (Railway "worker" service): receipts and checkout clean-up.
+# Playwright's image ships the Chromium that playwright-core 1.65.2 expects;
+# keep the tag in step with package-lock.json.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
+WORKDIR /app
+
+# Noto covers Arabic and Urdu, so receipts in those languages render.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends fonts-noto-core \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
+
+COPY . .
+ENV NODE_ENV=production
+# Not root: pwuser comes with the Playwright image and can run Chromium.
+USER pwuser
+CMD ["npx", "tsx", "src/worker/index.ts"]

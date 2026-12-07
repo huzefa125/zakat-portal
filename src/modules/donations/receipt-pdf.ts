@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, type Browser } from "playwright-core";
 import { directionOf, type AppLocale } from "@/i18n/routing";
 
 const fonts: Partial<Record<AppLocale, string>> = {
@@ -48,17 +48,41 @@ export async function renderReceiptPdf(
   </style><h1>${escapeHtml(content.title)}</h1><p><bdi>${escapeHtml(content.organisation)}</bdi></p>
   <table>${rows}</table><p>${escapeHtml(content.statement)}</p></html>`;
 
-  const browser = await chromium.launch({
-    channel: process.env.CHROMIUM_CHANNEL || undefined,
-  });
+  // Each receipt gets its own context: isolated, and cheap to open.
+  const context = await (
+    await browser()
+  ).newContext({ javaScriptEnabled: false });
   try {
-    const page = await browser.newPage({ javaScriptEnabled: false });
+    const page = await context.newPage();
     await page.setContent(html, { waitUntil: "load" });
     return await page.pdf({
       format: "Letter",
       margin: { top: "25mm", bottom: "25mm", left: "20mm", right: "20mm" },
     });
   } finally {
-    await browser.close();
+    await context.close();
   }
+}
+
+let shared: Promise<Browser> | undefined;
+
+/** One browser per process, started on first use and restarted if it dies. */
+function browser() {
+  return (shared ??= chromium
+    .launch({ channel: process.env.CHROMIUM_CHANNEL || undefined })
+    .then((started) => {
+      started.on("disconnected", () => (shared = undefined));
+      return started;
+    })
+    .catch((error) => {
+      shared = undefined;
+      throw error;
+    }));
+}
+
+/** Closes the shared browser, for a clean worker shutdown. */
+export async function closeReceiptBrowser() {
+  const current = shared;
+  shared = undefined;
+  if (current) await (await current).close().catch(() => {});
 }

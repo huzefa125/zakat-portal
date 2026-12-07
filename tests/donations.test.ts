@@ -6,8 +6,10 @@ import { queue, QUEUES } from "@/lib/queue";
 import {
   expirePendingDonations,
   handleStripeEvent,
+  pruneProcessedEvents,
   sendReceipt,
   startCheckout,
+  unsentReceiptIds,
 } from "@/modules/donations";
 import type { CheckoutInput } from "@/modules/donations/checkout";
 import type { PaymentGateway } from "@/modules/donations/stripe";
@@ -274,5 +276,37 @@ describe("receipts", () => {
     });
     await expect(sendReceipt(id, broken, render)).rejects.toThrow("smtp down");
     expect(await sendReceipt(id, async () => {}, render)).toBe("sent");
+  });
+
+  it("sweep skips a receipt that is already queued, then picks it up once the job is gone", async () => {
+    const id = await paidDonation();
+    await db().donation.update({
+      where: { id },
+      data: { paidAt: new Date(Date.now() - 20 * 60 * 1000) },
+    });
+    expect(await unsentReceiptIds()).not.toContain(id);
+
+    await db().$executeRaw`
+      UPDATE pgboss.job SET state = 'failed'
+      WHERE name = ${QUEUES.sendReceipt} AND data->>'donationId' = ${id}`;
+    expect(await unsentReceiptIds()).toContain(id);
+  });
+});
+
+describe("processed Stripe events", () => {
+  it("prunes only IDs older than 30 days", async () => {
+    await db().processedStripeEvent.createMany({
+      data: [
+        {
+          id: "evt_old",
+          type: "test",
+          processedAt: new Date(Date.now() - 31 * 86_400_000),
+        },
+        { id: "evt_new", type: "test" },
+      ],
+    });
+    expect(await pruneProcessedEvents()).toBe(1);
+    const left = await db().processedStripeEvent.findMany();
+    expect(left.map((row) => row.id)).toEqual(["evt_new"]);
   });
 });

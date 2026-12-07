@@ -145,6 +145,17 @@ async function apply(tx: Tx, event: Stripe.Event) {
 }
 
 /**
+ * Deletes event IDs older than 30 days. Stripe stops retrying an event after
+ * 3 days, so these can no longer arrive twice.
+ */
+export async function pruneProcessedEvents() {
+  const { count } = await db().processedStripeEvent.deleteMany({
+    where: { processedAt: { lt: new Date(Date.now() - 30 * 86_400_000) } },
+  });
+  return count;
+}
+
+/**
  * Applies a verified Stripe event once. The event ID, the donation change and
  * the receipt job commit together, so a failure leaves nothing half done.
  */

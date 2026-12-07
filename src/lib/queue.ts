@@ -5,6 +5,7 @@ export const QUEUES = {
   sendReceipt: "send-receipt",
   expirePending: "expire-pending",
   sweepReceipts: "sweep-receipts",
+  pruneEvents: "prune-events",
 } as const;
 
 const globalForBoss = globalThis as unknown as { boss?: Promise<PgBoss> };
@@ -15,6 +16,8 @@ async function start(options: { worker: boolean }) {
   // Only the worker runs maintenance and schedules.
   const boss = new PgBoss({
     connectionString,
+    // Web processes only queue jobs, so they need very few connections.
+    max: options.worker ? 5 : 2,
     supervise: options.worker,
     schedule: options.worker,
   });
@@ -27,6 +30,7 @@ async function start(options: { worker: boolean }) {
   });
   await boss.createQueue(QUEUES.expirePending);
   await boss.createQueue(QUEUES.sweepReceipts);
+  await boss.createQueue(QUEUES.pruneEvents);
   return boss;
 }
 

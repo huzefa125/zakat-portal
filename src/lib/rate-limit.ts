@@ -3,7 +3,9 @@ import { RateLimiterPostgres } from "rate-limiter-flexible";
 
 const rules = {
   checkout: { points: 10, duration: 10 * 60 },
-  auth: { points: 20, duration: 10 * 60 },
+  // Per IP. Room for many donors behind one shared address (mosque, office,
+  // mobile carrier); guessing at one account is capped by authEmail instead.
+  auth: { points: 60, duration: 10 * 60 },
   // Stops the sign-up and reset forms being used to flood one inbox.
   authEmail: { points: 6, duration: 60 * 60 },
   contact: { points: 5, duration: 60 * 60 },

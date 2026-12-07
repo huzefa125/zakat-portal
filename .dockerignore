@@ -1,0 +1,10 @@
+node_modules
+.next
+.mail
+.env*
+!.env.example
+.git
+coverage
+tests
+*.png
+!public/**
