@@ -13,6 +13,11 @@
   --color-cream: #efeee8;
   --color-sand: #ffffff;
   --color-ink: #1b1b1b;
+  /* From the emblem: its green and gold. */
+  --color-emerald: #0b4f35;
+  --color-emerald-deep: #083d29;
+  --color-gold: #e0a526;
+  --color-gold-soft: #f4d68a;
 
   --animate-marquee: marquee 40s linear infinite;
 
@@ -26,7 +31,7 @@
 body {
   background: var(--color-sand);
   color: var(--color-ink);
-  font-family: var(--font-latin), Georgia, serif;
+  font-family: var(--font-latin), "Segoe UI", Arial, sans-serif;
 }
 
 /* English headings use the text font; Urdu has its own heading font. */
@@ -38,7 +43,8 @@ h3 {
 }
 
 html:lang(en) :is(h1, h2, h3) {
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 /* Gulzar comes in one weight; don't let the browser fake bold. */
@@ -113,8 +119,9 @@ html:lang(ur) :is(h1, h2, h3) {
 }
 
 @layer components {
+  /* Wider on large screens, so big monitors are not mostly empty margin. */
   .container-page {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10 2xl:max-w-[96rem];
   }
   .card {
     @apply rounded-3xl border border-black/5 bg-white p-6 shadow-[0_10px_40px_-24px_rgb(0_0_0/0.2)] sm:p-8;

@@ -42,7 +42,7 @@ export function NavMenu() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full transition hover:bg-black/5"
+        className="flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full transition hover:bg-black/5 group-data-over/nav:hover:bg-white/10"
       >
         <span
           className={`h-0.5 w-6 rounded-full bg-current transition ${open ? "translate-y-1 rotate-45" : ""}`}
@@ -59,7 +59,7 @@ export function NavMenu() {
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }}
-        className="absolute end-0 top-full z-30 mt-3 w-72 rounded-3xl border border-black/5 bg-white p-3 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
+        className="text-ink absolute end-0 top-full z-30 mt-3 w-72 rounded-2xl border border-black/5 bg-white p-2 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
       >
         <nav className="flex flex-col">
           <NavLinks stacked />

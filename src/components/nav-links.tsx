@@ -1,6 +1,5 @@
 "use client";
 
-import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
@@ -16,28 +15,21 @@ export function NavLinks({ stacked = false }: { stacked?: boolean }) {
   const t = useTranslations("Nav");
   const pathname = usePathname();
 
-  return links.map(({ key, href }, index) => {
+  return links.map(({ key, href }) => {
     const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
     return (
-      <Fragment key={key}>
-        {index > 0 && !stacked && (
-          <span
-            aria-hidden="true"
-            className="size-1 rounded-full bg-black/25"
-          />
-        )}
-        <Link
-          href={href}
-          aria-current={active ? "page" : undefined}
-          className={
-            stacked
-              ? "hover:bg-brand-50 aria-[current]:bg-lime/50 rounded-2xl px-4 py-2.5 text-lg"
-              : "relative py-2 text-black/70 transition after:absolute after:inset-x-0 after:-bottom-[21px] after:h-0.5 after:rounded-full hover:text-black aria-[current]:text-black aria-[current]:after:bg-black"
-          }
-        >
-          {t(key)}
-        </Link>
-      </Fragment>
+      <Link
+        key={key}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={
+          stacked
+            ? "hover:bg-brand-50 aria-[current]:text-emerald aria-[current]:bg-brand-50 rounded-xl px-4 py-3 text-base font-medium"
+            : "after:bg-gold group-data-over/nav:text-white/80 group-data-over/nav:hover:text-white group-data-over/nav:aria-[current]:text-white aria-[current]:text-emerald relative py-2 font-medium text-black/65 transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:transition hover:text-black hover:after:scale-x-100 aria-[current]:after:scale-x-100"
+        }
+      >
+        {t(key)}
+      </Link>
     );
   });
 }

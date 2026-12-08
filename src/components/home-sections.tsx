@@ -80,7 +80,7 @@ export function WordStrip() {
       {[...words, ...words].map((word, i) => (
         <span key={i} className="flex items-center gap-8">
           {word}
-          <span aria-hidden="true" className="text-black/25">
+          <span aria-hidden="true" className="text-gold">
             →
           </span>
         </span>
@@ -103,57 +103,60 @@ export function WordStrip() {
   );
 }
 
-const bannerPhotos = [
-  ["/images/children.jpg", "h-44"],
-  ["/images/meal.jpg", "h-32"],
-  ["/images/girl-gift.jpg", "h-52"],
-  ["/images/kids-play.jpg", "h-40"],
-  ["/images/mosque.jpg", "h-48"],
-] as const;
-
-/** Last call to give, with a row of photos rising from the bottom edge. */
+/**
+ * Last call to give: a two-part card, the message and actions on green
+ * beside one large photo that fades into the green where they meet.
+ */
 export function ClosingBanner() {
   const t = useTranslations("Home.closing");
-  const features = useTranslations("Home.features");
+  const home = useTranslations("Home");
   return (
-    <section className="container-page py-16">
-      <div className="bg-cream overflow-hidden rounded-[2rem] px-6 pt-12 sm:px-12">
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-          <h2 className="text-4xl leading-tight sm:text-5xl rtl:leading-normal">
+    <section className="container-page py-16 sm:py-24">
+      <div className="bg-emerald grid overflow-hidden rounded-[2rem] text-white lg:grid-cols-2">
+        <div className="flex flex-col justify-center px-7 py-12 sm:px-12 sm:py-16 lg:py-20 xl:px-16">
+          <h2 className="text-4xl leading-tight text-balance sm:text-5xl rtl:leading-normal">
             {t("title")}
           </h2>
-          <div className="flex flex-col items-start gap-4">
-            <p className="text-sm text-black/60">{t("text")}</p>
+          <p className="mt-5 max-w-md text-lg text-white/75">{t("text")}</p>
+          <div className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/donate"
-              className="bg-ink flex items-center gap-3 rounded-full py-1.5 ps-5 pe-1.5 text-sm text-white transition hover:bg-black"
+              className="bg-gold text-emerald-deep hover:bg-gold-soft focus-visible:outline-gold-soft flex items-center gap-3 rounded-full py-1.5 ps-6 pe-1.5 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {t("action")}
-              <ArrowDot className="text-ink size-8 bg-white" />
+              <ArrowDot className="bg-emerald-deep text-gold size-10" />
+            </Link>
+            <Link
+              href="/calculator"
+              className="flex items-center rounded-full border border-white/30 px-6 py-3 font-medium transition hover:border-white hover:bg-white/10"
+            >
+              {home("calculate")}
             </Link>
           </div>
-        </div>
-        <div className="mt-12 grid grid-cols-3 items-end gap-3 sm:grid-cols-5">
-          {bannerPhotos.map(([src, height], index) => (
-            <div
-              key={src}
-              className={`relative overflow-hidden rounded-t-3xl ${height} ${index > 2 ? "max-sm:hidden" : ""}`}
-            >
-              {index === 1 && (
-                <span className="absolute inset-x-2 top-2 z-10 flex items-center gap-2 rounded-xl bg-white/90 px-2.5 py-1.5 text-[11px] backdrop-blur">
-                  <span className="bg-ink size-2 shrink-0 rounded-full" />
-                  {features("secure.title")}
+          <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/15 pt-6 text-sm text-white/75">
+            {(["secure", "receipt"] as const).map((key) => (
+              <li key={key} className="flex items-center gap-2">
+                <span className="text-gold-soft">
+                  <FeatureIcon name={key} plain />
                 </span>
-              )}
-              <Image
-                src={src}
-                alt=""
-                fill
-                sizes="(min-width: 640px) 220px, 33vw"
-                className="object-cover"
-              />
-            </div>
-          ))}
+                {home(`features.${key}.title`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative min-h-72 sm:min-h-96">
+          <Image
+            src="/images/children.jpg"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+          />
+          {/* Blends the photo into the green panel beside (or above) it. */}
+          <div
+            aria-hidden="true"
+            className="from-emerald absolute inset-0 bg-linear-to-b to-transparent to-30% lg:bg-linear-to-r lg:to-40% rtl:lg:bg-linear-to-l"
+          />
         </div>
       </div>
     </section>

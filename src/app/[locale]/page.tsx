@@ -5,6 +5,7 @@ import { CampaignList } from "@/components/campaign-list";
 import { DonorCount } from "@/components/donor-count";
 import { Folder } from "@/components/folder";
 import { HeroBento } from "@/components/hero-bento";
+import { HomeHero } from "@/components/home-hero";
 import { Marquee } from "@/components/marquee";
 import {
   Benefits,
@@ -38,39 +39,19 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-col">
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden">
+      <HomeHero />
+
+      {/* The earlier hero, now the second section: a heading line over the card collage. */}
+      <section className="relative isolate overflow-hidden pb-16">
         <div
           aria-hidden="true"
           className="bg-lime/25 absolute start-1/2 top-0 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full blur-3xl rtl:translate-x-1/2"
         />
-        <div className="container-page flex flex-col items-center pt-12 pb-16 text-center sm:pt-16">
-          <h1 className="max-w-3xl text-4xl leading-[1.1] sm:text-6xl rtl:leading-normal">
-            {t("heading")}
-          </h1>
-          <p className="mt-5 max-w-md text-black/60">{t("intro")}</p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/donate" className="btn-primary">
-              {t("donate")}
-            </Link>
-            <Link href="/calculator" className="btn-secondary">
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="size-3 fill-current rtl:-scale-x-100"
-              >
-                <path d="M6 4v16l14-8z" />
-              </svg>
-              {t("calculate")}
-            </Link>
-          </div>
-          <div className="mt-10 w-full text-start">
-            <HeroBento />
-          </div>
+        <Statement />
+        <div className="container-page -mt-4 sm:-mt-8">
+          <HeroBento />
         </div>
       </section>
-
-      <Statement />
 
       {/* Steps on lime */}
       <section className="container-page py-10">

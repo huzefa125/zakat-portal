@@ -8,7 +8,27 @@ const paths = {
 
 export type FeatureName = keyof typeof paths;
 
-export function FeatureIcon({ name }: { name: FeatureName }) {
+/** `plain` draws only the icon, in the current text color, without the badge. */
+export function FeatureIcon({
+  name,
+  plain = false,
+}: {
+  name: FeatureName;
+  plain?: boolean;
+}) {
+  if (plain)
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="size-5 shrink-0 fill-none stroke-current"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={paths[name]} />
+      </svg>
+    );
   return (
     <span className="text-forest flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
       <svg

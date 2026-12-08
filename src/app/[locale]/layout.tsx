@@ -3,7 +3,7 @@ import {
   Alexandria,
   Gulzar,
   Noto_Nastaliq_Urdu,
-  Source_Serif_4,
+  Poppins,
 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
@@ -15,8 +15,10 @@ import { SiteNav } from "@/components/site-nav";
 import "../globals.css";
 
 // preload: false, so a font file is downloaded only by pages that use it.
-const latin = Source_Serif_4({
+// Poppins is not a variable font, so each weight in use is listed.
+const latin = Poppins({
   variable: "--font-latin",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   preload: false,
 });

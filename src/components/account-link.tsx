@@ -4,8 +4,9 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
+/** Navbar style: a quiet text button that reads on white and over the hero. */
 const pill =
-  "flex h-10 cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-medium transition hover:border-ink";
+  "flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium transition hover:bg-black/5 group-data-over/nav:hover:bg-white/10";
 
 function PersonIcon() {
   return (

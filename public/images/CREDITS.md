@@ -9,3 +9,4 @@ Stock photos found through Openverse, listed there as CC0 (public domain). Repla
 | kids-play.jpg | Cute African kids playing | cc0 | https://www.rawpixel.com/image/6111633/photo-image-public-domain-kids-person |
 | meal.jpg | Community meal service event | cc0 | https://www.rawpixel.com/image/9658987/food |
 | mosque.jpg | Mosque People (Pavlo Luchkovski) | cc0 | https://stocksnap.io/photo/mosque-people-1MRH5HY5VD |
+| hero-mosque.jpg | Sunset and Şemsi Ahmed Paşa Mosque (resized to 2560px) | cc0 | https://commons.wikimedia.org/w/index.php?curid=146121878 |
