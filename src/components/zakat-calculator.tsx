@@ -32,7 +32,7 @@ export function ZakatCalculator() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
       <form
-        className="grid gap-5 rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.35)] sm:grid-cols-2 sm:p-10"
+        className="grid gap-5 rounded-none border border-black/[0.08] bg-white p-6 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.35)] sm:grid-cols-2 sm:p-10"
         onSubmit={(e) => e.preventDefault()}
       >
         {fields.map((key) => (

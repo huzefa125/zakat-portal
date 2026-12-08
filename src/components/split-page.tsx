@@ -24,7 +24,7 @@ export function SplitPage({
     <>
       <PageHeader title={title} intro={intro} tag={tag} />
       <div className="container-page grid items-start gap-6 pb-20 lg:grid-cols-[1.35fr_1fr]">
-        <div className="rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.35)] sm:p-10">
+        <div className="rounded-none border border-black/[0.08] bg-white p-6 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.35)] sm:p-10">
           {children}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-28">
@@ -40,7 +40,7 @@ export function SplitPage({
           {(["secure", "receipt"] as const).map((key) => (
             <div
               key={key}
-              className="bg-cream flex items-start gap-4 rounded-3xl p-5"
+              className="bg-cream flex items-start gap-4 rounded-none p-5"
             >
               <FeatureIcon name={key} />
               <div>

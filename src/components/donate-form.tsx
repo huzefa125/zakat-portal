@@ -139,7 +139,7 @@ export function DonateForm({
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
       />
-      <label className="bg-brand-50 flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-sm">
+      <label className="bg-brand-50 flex cursor-pointer items-center gap-3 rounded-none px-4 py-3 text-sm">
         <input
           type="checkbox"
           className="accent-forest size-4"
@@ -163,7 +163,7 @@ export function DonateForm({
           />
         </>
       )}
-      <p className="bg-cream rounded-2xl px-5 py-3 text-lg font-medium">
+      <p className="bg-cream rounded-none px-5 py-3 text-lg font-medium">
         {t("total", { total: formatUsd(total, locale) })}
       </p>
       <Turnstile key={attempt} onToken={setToken} />

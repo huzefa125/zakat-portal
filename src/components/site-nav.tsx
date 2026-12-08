@@ -39,7 +39,7 @@ export function SiteNav() {
           </span>
           <Link
             href="/donate"
-            className="bg-emerald hover:bg-emerald-deep group-data-over/nav:bg-gold group-data-over/nav:text-emerald-deep group-data-over/nav:hover:bg-gold-soft ms-2 flex h-11 items-center rounded-full px-7 text-sm font-semibold text-white transition max-sm:hidden"
+            className="btn-primary group-data-over/nav:[--btn-fill:#fff] group-data-over/nav:[--btn-fill-text:var(--color-emerald-deep)] ms-2 h-11 px-7 max-sm:hidden"
           >
             {nav("donate")}
           </Link>

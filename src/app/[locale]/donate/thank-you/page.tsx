@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowDot } from "@/components/folder";
+import { AnimatedWords } from "@/components/animated-words";
 import { PaymentResult } from "@/components/payment-result";
 import { Link } from "@/i18n/navigation";
 
@@ -26,8 +26,8 @@ export default async function ThankYouPage() {
         className="bg-lime/25 absolute start-1/2 -top-24 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full blur-3xl rtl:translate-x-1/2"
       />
       <div className="container-page py-10 sm:py-14">
-        <div className="grid overflow-hidden rounded-[2rem] border border-black/[0.08] bg-white p-3 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] lg:grid-cols-[1fr_1.15fr]">
-          <div className="bg-lime relative flex min-h-80 flex-col items-center justify-center overflow-hidden rounded-[1.6rem] p-8 text-center">
+        <div className="grid overflow-hidden rounded-none border border-black/[0.08] bg-white p-3 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] lg:grid-cols-[1fr_1.15fr]">
+          <div className="bg-lime relative flex min-h-80 flex-col items-center justify-center overflow-hidden rounded-none p-8 text-center">
             {confetti.map(([position, size, colour]) => (
               <span
                 key={position}
@@ -55,7 +55,7 @@ export default async function ThankYouPage() {
 
           <div className="flex flex-col px-4 py-8 sm:px-10 sm:py-10 lg:px-14">
             <h1 className="text-4xl sm:text-5xl rtl:leading-normal">
-              {t("thankYou")}
+              <AnimatedWords text={t("thankYou")} />
             </h1>
             <p className="mt-3 max-w-md text-black/60">{t("thankYouBody")}</p>
 
@@ -66,9 +66,9 @@ export default async function ThankYouPage() {
               {steps.map((key, index) => (
                 <li
                   key={key}
-                  className="bg-cream flex items-start gap-4 rounded-2xl p-4"
+                  className="bg-cream flex items-start gap-4 rounded-none p-4"
                 >
-                  <span className="bg-ink flex size-8 shrink-0 items-center justify-center rounded-full text-sm text-white">
+                  <span className="bg-emerald-deep flex size-8 shrink-0 items-center justify-center rounded-full text-sm text-white">
                     {index + 1}
                   </span>
                   <div>
@@ -82,12 +82,8 @@ export default async function ThankYouPage() {
             </ol>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/campaigns"
-                className="bg-ink flex items-center gap-3 rounded-full py-1.5 ps-5 pe-1.5 text-sm text-white transition hover:bg-black"
-              >
+              <Link href="/campaigns" className="btn-primary">
                 {t("moreCampaigns")}
-                <ArrowDot className="text-ink size-8 bg-white" />
               </Link>
               <Link href="/" className="btn-secondary">
                 {t("home")}

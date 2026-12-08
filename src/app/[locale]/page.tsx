@@ -1,37 +1,16 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { CampaignList } from "@/components/campaign-list";
-import { DonorCount } from "@/components/donor-count";
-import { Folder } from "@/components/folder";
 import { HeroBento } from "@/components/hero-bento";
+import { FaqSection } from "@/components/home-faq";
 import { HomeHero } from "@/components/home-hero";
-import { Marquee } from "@/components/marquee";
-import {
-  Benefits,
-  ClosingBanner,
-  Statement,
-  WordStrip,
-} from "@/components/home-sections";
+import { ImpactSection } from "@/components/home-impact";
+// import { Marquee } from "@/components/marquee";
+import { Benefits, ClosingBanner, Statement } from "@/components/home-sections";
 import { StepArt } from "@/components/step-art";
 import { Link } from "@/i18n/navigation";
 
-const ways = [
-  { key: "general", href: "/donate", image: "/images/meal.jpg" },
-  { key: "campaigns", href: "/campaigns", image: "/images/kids-play.jpg" },
-  { key: "calculator", href: "/calculator", image: "/images/mosque.jpg" },
-  { key: "community", href: "/signup", image: "/images/children.jpg" },
-] as const;
 const steps = ["s1", "s2", "s3"] as const;
-const faqs = ["what", "who", "login", "safe", "receipt", "fee"] as const;
-
-// Small photos floating around the donor count: [image, position].
-const floaters = [
-  ["/images/children.jpg", "start-0 top-6 size-20 sm:size-24"],
-  ["/images/kids-play.jpg", "start-[8%] bottom-4 size-16 sm:size-20"],
-  ["/images/girl-gift.jpg", "end-[4%] top-0 size-16 sm:size-20"],
-  ["/images/meal.jpg", "end-[10%] bottom-10 size-20 sm:size-24"],
-] as const;
 
 export default async function HomePage() {
   const t = await getTranslations("Home");
@@ -55,7 +34,7 @@ export default async function HomePage() {
 
       {/* Steps on lime */}
       <section className="container-page py-10">
-        <div className="bg-lime rounded-[2rem] px-6 py-14 text-center sm:px-12 sm:py-20">
+        <div className="bg-lime rounded-none px-6 py-14 text-center sm:px-12 sm:py-20">
           <h2 className="mx-auto max-w-xl text-3xl leading-tight sm:text-4xl rtl:leading-normal">
             {t("how")}
           </h2>
@@ -91,102 +70,13 @@ export default async function HomePage() {
         </Suspense>
       </section>
 
-      {/* Community count */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-b from-white via-[#f6faec] to-white py-20">
-        <div className="container-page relative">
-          {floaters.map(([src, position]) => (
-            <div
-              key={src}
-              aria-hidden="true"
-              className={`absolute overflow-hidden rounded-2xl max-md:hidden ${position}`}
-            >
-              <Image
-                src={src}
-                alt=""
-                fill
-                sizes="96px"
-                className="object-cover grayscale"
-              />
-            </div>
-          ))}
-          <div className="relative mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
-            <p className="text-xl sm:text-2xl">{t("community.text")}</p>
-            <Suspense fallback={<p className="h-32" />}>
-              <DonorCount />
-            </Suspense>
-            <Link href="/donate" className="btn-primary mt-2 py-2.5 text-xs">
-              {t("community.action")}
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ImpactSection />
 
-      <Marquee text={t("marquee")} />
+      {/* <Marquee text={t("marquee")} /> */}
 
       <Benefits />
 
-      {/* Ways to give */}
-      <section className="container-page py-16">
-        <div className="mx-auto mb-10 max-w-md text-center">
-          <h2 className="text-3xl sm:text-4xl">{t("waysTitle")}</h2>
-          <p className="mt-3 text-sm text-black/55">{t("waysIntro")}</p>
-        </div>
-        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {ways.map(({ key, href, image }) => (
-            <li key={key}>
-              <Link href={href} className="group block">
-                <Folder tone="#d4d4d4" className="aspect-[4/4.4]">
-                  <Image
-                    src={image}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1024px) 260px, 50vw"
-                    className="object-cover grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
-                  />
-                </Folder>
-                <h3 className="mt-3 text-lg">{t(`ways.${key}.title`)}</h3>
-                <p className="text-xs text-black/55">{t(`ways.${key}.text`)}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* FAQ */}
-      <section id="faq" className="container-page scroll-mt-24 py-10">
-        <div className="bg-cream rounded-[2rem] px-6 py-14 sm:px-14">
-          <div className="flex flex-col items-center text-center">
-            <span className="bg-lime flex size-14 items-center justify-center rounded-full text-3xl">
-              ?
-            </span>
-            <h2 className="mt-4 text-3xl sm:text-4xl">{t("faqTitle")}</h2>
-            <p className="mt-2 text-sm text-black/55">{t("faqIntro")}</p>
-          </div>
-          <div className="mt-10 border-b border-black/10">
-            {faqs.map((key) => (
-              <details
-                key={key}
-                className="group border-t border-black/10 py-5"
-              >
-                <summary className="text-forest flex cursor-pointer list-none items-center justify-between gap-4 text-lg [&::-webkit-details-marker]:hidden">
-                  {t(`faq.${key}.q`)}
-                  <span
-                    aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-sm transition group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 max-w-2xl text-sm text-black/65">
-                  {t(`faq.${key}.a`)}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <WordStrip />
+      <FaqSection />
 
       <ClosingBanner />
     </main>

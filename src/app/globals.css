@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
-/* Deep green, lime and near-black on white. Red is kept for error messages. */
+/*
+ * The emblem's deep green and gold on white, as in the home hero.
+ * Red is kept for error messages. The older names (forest, lime) now
+ * point at the same green and gold, so the whole site shares one palette.
+ */
 @theme {
-  --color-brand-50: #f2f5ec;
-  --color-brand-100: #e4e9dc;
-  --color-brand-600: #1d5a42;
-  --color-brand-700: #0f3d2e;
-  --color-forest: #0f3d2e;
-  --color-lime: #c6ec72;
-  --color-lime-deep: #a9d94a;
+  --color-brand-50: #f3f6f2;
+  --color-brand-100: #e3ebe5;
+  --color-brand-600: #0b4f35;
+  --color-brand-700: #083d29;
+  --color-forest: #083d29;
+  --color-lime: #f4d68a;
+  --color-lime-deep: #e0a526;
   --color-stone: #d5d9d4;
   --color-cream: #efeee8;
   --color-sand: #ffffff;
@@ -18,6 +22,8 @@
   --color-emerald-deep: #083d29;
   --color-gold: #e0a526;
   --color-gold-soft: #f4d68a;
+  /* Button green: a touch darker than a fresh leaf green, so white text on it stays readable. */
+  --color-leaf: #3b8249;
 
   --animate-marquee: marquee 40s linear infinite;
 
@@ -70,52 +76,81 @@ html:lang(ur) :is(h1, h2, h3) {
   line-height: 2.2;
 }
 
-@utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+/* Home hero entrance: words blur in one by one, the rest rises after them. */
+@keyframes hero-word-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(20px);
+  }
+}
+@keyframes hero-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@keyframes hero-zoom-in {
+  from {
+    scale: 1.12;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-word {
+    animation: hero-word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1)
+      var(--delay, 0ms) both;
+  }
+  .hero-rise {
+    animation: hero-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1)
+      var(--delay, 0ms) both;
+  }
+  .hero-zoom {
+    animation: hero-zoom-in 2.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 /*
- * Folder outline: a tab on the leading 40% of the top edge, 16px tall,
- * sloping down into a body with 24px corners. Browsers without shape()
- * get a plain rounded card.
+ * Sections rise into place as they scroll into view, like the hero's
+ * entrance. Browsers without scroll timelines show them as they are.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal,
+    main > section:not(:first-child) {
+      animation: hero-rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@utility btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-none px-6 py-3 text-[15px] leading-tight font-medium tracking-normal transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/*
+ * Folder outline: a square card with a tab on the leading 40% of the top
+ * edge, 16px tall, cut on a straight slant into the body. Sharp corners.
  */
 .folder {
-  border-radius: 1.5rem;
+  clip-path: polygon(
+    0 0,
+    40% 0,
+    calc(40% + 16px) 16px,
+    100% 16px,
+    100% 100%,
+    0 100%
+  );
 }
-@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
-  .folder {
-    border-radius: 0;
-    clip-path: shape(
-      from 0 18px,
-      curve to 18px 0 with 0 0,
-      hline to 40%,
-      curve to calc(40% + 30px) 16px with calc(40% + 14px) 0 / calc(40% + 14px)
-        16px,
-      hline to calc(100% - 24px),
-      curve to 100% 40px with 100% 16px,
-      vline to calc(100% - 24px),
-      curve to calc(100% - 24px) 100% with 100% 100%,
-      hline to 24px,
-      curve to 0 calc(100% - 24px) with 0 100%,
-      close
-    );
-  }
-  .folder:dir(rtl) {
-    clip-path: shape(
-      from 100% 18px,
-      curve to calc(100% - 18px) 0 with 100% 0,
-      hline to 60%,
-      curve to calc(60% - 30px) 16px with calc(60% - 14px) 0 / calc(60% - 14px)
-        16px,
-      hline to 24px,
-      curve to 0 40px with 0 16px,
-      vline to calc(100% - 24px),
-      curve to 24px 100% with 0 100%,
-      hline to calc(100% - 24px),
-      curve to 100% calc(100% - 24px) with 100% 100%,
-      close
-    );
-  }
+.folder:dir(rtl) {
+  clip-path: polygon(
+    100% 0,
+    60% 0,
+    calc(60% - 16px) 16px,
+    0 16px,
+    0 100%,
+    100% 100%
+  );
 }
 
 @layer components {
@@ -124,22 +159,113 @@ html:lang(ur) :is(h1, h2, h3) {
     @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10 2xl:max-w-[96rem];
   }
   .card {
-    @apply rounded-3xl border border-black/5 bg-white p-6 shadow-[0_10px_40px_-24px_rgb(0_0_0/0.2)] sm:p-8;
+    @apply rounded-none border border-black/5 bg-white p-6 shadow-[0_10px_40px_-24px_rgb(0_0_0/0.2)] sm:p-8;
+  }
+  /*
+   * Buttons, as in the home hero: pills that fill with a rising disc on
+   * hover. --btn-fill is the disc's colour, --btn-fill-text the text on it.
+   */
+  .btn-primary,
+  .btn-secondary,
+  .btn-light {
+    @apply btn relative isolate overflow-hidden;
+    transition-property: color, border-color, box-shadow;
+    transition-duration: 0.35s;
+  }
+  .btn-primary::before,
+  .btn-secondary::before,
+  .btn-light::before {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: -1;
+    width: 150%;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background: var(--btn-fill);
+    translate: -50% -50%;
+    scale: 0;
+    transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :is(.btn-primary, .btn-secondary, .btn-light):not(:disabled):hover {
+    color: var(--btn-fill-text);
+  }
+  :is(.btn-primary, .btn-secondary, .btn-light):not(:disabled):hover::before {
+    scale: 1;
   }
   .btn-primary {
-    @apply btn bg-ink text-white hover:bg-black;
+    @apply bg-leaf focus-visible:outline-leaf text-white focus-visible:outline-2 focus-visible:outline-offset-2;
+    --btn-fill: var(--color-emerald-deep);
+    --btn-fill-text: #fff;
   }
   .btn-secondary {
-    @apply btn bg-black/[0.07] text-ink hover:bg-black/[0.12];
+    @apply border-emerald/30 text-emerald-deep border;
+    --btn-fill: var(--color-emerald-deep);
+    --btn-fill-text: #fff;
   }
   /* For dark backgrounds. */
   .btn-light {
-    @apply btn text-ink bg-white hover:bg-lime;
+    @apply border border-white/70 text-white;
+    --btn-fill: #fff;
+    --btn-fill-text: var(--color-emerald-deep);
+  }
+  /* A primary button on a dark background fills white instead. */
+  .btn-on-dark {
+    --btn-fill: #fff;
+    --btn-fill-text: var(--color-emerald-deep);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.btn-primary, .btn-secondary, .btn-light)::before {
+      transition: none;
+    }
   }
   .input {
-    @apply focus:border-forest focus:ring-lime/60 w-full rounded-2xl border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
+    @apply focus:border-forest focus:ring-lime/60 w-full rounded-none border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
   }
   .chip {
-    @apply hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest cursor-pointer rounded-full border border-black/15 bg-white px-3 py-2.5 text-center font-medium transition aria-pressed:text-white;
+    @apply hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest cursor-pointer rounded-none border border-black/15 bg-white px-3 py-2.5 text-center font-medium transition aria-pressed:text-white;
+  }
+}
+
+/* FAQ answers slide open where the browser can animate <details>. */
+.faq-item {
+  interpolate-size: allow-keywords;
+}
+.faq-item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility 0.4s allow-discrete;
+}
+.faq-item[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-item::details-content {
+    transition: none;
+  }
+}
+
+/*
+ * Scroll-driven extras for the home page. Without scroll timelines (or with
+ * reduced motion) everything is simply shown in place.
+ */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Round photos pop in one after another: each starts a little later. */
+    .pop-in {
+      animation: pop-in cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-timeline: view();
+      animation-range: entry calc(20% + var(--i, 0) * 8%) cover
+        calc(30% + var(--i, 0) * 4%);
+    }
   }
 }

@@ -74,36 +74,12 @@
       }
     },
     "heroAlt": "A smiling family lying on the grass",
-    "waysTitle": "Ways to give",
-    "waysIntro": "Give general Zakat, support a campaign, or work out what you owe first.",
-    "ways": {
-      "general": {
-        "title": "General Zakat",
-        "text": "Give your Zakat without choosing a campaign.",
-        "action": "Give now"
-      },
-      "campaigns": {
-        "title": "Campaigns",
-        "text": "Choose a cause and send your gift to it.",
-        "action": "Browse"
-      },
-      "calculator": {
-        "title": "Zakat calculator",
-        "text": "Estimate what is due on your savings and assets.",
-        "action": "Calculate"
-      },
-      "community": {
-        "title": "Join the community",
-        "text": "Create an account for larger gifts.",
-        "action": "Sign up"
-      }
-    },
     "bandTitle": "Not sure how much to give?",
     "bandText": "The calculator estimates what is due on your savings and assets. You can also pick an amount here.",
     "ctaTitle": "Give your Zakat today",
     "ctaText": "Your receipt arrives by email.",
     "faqIntro": "Answers to what donors ask most.",
-    "marquee": "let's help each other",
+    "marquee": "Let's help each other",
     "bento": {
       "statValue": "2.5%",
       "statText": "of qualifying wealth held for one lunar year is due as Zakat.",
@@ -152,12 +128,12 @@
         }
       }
     },
-    "words": "Purify|Give|Support|Uplift|Transform",
     "closing": {
       "title": "Give your Zakat today. Change a life tomorrow.",
       "text": "Work out what you owe, choose where it goes, and get your receipt by email.",
       "action": "Donate now"
-    }
+    },
+    "faqMore": "Still have a question?"
   },
   "Nav": {
     "language": "Language",

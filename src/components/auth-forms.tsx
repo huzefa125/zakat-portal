@@ -113,7 +113,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               type="button"
               aria-pressed={showPassword}
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full px-3 py-1.5 text-xs text-black/60 hover:bg-black/5 hover:text-black"
+              className="absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-none px-3 py-1.5 text-xs text-black/60 hover:bg-black/5 hover:text-black"
             >
               {t(showPassword ? "hide" : "show")}
             </button>

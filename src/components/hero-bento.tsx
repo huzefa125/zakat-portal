@@ -64,14 +64,14 @@ export function HeroBento() {
             </p>
             <Link
               href="/donate"
-              className="relative mt-auto flex items-center justify-between rounded-full bg-white/10 py-1.5 ps-4 pe-1.5 text-sm transition hover:bg-white/20"
+              className="relative mt-auto flex items-center justify-between rounded-none bg-white/10 py-1.5 ps-4 pe-1.5 text-sm transition hover:bg-white/20"
             >
               {home("donate")}
-              <ArrowDot className="bg-lime text-ink" />
+              <ArrowDot className="bg-gold text-emerald-deep" />
             </Link>
           </div>
         </Folder>
-        <div className="bg-ink flex h-28 items-center gap-3 rounded-3xl px-5 text-white">
+        <div className="bg-emerald-deep flex h-28 items-center gap-3 rounded-none px-5 text-white">
           <svg
             viewBox="0 0 48 32"
             aria-hidden="true"
@@ -99,10 +99,10 @@ export function HeroBento() {
           </p>
           <Link
             href="/signup"
-            className="mt-auto flex items-center justify-between rounded-full bg-white/60 py-1.5 ps-4 pe-1.5 text-sm transition hover:bg-white"
+            className="mt-auto flex items-center justify-between rounded-none bg-white/60 py-1.5 ps-4 pe-1.5 text-sm transition hover:bg-white"
           >
             {t("joinAction")}
-            <ArrowDot className="bg-ink text-white" />
+            <ArrowDot className="bg-emerald-deep text-white" />
           </Link>
         </div>
       </Folder>
@@ -134,13 +134,13 @@ export function HeroBento() {
           </svg>
           <Link
             href="/campaigns"
-            className="relative mx-4 mt-auto mb-4 flex items-center justify-between rounded-full bg-white/70 py-1.5 ps-4 pe-1.5 text-sm backdrop-blur transition hover:bg-white"
+            className="relative mx-4 mt-auto mb-4 flex items-center justify-between rounded-none bg-white/70 py-1.5 ps-4 pe-1.5 text-sm backdrop-blur transition hover:bg-white"
           >
             {t("explore")}
-            <ArrowDot className="bg-ink text-white" />
+            <ArrowDot className="bg-emerald-deep text-white" />
           </Link>
         </Folder>
-        <div className="bg-ink text-lime flex h-28 items-center gap-3 rounded-3xl px-5">
+        <div className="bg-emerald-deep text-lime flex h-28 items-center gap-3 rounded-none px-5">
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"

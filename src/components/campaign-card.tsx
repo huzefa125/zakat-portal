@@ -4,7 +4,6 @@ import { Link } from "@/i18n/navigation";
 import { campaignImage } from "@/lib/campaign-image";
 import type { CampaignView } from "@/modules/campaigns";
 import { CampaignProgress } from "./campaign-progress";
-import { ArrowDot } from "./folder";
 
 /** `wide` lays the photo beside the text, for when there is only one. */
 export async function CampaignCard({
@@ -21,10 +20,10 @@ export async function CampaignCard({
 
   return (
     <article
-      className={`group flex h-full flex-col gap-4 rounded-3xl border border-black/[0.08] bg-white p-3 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgb(0_0_0/0.35)] ${wide ? "md:flex-row md:gap-8" : ""}`}
+      className={`group flex h-full flex-col gap-4 rounded-none border border-black/[0.08] bg-white p-3 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgb(0_0_0/0.35)] ${wide ? "md:flex-row md:gap-8" : ""}`}
     >
       <div
-        className={`relative aspect-[16/10] overflow-hidden rounded-2xl ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
+        className={`relative aspect-[16/10] overflow-hidden rounded-none ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
       >
         <Image
           src={campaignImage(campaign.slug)}
@@ -37,7 +36,7 @@ export async function CampaignCard({
           }
           className="object-cover transition duration-500 group-hover:scale-105"
         />
-        <span className="text-forest absolute start-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium">
+        <span className="text-forest absolute start-3 top-3 rounded-none bg-white/90 px-3 py-1 text-xs font-medium">
           {t("tag")}
         </span>
       </div>
@@ -55,10 +54,9 @@ export async function CampaignCard({
         <CampaignProgress campaign={campaign} locale={locale} />
         <Link
           href={href}
-          className={`bg-cream hover:bg-lime mt-1 flex items-center justify-between gap-3 rounded-full py-1.5 ps-5 pe-1.5 text-sm font-medium transition ${wide ? "md:max-w-xs" : ""}`}
+          className={`btn-primary mt-1 py-3.5 ${wide ? "md:max-w-xs" : ""}`}
         >
           {t("give")}
-          <ArrowDot className="bg-ink text-white" />
         </Link>
       </div>
     </article>

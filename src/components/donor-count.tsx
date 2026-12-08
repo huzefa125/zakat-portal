@@ -12,14 +12,18 @@ export async function DonorCount() {
   const count = await donorCount();
 
   if (!count) {
-    return <p className="text-5xl sm:text-6xl">{t("first")}</p>;
+    return (
+      <p className="text-leaf text-5xl font-medium sm:text-7xl">{t("first")}</p>
+    );
   }
   return (
     <>
-      <p className="text-7xl tracking-tight sm:text-8xl lg:text-9xl">
+      <p className="text-leaf text-7xl leading-none font-medium tracking-tight sm:text-8xl lg:text-9xl">
         {new Intl.NumberFormat(locale).format(count)}+
       </p>
-      <p className="text-black/60">{t("label", { count })}</p>
+      <p className="text-emerald-deep mt-3 max-w-2xl text-xl font-medium text-balance sm:text-3xl rtl:leading-normal">
+        {t("label", { count })}
+      </p>
     </>
   );
 }

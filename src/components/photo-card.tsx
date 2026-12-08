@@ -15,7 +15,7 @@ export function PhotoCard({
   action: string;
 }) {
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-3xl bg-white text-center shadow-[0_10px_40px_-20px_rgb(0_0_0/0.18)]">
+    <article className="flex h-full flex-col overflow-hidden rounded-none bg-white text-center shadow-[0_10px_40px_-20px_rgb(0_0_0/0.18)]">
       <div className="relative aspect-[2/1.15] overflow-hidden">
         <Image
           src={image}

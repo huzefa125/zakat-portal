@@ -26,7 +26,7 @@ async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
     >
       <div className="flex flex-col gap-6">
         <h2 className="text-3xl">{donate("heading")}</h2>
-        <div className="bg-cream rounded-2xl p-4">
+        <div className="bg-cream rounded-none p-4">
           <CampaignProgress campaign={campaign} locale={locale} />
         </div>
         <DonateSection campaignSlug={campaign.slug} />

@@ -105,7 +105,7 @@ export function ContactForm() {
                 defaultChecked={index === 0}
                 className="peer sr-only"
               />
-              <span className="peer-checked:bg-forest peer-focus-visible:ring-lime/60 block rounded-full border border-black/15 px-4 py-2 text-sm transition peer-checked:border-transparent peer-checked:text-white peer-focus-visible:ring-4 hover:border-black/40">
+              <span className="peer-checked:bg-forest peer-focus-visible:ring-lime/60 block rounded-none border border-black/15 px-4 py-2 text-sm transition peer-checked:border-transparent peer-checked:text-white peer-focus-visible:ring-4 hover:border-black/40">
                 {t(`topics.${topic}`)}
               </span>
             </label>

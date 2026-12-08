@@ -30,7 +30,7 @@ export function ArrowDot({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex size-9 shrink-0 items-center justify-center rounded-full ${className}`}
+      className={`flex size-9 shrink-0 items-center justify-center rounded-none ${className}`}
     >
       <svg
         viewBox="0 0 24 24"
