@@ -22,7 +22,7 @@ async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
       title={campaign.title}
       intro={campaign.description}
       tag={t("tag")}
-      image={campaignImage(campaign.slug)}
+      image={campaignImage(campaign.slug, campaign.imageId)}
     >
       <div className="flex flex-col gap-6">
         <h2 className="text-3xl">{donate("heading")}</h2>

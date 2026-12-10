@@ -6,6 +6,7 @@ export const QUEUES = {
   expirePending: "expire-pending",
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
+  pruneLogins: "prune-logins",
 } as const;
 
 const globalForBoss = globalThis as unknown as { boss?: Promise<PgBoss> };
@@ -31,6 +32,7 @@ async function start(options: { worker: boolean }) {
   await boss.createQueue(QUEUES.expirePending);
   await boss.createQueue(QUEUES.sweepReceipts);
   await boss.createQueue(QUEUES.pruneEvents);
+  await boss.createQueue(QUEUES.pruneLogins);
   return boss;
 }
 

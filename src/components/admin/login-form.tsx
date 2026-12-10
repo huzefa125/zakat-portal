@@ -1,0 +1,82 @@
+"use client";
+
+import { useCallback, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
+import { Turnstile } from "../turnstile";
+
+/** Only a path inside the admin panel. */
+function destination() {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && /^\/admin(\/|$)/.test(next) ? next : "/admin";
+}
+
+export function AdminLoginForm() {
+  const [token, setToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const onToken = useCallback((value: string) => setToken(value), []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setMessage("");
+    const { error } = await authClient.signIn.email({
+      email: String(form.get("email") ?? ""),
+      password: String(form.get("password") ?? ""),
+      fetchOptions: { headers: { "x-captcha-response": token } },
+    });
+    if (!error) {
+      window.location.assign(destination());
+      return;
+    }
+    setMessage(
+      error.status === 403
+        ? "Verify your email first: check your inbox for the link."
+        : error.status === 429
+          ? "Too many attempts. Wait a few minutes and try again."
+          : "That email and password don't match.",
+    );
+    // A Turnstile token works once, so get a fresh one.
+    setAttempt((n) => n + 1);
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      </div>
+      <Turnstile key={attempt} onToken={onToken} />
+      {message && (
+        <p role="alert" className="text-sm text-destructive">
+          {message}
+        </p>
+      )}
+      <Button type="submit" className="w-full" disabled={busy || !token}>
+        {busy ? "Signing in..." : "Sign in"}
+      </Button>
+    </form>
+  );
+}

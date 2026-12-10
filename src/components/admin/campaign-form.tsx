@@ -1,0 +1,330 @@
+"use client";
+
+import { Check, Eye, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { useActionState, useState } from "react";
+import {
+  saveCampaignAction,
+  type CampaignFormState,
+} from "@/app/admin/(panel)/campaigns/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { campaignImage, campaignPhotos } from "@/lib/campaign-image";
+import { cn } from "@/lib/utils";
+import type { AdminCampaign, CampaignFieldErrors } from "@/modules/admin";
+import { SectionCard } from "./section-card";
+
+const LANGUAGES = [
+  { code: "en", label: "English", dir: "ltr", required: true },
+  { code: "ur", label: "Urdu", dir: "rtl", required: false },
+  { code: "ar", label: "Arabic", dir: "rtl", required: false },
+] as const;
+
+type Lang = (typeof LANGUAGES)[number]["code"];
+const key = (field: "title" | "description", lang: Lang) =>
+  `${field}${lang.charAt(0).toUpperCase()}${lang.slice(1)}` as
+    | "titleEn"
+    | "titleUr"
+    | "titleAr"
+    | "descriptionEn"
+    | "descriptionUr"
+    | "descriptionAr";
+
+/** "Ramadan food parcels!" -> "ramadan-food-parcels" */
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+
+export function CampaignForm({ campaign }: { campaign?: AdminCampaign }) {
+  const [state, action, pending] = useActionState<CampaignFormState, FormData>(
+    saveCampaignAction.bind(null, campaign?.id ?? null),
+    null,
+  );
+  const errors: CampaignFieldErrors = state && !state.ok ? state.errors : {};
+
+  const [title, setTitle] = useState(
+    campaign?.title ?? { en: "", ur: "", ar: "" },
+  );
+  const [description, setDescription] = useState(
+    campaign?.description ?? { en: "", ur: "", ar: "" },
+  );
+  const [slug, setSlug] = useState(campaign?.slug ?? "");
+  // A new campaign's address follows its English title until edited by hand.
+  const [slugTouched, setSlugTouched] = useState(Boolean(campaign));
+  const [goal, setGoal] = useState(
+    campaign?.goalCents ? String(campaign.goalCents / 100) : "",
+  );
+  const [imageId, setImageId] = useState(campaign?.imageId ?? "");
+  const [isActive, setIsActive] = useState(campaign?.isActive ?? false);
+
+  const langError = (lang: Lang) =>
+    errors[key("title", lang)] || errors[key("description", lang)];
+
+  return (
+    <form action={action} className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+      <div className="flex flex-col gap-4">
+        <SectionCard title="Text">
+          <Tabs defaultValue="en">
+            <TabsList>
+              {LANGUAGES.map((l) => (
+                <TabsTrigger key={l.code} value={l.code}>
+                  {l.label}
+                  {langError(l.code) && (
+                    <span className="size-1.5 rounded-full bg-destructive" />
+                  )}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {LANGUAGES.map((l) => (
+              // Kept mounted, so every language is sent with the form.
+              <TabsContent
+                key={l.code}
+                value={l.code}
+                forceMount
+                className="mt-4 flex flex-col gap-4 data-[state=inactive]:hidden"
+              >
+                {!l.required && (
+                  <p className="text-xs text-muted-foreground">
+                    Optional. Left empty, visitors reading {l.label} see the
+                    English text.
+                  </p>
+                )}
+                <Field
+                  label="Title"
+                  htmlFor={key("title", l.code)}
+                  error={errors[key("title", l.code)]}
+                >
+                  <Input
+                    id={key("title", l.code)}
+                    name={key("title", l.code)}
+                    dir={l.dir}
+                    lang={l.code}
+                    value={title[l.code]}
+                    maxLength={120}
+                    required={l.required}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setTitle((t) => ({ ...t, [l.code]: value }));
+                      if (l.code === "en" && !slugTouched)
+                        setSlug(slugify(value));
+                    }}
+                  />
+                </Field>
+                <Field
+                  label="Description"
+                  htmlFor={key("description", l.code)}
+                  error={errors[key("description", l.code)]}
+                  hint={`${description[l.code].length} / 2000`}
+                >
+                  <Textarea
+                    id={key("description", l.code)}
+                    name={key("description", l.code)}
+                    dir={l.dir}
+                    lang={l.code}
+                    rows={6}
+                    maxLength={2000}
+                    value={description[l.code]}
+                    required={l.required}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setDescription((d) => ({ ...d, [l.code]: value }));
+                    }}
+                  />
+                </Field>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </SectionCard>
+
+        <SectionCard title="Details">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Web address"
+              htmlFor="slug"
+              error={errors.slug}
+              hint={`/campaigns/${slug || "..."}`}
+            >
+              <Input
+                id="slug"
+                name="slug"
+                value={slug}
+                maxLength={60}
+                required
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value.toLowerCase());
+                }}
+              />
+            </Field>
+            <Field
+              label="Goal (USD)"
+              htmlFor="goal"
+              error={errors.goal}
+              hint="Optional. With a goal, the site shows a progress bar."
+            >
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
+                  $
+                </span>
+                <Input
+                  id="goal"
+                  name="goal"
+                  inputMode="decimal"
+                  className="pl-6"
+                  placeholder="25000"
+                  value={goal}
+                  onChange={(e) => setGoal(e.target.value)}
+                />
+              </div>
+            </Field>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Photo">
+          <input type="hidden" name="imageId" value={imageId} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {campaignPhotos.map((photo) => {
+              const selected = imageId === photo.src;
+              return (
+                <button
+                  key={photo.src}
+                  type="button"
+                  onClick={() => setImageId(selected ? "" : photo.src)}
+                  aria-pressed={selected}
+                  className={cn(
+                    "group relative aspect-[16/10] overflow-hidden rounded-lg border-2 transition",
+                    selected
+                      ? "border-primary"
+                      : "border-transparent hover:border-border",
+                  )}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.label}
+                    fill
+                    sizes="200px"
+                    className="object-cover"
+                  />
+                  {selected && (
+                    <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Check className="size-3" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {errors.imageId ??
+              "With no photo picked, the site uses a stand-in photo."}
+          </p>
+        </SectionCard>
+      </div>
+
+      <div className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
+        <SectionCard title="Publish">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-medium">
+                Show on the site
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {isActive
+                  ? "Visible and taking donations."
+                  : "Draft: hidden from visitors."}
+              </span>
+            </span>
+            <Switch
+              name="isActive"
+              checked={isActive}
+              onCheckedChange={setIsActive}
+            />
+          </label>
+          <Button type="submit" className="mt-4 w-full" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {campaign ? "Save changes" : "Create campaign"}
+          </Button>
+          {state?.ok && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Check className="size-3.5" /> Saved. The site shows the change
+              now.
+            </p>
+          )}
+          {state && !state.ok && (
+            <p role="alert" className="mt-2 text-xs text-destructive">
+              {state.message ?? "Fix the highlighted fields and save again."}
+            </p>
+          )}
+        </SectionCard>
+
+        <SectionCard icon={Eye} title="Preview">
+          <div className="overflow-hidden rounded-lg border">
+            <div className="relative aspect-[16/10]">
+              <Image
+                src={campaignImage(slug || "new", imageId)}
+                alt=""
+                fill
+                sizes="320px"
+                className="object-cover"
+              />
+            </div>
+            <div className="p-3">
+              <p className="font-medium leading-snug">
+                {title.en || "Campaign title"}
+              </p>
+              <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">
+                {description.en || "The description shows here."}
+              </p>
+              {goal && Number(goal) > 0 && campaign && (
+                <div className="mt-3">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-primary"
+                      style={{
+                        width: `${Math.min(100, (campaign.raisedCents / (Number(goal) * 100)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+      </div>
+    </form>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {children}
+      {error ? (
+        <p className="text-xs text-destructive">{error}</p>
+      ) : (
+        hint && <p className="text-xs text-muted-foreground">{hint}</p>
+      )}
+    </div>
+  );
+}

@@ -4,7 +4,10 @@
  * CLIENT_IP_HEADER to the header its proxy sets and that clients cannot forge.
  * Never use X-Forwarded-For here.
  */
-const header = (process.env.CLIENT_IP_HEADER || "x-real-ip").toLowerCase();
+export const ipHeader = (
+  process.env.CLIENT_IP_HEADER || "x-real-ip"
+).toLowerCase();
+const header = ipHeader;
 
 let warned = false;
 

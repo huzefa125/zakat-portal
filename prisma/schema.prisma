@@ -28,6 +28,13 @@ enum DonationStatus {
   DISPUTED
 }
 
+/// Access to the admin panel. Users without one are donors only.
+/// OWNER can do everything; STAFF can view donations and run day-to-day work.
+enum AdminRole {
+  OWNER
+  STAFF
+}
+
 model Donor {
   id              String     @id @default(cuid())
   /// Stored lower-cased and trimmed, so one person maps to one row.
@@ -122,10 +129,13 @@ model User {
   email         String    @unique
   emailVerified Boolean   @default(false)
   image         String?
+  /// Set only by `npm run admin:grant`; never from a web form.
+  adminRole     AdminRole?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  loginEvents   LoginEvent[]
   donor         Donor?
 }
 
@@ -181,4 +191,25 @@ model RateLimit {
   expire BigInt?
 
   @@map("rate_limit")
+}
+
+/// One sign-in attempt, kept 90 days. Sessions are deleted on sign-out, so
+/// this is the lasting record of who logged in, from where and when.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  /// The account the email belongs to, when there is one.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// As typed, lower-cased. Kept for attempts on emails with no account.
+  email     String
+  success   Boolean
+  /// Why a failed attempt failed.
+  reason    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([ipAddress, createdAt])
 }
