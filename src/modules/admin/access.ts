@@ -20,7 +20,10 @@ export type AdminUser = {
  * Cached per request, so a page can call it from several components.
  */
 export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
-  const session = await auth().api.getSession({ headers: await headers() });
+  // Read the headers before calling auth(): it marks this render as dynamic,
+  // so `next build` never runs auth(), whose secrets exist only at runtime.
+  const requestHeaders = await headers();
+  const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
@@ -44,7 +47,8 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
 export async function requireAdmin(
   allowed: readonly AdminRole[] = ["OWNER", "STAFF"],
 ): Promise<AdminUser> {
-  const session = await auth().api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) redirect("/admin/login");
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/no-access");

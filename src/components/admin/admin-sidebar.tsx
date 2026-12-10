@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import {
   Sidebar,
@@ -62,10 +62,25 @@ export function AdminSidebar({
   );
 }
 
-/** The nav links; owner-only links are left out for staff. */
+/**
+ * The nav links; owner-only links are left out for staff. Reading the path
+ * blocks prerendering on routes with unknown params, so the highlight sits in
+ * Suspense; the fallback is the same list with nothing highlighted.
+ */
 export function NavLinks({ isOwner }: { isOwner: boolean }) {
-  const pathname = usePathname();
-  const active = activeItem(pathname)?.href;
+  return (
+    <Suspense fallback={<NavList isOwner={isOwner} />}>
+      <ActiveNavList isOwner={isOwner} />
+    </Suspense>
+  );
+}
+
+function ActiveNavList({ isOwner }: { isOwner: boolean }) {
+  const active = activeItem(usePathname())?.href;
+  return <NavList isOwner={isOwner} active={active} />;
+}
+
+function NavList({ isOwner, active }: { isOwner: boolean; active?: string }) {
   return (
     <SidebarMenu className="gap-0.5">
       {navItems
