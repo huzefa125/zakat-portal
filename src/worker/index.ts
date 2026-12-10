@@ -8,6 +8,7 @@ import {
   stripeGateway,
   unsentReceiptIds,
 } from "@/modules/donations";
+import { pruneLoginEvents } from "@/modules/admin/login-events";
 
 /** Receipts printed and mailed at the same time. */
 const RECEIPT_CONCURRENCY = Number(process.env.RECEIPT_CONCURRENCY) || 4;
@@ -41,9 +42,16 @@ async function main() {
     if (pruned) console.log(`pruned ${pruned} old Stripe event IDs`);
   });
 
+  // Sign-in attempts are kept 90 days.
+  await boss.work(QUEUES.pruneLogins, async () => {
+    const pruned = await pruneLoginEvents();
+    if (pruned) console.log(`pruned ${pruned} old sign-in attempts`);
+  });
+
   await boss.schedule(QUEUES.expirePending, "*/10 * * * *");
   await boss.schedule(QUEUES.sweepReceipts, "5-55/10 * * * *");
   await boss.schedule(QUEUES.pruneEvents, "30 3 * * *");
+  await boss.schedule(QUEUES.pruneLogins, "45 3 * * *");
   console.log("worker ready");
 
   for (const signal of ["SIGINT", "SIGTERM"] as const) {

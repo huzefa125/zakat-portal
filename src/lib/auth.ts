@@ -1,9 +1,12 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { captcha } from "better-auth/plugins";
+import { recordLogin } from "@/modules/admin/login-events";
 import { linkVerifiedDonor } from "@/modules/donors";
 import { db } from "./db";
 import { sendMail } from "./mail";
+import { ipHeader } from "./request";
 import { toLocale, translatorFor } from "./translate";
 
 function languageOf(request?: Request) {
@@ -60,7 +63,24 @@ function create() {
     },
     // Limits are applied in the route handler, shared across processes.
     rateLimit: { enabled: false },
-    advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
+    advanced: { ipAddress: { ipAddressHeaders: [ipHeader] } },
+    hooks: {
+      // Every email sign-in, passed or failed, goes in the login log.
+      // Attempts stopped by the captcha never reach here.
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const returned = ctx.context.returned;
+        const failed = isAPIError(returned) ? returned : null;
+        await recordLogin({
+          email: String((ctx.body as { email?: unknown })?.email ?? ""),
+          userId: ctx.context.newSession?.user.id,
+          success: !failed && Boolean(ctx.context.newSession),
+          status: failed?.statusCode,
+          ipAddress: ctx.headers?.get(ipHeader)?.trim() || null,
+          userAgent: ctx.headers?.get("user-agent") || null,
+        });
+      }),
+    },
     plugins: [
       captcha({ provider: "cloudflare-turnstile", secretKey: turnstile }),
     ],

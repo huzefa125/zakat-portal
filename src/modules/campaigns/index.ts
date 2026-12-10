@@ -1,11 +1,16 @@
 // Public interface of the campaigns module.
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
+
+/** Cache tag on the public campaign list. */
+export const CAMPAIGNS_TAG = "campaigns";
 
 export type CampaignView = {
   slug: string;
   title: string;
   description: string;
+  /** The chosen photo id, if any; see campaignImage. */
+  imageId: string | null;
   goalCents: number | null;
   raisedCents: number;
   gifts: number;
@@ -42,6 +47,8 @@ export async function campaignTotals(campaignIds: string[]) {
 export async function listCampaigns(locale: string): Promise<CampaignView[]> {
   "use cache";
   cacheLife("minutes");
+  // Admin edits expire this tag, so changes show at once.
+  cacheTag(CAMPAIGNS_TAG);
   const rows = await db().campaign.findMany({
     where: { isActive: true },
     orderBy: { createdAt: "desc" },
@@ -51,6 +58,7 @@ export async function listCampaigns(locale: string): Promise<CampaignView[]> {
     slug: row.slug,
     title: localized(row.title, locale),
     description: localized(row.description, locale),
+    imageId: row.imageId,
     goalCents: row.goalCents ?? null,
     raisedCents: totals.get(row.id)?.raisedCents ?? 0,
     gifts: totals.get(row.id)?.gifts ?? 0,

@@ -1,12 +1,26 @@
-// Stand-ins until campaigns have their own uploaded images (Phase 2).
-const placeholders = [
-  "/images/girl-gift.jpg",
-  "/images/meal.jpg",
-  "/images/kids-play.jpg",
-];
+/**
+ * Photos an admin can pick for a campaign. Uploads (Cloudinary) can replace
+ * this list later; `imageId` then holds the uploaded image instead.
+ */
+export const campaignPhotos = [
+  { src: "/images/girl-gift.jpg", label: "Girl with a gift" },
+  { src: "/images/meal.jpg", label: "Shared meal" },
+  { src: "/images/kids-play.jpg", label: "Children playing" },
+  { src: "/images/children.jpg", label: "Group of children" },
+  { src: "/images/mosque.jpg", label: "Mosque" },
+  { src: "/images/hero-mosque.jpg", label: "Mosque at dusk" },
+] as const;
 
-/** The same campaign always gets the same picture. */
-export function campaignImage(slug: string) {
+const known = new Set<string>(campaignPhotos.map((p) => p.src));
+
+/** True for a photo from the list above. */
+export const isCampaignPhoto = (src: string) => known.has(src);
+
+const fallbacks = campaignPhotos.slice(0, 3);
+
+/** The campaign's chosen photo, or the same stand-in every time. */
+export function campaignImage(slug: string, imageId?: string | null) {
+  if (imageId && known.has(imageId)) return imageId;
   const sum = [...slug].reduce((total, c) => total + c.charCodeAt(0), 0);
-  return placeholders[sum % placeholders.length];
+  return fallbacks[sum % fallbacks.length].src;
 }

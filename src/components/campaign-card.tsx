@@ -26,7 +26,7 @@ export async function CampaignCard({
         className={`relative aspect-[16/10] overflow-hidden rounded-none ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
       >
         <Image
-          src={campaignImage(campaign.slug)}
+          src={campaignImage(campaign.slug, campaign.imageId)}
           alt=""
           fill
           sizes={
