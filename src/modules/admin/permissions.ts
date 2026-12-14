@@ -1,0 +1,99 @@
+/**
+ * Admin permissions. A super admin has all of them; everyone else gets the
+ * ones their role lists. Roles themselves, and who has which role, are
+ * managed by super admins only, so nobody can raise their own access.
+ */
+export type Permission =
+  | "donations.view"
+  | "campaigns.view"
+  | "campaigns.manage"
+  | "organizations.view"
+  | "organizations.manage"
+  | "users.view"
+  | "users.manage"
+  | "logins.view";
+
+type AreaInfo = {
+  area: string;
+  label: string;
+  view: { permission: Permission; text: string };
+  manage: { permission: Permission; text: string } | null;
+};
+
+/** The permissions screen: one row per area, with "view" and "manage". */
+export const PERMISSION_AREAS: AreaInfo[] = [
+  {
+    area: "donations",
+    label: "Donations",
+    view: {
+      permission: "donations.view",
+      text: "See donations, donors and totals.",
+    },
+    manage: null,
+  },
+  {
+    area: "campaigns",
+    label: "Campaigns",
+    view: {
+      permission: "campaigns.view",
+      text: "See campaigns and requests from organizations.",
+    },
+    manage: {
+      permission: "campaigns.manage",
+      text: "Create, edit, publish, delete and review campaigns.",
+    },
+  },
+  {
+    area: "organizations",
+    label: "Organizations",
+    view: {
+      permission: "organizations.view",
+      text: "See applications, documents and people.",
+    },
+    manage: {
+      permission: "organizations.manage",
+      text: "Approve, send back, reject and suspend organizations, and see full bank account numbers.",
+    },
+  },
+  {
+    area: "users",
+    label: "Users",
+    view: {
+      permission: "users.view",
+      text: "See accounts, devices and sign-in history.",
+    },
+    manage: {
+      permission: "users.manage",
+      text: "Sign people out of their devices.",
+    },
+  },
+  {
+    area: "logins",
+    label: "Login log",
+    view: {
+      permission: "logins.view",
+      text: "See every sign-in attempt and where it came from.",
+    },
+    manage: null,
+  },
+];
+
+export const ALL_PERMISSIONS: Permission[] = PERMISSION_AREAS.flatMap((a) =>
+  a.manage ? [a.view.permission, a.manage.permission] : [a.view.permission],
+);
+
+const known = new Set<string>(ALL_PERMISSIONS);
+
+/**
+ * Keeps only known permissions, in a fixed order, and adds "view" wherever
+ * "manage" is given: managing something you cannot see makes no sense.
+ */
+export function cleanPermissions(values: Iterable<string>): Permission[] {
+  const set = new Set<string>();
+  for (const value of values) {
+    if (!known.has(value)) continue;
+    set.add(value);
+    if (value.endsWith(".manage")) set.add(value.replace(".manage", ".view"));
+  }
+  return ALL_PERMISSIONS.filter((p) => set.has(p));
+}

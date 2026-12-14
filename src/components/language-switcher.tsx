@@ -60,7 +60,7 @@ export function LanguageSwitcher() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className="group-data-over/nav:hover:bg-white/10 group-data-over/nav:aria-expanded:bg-white/10 flex h-10 cursor-pointer items-center gap-1.5 rounded-none px-3 text-sm font-medium transition hover:bg-black/5 aria-expanded:bg-black/5"
+        className="group-data-over/nav:hover:bg-white/10 group-data-over/nav:aria-expanded:bg-white/10 flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-none px-3 text-sm font-medium transition hover:bg-black/5 aria-expanded:bg-black/5"
       >
         <svg
           viewBox="0 0 24 24"

@@ -5,6 +5,7 @@ import { db } from "../src/lib/db";
 const samples = [
   {
     slug: "ramadan-food-parcels",
+    category: "FUQARA" as const,
     goalCents: 1000000,
     title: {
       en: "Ramadan food parcels",
@@ -19,6 +20,7 @@ const samples = [
   },
   {
     slug: "orphan-education",
+    category: "MASAKIN" as const,
     goalCents: 2500000,
     title: {
       en: "Education for orphans",
@@ -33,6 +35,7 @@ const samples = [
   },
   {
     slug: "emergency-relief",
+    category: "MASAKIN" as const,
     goalCents: 1500000,
     title: {
       en: "Emergency relief",

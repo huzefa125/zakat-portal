@@ -1,23 +1,40 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { AdminRole } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  ALL_PERMISSIONS,
+  cleanPermissions,
+  type Permission,
+} from "./permissions";
 
 export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: AdminRole;
+  /** Full access, including roles. Set only from the server. */
+  superAdmin: boolean;
+  /** "Super admin", or the role's name. */
+  roleName: string;
+  permissions: Permission[];
   /** The session this request is signed in with. */
   sessionId: string;
 };
 
+/** What a page or action needs: a permission, or "super" for super admins only. */
+export type Need = Permission | "super";
+
+export function can(admin: AdminUser | null, need: Need) {
+  if (!admin) return false;
+  if (admin.superAdmin) return true;
+  return need !== "super" && admin.permissions.includes(need);
+}
+
 /**
- * The signed-in admin, or null. The role is read from the database on every
- * request (not from the session cookie), so removing it takes effect at once.
- * Cached per request, so a page can call it from several components.
+ * The signed-in admin, or null. Access is read from the database on every
+ * request (not from the session cookie), so a changed role takes effect at
+ * once. Cached per request, so a page can call it from several components.
  */
 export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
   // Read the headers before calling auth(): it marks this render as dynamic,
@@ -27,31 +44,39 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, adminRole: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      isSuperAdmin: true,
+      role: { select: { name: true, permissions: true } },
+    },
   });
-  if (!user?.adminRole) return null;
+  if (!user || (!user.isSuperAdmin && !user.role)) return null;
   return {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.adminRole,
+    superAdmin: user.isSuperAdmin,
+    roleName: user.isSuperAdmin ? "Super admin" : user.role!.name,
+    permissions: user.isSuperAdmin
+      ? ALL_PERMISSIONS
+      : cleanPermissions(user.role!.permissions),
     sessionId: session.session.id,
   };
 });
 
 /**
  * Call at the top of every admin data read and action. Not signed in goes to
- * the admin login; signed in without a role goes to the no-access page, and
- * an admin without the role a page needs goes back to the dashboard.
+ * the admin login; signed in without admin access goes to the no-access page,
+ * and an admin without what a page needs goes back to the dashboard.
  */
-export async function requireAdmin(
-  allowed: readonly AdminRole[] = ["OWNER", "STAFF"],
-): Promise<AdminUser> {
+export async function requireAdmin(need?: Need): Promise<AdminUser> {
   const requestHeaders = await headers();
   const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) redirect("/admin/login");
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/no-access");
-  if (!allowed.includes(admin.role)) redirect("/admin");
+  if (need && !can(admin, need)) redirect("/admin");
   return admin;
 }

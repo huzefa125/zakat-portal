@@ -1,6 +1,7 @@
 // Public interface of the campaigns module.
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
+import type { ZakatCategory } from "./categories";
 
 /** Cache tag on the public campaign list. */
 export const CAMPAIGNS_TAG = "campaigns";
@@ -14,6 +15,7 @@ export type CampaignView = {
   goalCents: number | null;
   raisedCents: number;
   gifts: number;
+  category: ZakatCategory | null;
 };
 
 /** Per-language text, falling back to English when a language is empty. */
@@ -60,6 +62,7 @@ export async function listCampaigns(locale: string): Promise<CampaignView[]> {
     description: localized(row.description, locale),
     imageId: row.imageId,
     goalCents: row.goalCents ?? null,
+    category: row.category,
     raisedCents: totals.get(row.id)?.raisedCents ?? 0,
     gifts: totals.get(row.id)?.gifts ?? 0,
   }));

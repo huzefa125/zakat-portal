@@ -16,15 +16,17 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { activeItem, navItems } from "./nav";
+import { activeItem, AREAS, type Area } from "./nav";
 
 /** Left navigation. Collapses to an icon rail from the header's trigger. */
 export function AdminSidebar({
   nav,
   footer,
+  area = "admin",
 }: {
   nav: ReactNode;
   footer: ReactNode;
+  area?: Area;
 }) {
   return (
     <Sidebar collapsible="icon" className="border-r-0">
@@ -32,7 +34,7 @@ export function AdminSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/admin">
+              <Link href={AREAS[area].home}>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background">
                   <Logo className="size-6" />
                 </span>
@@ -41,7 +43,7 @@ export function AdminSidebar({
                     Zakat Portal
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Admin
+                    {AREAS[area].label}
                   </span>
                 </span>
               </Link>
@@ -63,28 +65,50 @@ export function AdminSidebar({
 }
 
 /**
- * The nav links; owner-only links are left out for staff. Reading the path
- * blocks prerendering on routes with unknown params, so the highlight sits in
- * Suspense; the fallback is the same list with nothing highlighted.
+ * The nav links. `visible` lists the hrefs this admin may open (the server
+ * works it out from their permissions); without it every link shows, as in
+ * the organization portal. Reading the path blocks prerendering on routes
+ * with unknown params, so the highlight sits in Suspense; the fallback is the
+ * same list with nothing highlighted.
  */
-export function NavLinks({ isOwner }: { isOwner: boolean }) {
+export function NavLinks({
+  visible,
+  area = "admin",
+}: {
+  visible?: readonly string[];
+  area?: Area;
+}) {
   return (
-    <Suspense fallback={<NavList isOwner={isOwner} />}>
-      <ActiveNavList isOwner={isOwner} />
+    <Suspense fallback={<NavList visible={visible} area={area} />}>
+      <ActiveNavList visible={visible} area={area} />
     </Suspense>
   );
 }
 
-function ActiveNavList({ isOwner }: { isOwner: boolean }) {
-  const active = activeItem(usePathname())?.href;
-  return <NavList isOwner={isOwner} active={active} />;
+function ActiveNavList({
+  visible,
+  area,
+}: {
+  visible?: readonly string[];
+  area: Area;
+}) {
+  const active = activeItem(usePathname(), area)?.href;
+  return <NavList visible={visible} area={area} active={active} />;
 }
 
-function NavList({ isOwner, active }: { isOwner: boolean; active?: string }) {
+function NavList({
+  visible,
+  area,
+  active,
+}: {
+  visible?: readonly string[];
+  area: Area;
+  active?: string;
+}) {
   return (
     <SidebarMenu className="gap-0.5">
-      {navItems
-        .filter((item) => isOwner || !item.ownerOnly)
+      {AREAS[area].items
+        .filter((item) => !visible || visible.includes(item.href))
         .map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton

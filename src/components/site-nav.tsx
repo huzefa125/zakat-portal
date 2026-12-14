@@ -26,24 +26,24 @@ export function SiteNav() {
           <span className="max-sm:sr-only">{t("title")}</span>
         </Link>
 
-        <div className="ms-6 flex items-center gap-8 text-[15px] max-lg:hidden xl:ms-12">
+        <div className="ms-4 flex items-center gap-6 text-[15px] whitespace-nowrap max-xl:hidden 2xl:ms-10 2xl:gap-8">
           <Suspense>
             <NavLinks />
           </Suspense>
         </div>
 
-        <div className="ms-auto flex items-center gap-1 sm:gap-2">
+        <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <LanguageSwitcher />
           <span className="max-md:hidden">
             <AccountLink asPill />
           </span>
           <Link
             href="/donate"
-            className="btn-primary group-data-over/nav:[--btn-fill:#fff] group-data-over/nav:[--btn-fill-text:var(--color-emerald-deep)] ms-2 h-11 px-7 max-sm:hidden"
+            className="btn-primary group-data-over/nav:[--btn-fill:#fff] group-data-over/nav:[--btn-fill-text:var(--color-emerald-deep)] ms-2 h-11 px-7 whitespace-nowrap max-sm:hidden"
           >
             {nav("donate")}
           </Link>
-          <span className="lg:hidden">
+          <span className="xl:hidden">
             <Suspense>
               <NavMenu />
             </Suspense>

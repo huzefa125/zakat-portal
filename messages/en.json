@@ -133,7 +133,18 @@
       "text": "Work out what you owe, choose where it goes, and get your receipt by email.",
       "action": "Donate now"
     },
-    "faqMore": "Still have a question?"
+    "faqMore": "Still have a question?",
+    "orgs": {
+      "title": "Run a charity? Raise Zakat with us",
+      "text": "Register your organization and send its documents for review. Once our team approves it, request campaigns that donors can give to.",
+      "steps": {
+        "s1": "Register and fill in your details",
+        "s2": "Our team reviews your documents",
+        "s3": "Request campaigns once approved"
+      },
+      "register": "Register your organization",
+      "login": "Organization login"
+    }
   },
   "Nav": {
     "language": "Language",
@@ -145,7 +156,8 @@
     "home": "Home",
     "contact": "Contact",
     "menu": "Open menu",
-    "close": "Close menu"
+    "close": "Close menu",
+    "registerOrg": "Register organization"
   },
   "Campaigns": {
     "heading": "Campaigns",
@@ -251,7 +263,10 @@
     "about": "Secure online Zakat giving in English, Urdu and Arabic.",
     "secure": "Payments are processed by Stripe.",
     "give": "Give",
-    "account": "Account"
+    "account": "Account",
+    "orgs": "Organizations",
+    "registerOrg": "Register your organization",
+    "orgLogin": "Organization login"
   },
   "Calculator": {
     "heading": "Zakat calculator",
@@ -307,5 +322,49 @@
     "captcha": "Please complete the security check.",
     "unavailable": "The contact form is not available right now.",
     "failed": "Something went wrong. Please try again."
+  },
+  "Categories": {
+    "heading": "The eight categories of Zakat",
+    "intro": "The Quran (9:60) names eight groups that Zakat may be given to. Every campaign here serves one of them.",
+    "all": "All categories",
+    "filter": "Filter by category",
+    "browse": "See campaigns",
+    "none": "There are no campaigns in this category yet.",
+    "donateLabel": "Where should your Zakat go? (optional)",
+    "donateAny": "Wherever it is needed most",
+    "items": {
+      "FUQARA": {
+        "name": "The poor",
+        "text": "People with little or nothing to meet their basic needs."
+      },
+      "MASAKIN": {
+        "name": "The needy",
+        "text": "People who earn something, but not enough to live on."
+      },
+      "AMILIN": {
+        "name": "Zakat workers",
+        "text": "Those who collect and distribute Zakat."
+      },
+      "MUALLAFAH": {
+        "name": "Hearts to be reconciled",
+        "text": "New Muslims and others whose hearts are to be brought closer."
+      },
+      "RIQAB": {
+        "name": "Freeing captives",
+        "text": "Freeing people from slavery, bonded labour and captivity."
+      },
+      "GHARIMIN": {
+        "name": "People in debt",
+        "text": "People burdened by debts they cannot repay."
+      },
+      "FI_SABILILLAH": {
+        "name": "In the cause of Allah",
+        "text": "Work in the way of Allah that serves the community."
+      },
+      "IBN_SABIL": {
+        "name": "Stranded travellers",
+        "text": "Travellers cut off from their money and unable to get home."
+      }
+    }
   }
 }

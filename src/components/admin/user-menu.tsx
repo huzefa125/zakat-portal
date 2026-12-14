@@ -34,16 +34,19 @@ export function UserMenu({
   name,
   email,
   role,
+  signedOut = "/admin/login",
 }: {
   name: string;
   email: string;
   role: string;
+  /** Where to go after signing out. */
+  signedOut?: string;
 }) {
   const router = useRouter();
 
   async function signOut() {
     await authClient.signOut();
-    router.replace("/admin/login");
+    router.replace(signedOut);
     router.refresh();
   }
 

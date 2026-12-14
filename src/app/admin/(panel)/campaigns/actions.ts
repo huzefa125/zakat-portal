@@ -7,6 +7,7 @@ import {
   deleteCampaign,
   saveCampaign,
   setCampaignActive,
+  uploadCampaignPhoto,
   type SaveCampaignResult,
 } from "@/modules/admin";
 import { CAMPAIGNS_TAG } from "@/modules/campaigns";
@@ -37,4 +38,10 @@ export async function deleteCampaignAction(id: string) {
   if (!result.ok) return result.message;
   updateTag(CAMPAIGNS_TAG);
   redirect("/admin/campaigns");
+}
+
+/** Uploads a campaign photo; the form then keeps its URL. */
+export async function uploadCampaignPhotoAction(form: FormData) {
+  const photo = form.get("photo");
+  return uploadCampaignPhoto(photo instanceof File ? photo : new File([], ""));
 }

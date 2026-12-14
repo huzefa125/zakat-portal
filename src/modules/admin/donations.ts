@@ -1,10 +1,19 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import {
+  pageCountFor,
+  pageWindow,
+  parseListParams,
+  type ListParams,
+} from "@/lib/list-params";
 import { localized } from "@/modules/campaigns";
+import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
 import { requireAdmin } from "./access";
 
-export const PAGE_SIZE = 50;
+/** Columns the donations table can be sorted by. */
+export const DONATION_SORTS = ["date", "donor", "amount", "status"] as const;
+export type DonationSort = (typeof DONATION_SORTS)[number];
 
 export const donationStatuses = [
   "PENDING",
@@ -29,15 +38,22 @@ export const donationFilters = z.object({
   status: z.enum(donationStatuses).optional().catch(undefined),
   /** A campaign id, or "general" for gifts to no campaign. */
   campaign: z.string().max(40).optional().catch(undefined),
+  /** A zakat category, or "none" for gifts with no category. */
+  category: z
+    .enum([...ZAKAT_CATEGORIES, "none"])
+    .optional()
+    .catch(undefined),
+  /** An organization id: its gifts only (the organization page links here). */
+  org: z.string().max(40).optional().catch(undefined),
   /** Donor name or email, a donation id, or a Stripe payment id. */
   q: z.string().trim().max(120).optional().catch(undefined),
   from: day,
   to: day,
   type: z.enum(["guest", "account"]).optional().catch(undefined),
-  page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
 });
 
-export type DonationFilters = z.infer<typeof donationFilters>;
+export type DonationFilters = z.infer<typeof donationFilters> &
+  ListParams<DonationSort>;
 
 /** Reads filters from Next.js searchParams (string or string[] values). */
 export function parseDonationFilters(
@@ -51,7 +67,21 @@ export function parseDonationFilters(
       ),
     ]),
   );
-  return donationFilters.parse(flat);
+  return {
+    ...donationFilters.parse(flat),
+    ...parseListParams(params, DONATION_SORTS, { sort: "date", dir: "desc" }),
+  };
+}
+
+function orderFor({
+  sort,
+  dir,
+}: DonationFilters): Prisma.DonationOrderByWithRelationInput[] {
+  const newest = { createdAt: "desc" } as const;
+  if (sort === "donor") return [{ donorName: dir }, newest];
+  if (sort === "amount") return [{ amountCents: dir }, newest];
+  if (sort === "status") return [{ status: dir }, newest];
+  return [{ createdAt: dir }];
 }
 
 function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
@@ -59,6 +89,9 @@ function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
   if (filters.status) where.status = filters.status;
   if (filters.campaign === "general") where.campaignId = null;
   else if (filters.campaign) where.campaignId = filters.campaign;
+  if (filters.org) where.campaign = { organizationId: filters.org };
+  if (filters.category === "none") where.category = null;
+  else if (filters.category) where.category = filters.category;
   if (filters.type) where.isGuest = filters.type === "guest";
   if (filters.from || filters.to) {
     where.createdAt = {
@@ -81,17 +114,16 @@ function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
   return where;
 }
 
-/** One page of donations matching the filters, newest first, with totals. */
+/** One page of donations matching the filters, in the chosen order, with totals. */
 export async function listDonations(filters: DonationFilters) {
-  await requireAdmin();
+  await requireAdmin("donations.view");
   const where = whereFor(filters);
 
   const [rows, total, paidSum] = await Promise.all([
     db().donation.findMany({
       where,
-      orderBy: { createdAt: "desc" },
-      skip: (filters.page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      orderBy: orderFor(filters),
+      ...pageWindow(filters),
       select: {
         id: true,
         createdAt: true,
@@ -104,6 +136,7 @@ export async function listDonations(filters: DonationFilters) {
         isGuest: true,
         language: true,
         receiptSentAt: true,
+        category: true,
         donor: { select: { email: true } },
         campaign: { select: { title: true } },
       },
@@ -122,7 +155,7 @@ export async function listDonations(filters: DonationFilters) {
       campaignTitle: campaign ? localized(campaign.title, "en") : null,
     })),
     total,
-    pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    pageCount: pageCountFor(total, filters.size),
     paidCents:
       (paidSum._sum.amountCents ?? 0) - (paidSum._sum.refundedCents ?? 0),
   };
@@ -130,7 +163,7 @@ export async function listDonations(filters: DonationFilters) {
 
 /** Campaigns for the filter menu, active ones first. */
 export async function campaignOptions() {
-  await requireAdmin();
+  await requireAdmin("donations.view");
   const campaigns = await db().campaign.findMany({
     orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
     select: { id: true, title: true, isActive: true },

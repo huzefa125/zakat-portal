@@ -1,18 +1,40 @@
 // Public interface of the admin module.
-export { currentAdmin, requireAdmin, type AdminUser } from "./access";
-export { dashboardStats } from "./dashboard";
+export {
+  can,
+  currentAdmin,
+  requireAdmin,
+  type AdminUser,
+  type Need,
+} from "./access";
+export {
+  ALL_PERMISSIONS,
+  cleanPermissions,
+  PERMISSION_AREAS,
+  type Permission,
+} from "./permissions";
+export {
+  deleteRole,
+  getRole,
+  listRoles,
+  roleChoices,
+  saveRole,
+  setUserRole,
+  type RoleDetail,
+  type RoleResult,
+} from "./roles";
+export { categoryTotals, dashboardStats } from "./dashboard";
 export {
   campaignOptions,
   donationStatuses,
   listDonations,
-  PAGE_SIZE,
+  DONATION_SORTS,
   parseDonationFilters,
   type DonationFilters,
 } from "./donations";
 export { LOGIN_LOG_DAYS } from "./login-events";
 export {
   ipSummary,
-  LIST_PAGE_SIZE,
+  USER_SORTS,
   listLogins,
   listUsers,
   loginStats,
@@ -30,7 +52,11 @@ export {
   deleteCampaign,
   getAdminCampaign,
   listAdminCampaigns,
+  parseCampaignFilters,
+  CAMPAIGN_SORTS,
+  type CampaignFilters,
   saveCampaign,
+  uploadCampaignPhoto,
   setCampaignActive,
   type AdminCampaign,
   type AdminCampaignRow,

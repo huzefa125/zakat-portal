@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
@@ -21,6 +22,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const formRef = useScrollToError(message);
   const [done, setDone] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const needsCaptcha = mode !== "reset";
@@ -80,7 +82,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   const action = mode === "forgot" ? "sendLink" : mode;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       {mode === "signup" && (
         <Field label={t("name")} name="name" autoComplete="name" required />
       )}

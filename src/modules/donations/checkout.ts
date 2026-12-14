@@ -3,12 +3,15 @@ import { db } from "@/lib/db";
 import { toLocale, translatorFor } from "@/lib/translate";
 import { getSettings } from "@/lib/settings";
 import { routing } from "@/i18n/routing";
+import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
 import { coverFeeCents } from "./fees";
 import type { PaymentGateway } from "./stripe";
 
 export const checkoutSchema = z.object({
   checkoutId: z.uuid(),
   campaignSlug: z.string().max(100).nullish(),
+  /** A general gift's chosen category; a campaign gift takes the campaign's. */
+  category: z.enum(ZAKAT_CATEGORIES).nullish(),
   amountCents: z.int().positive(),
   coverFee: z.boolean(),
   language: z.enum(routing.locales),
@@ -70,12 +73,21 @@ export async function startCheckout(
 
     const campaign = input.campaignSlug
       ? await tx.campaign.findFirst({
-          where: { slug: input.campaignSlug, isActive: true },
+          where: {
+            slug: input.campaignSlug,
+            isActive: true,
+            // An organization's campaign only while it is approved.
+            OR: [
+              { organizationId: null },
+              { organization: { status: "APPROVED" } },
+            ],
+          },
         })
       : null;
     if (input.campaignSlug && !campaign) {
       throw new CheckoutRejected("CAMPAIGN_NOT_FOUND");
     }
+    const category = campaign ? campaign.category : (input.category ?? null);
 
     const existing = await tx.donation.findUnique({
       where: { checkoutId: input.checkoutId },
@@ -88,6 +100,7 @@ export async function startCheckout(
         existing.amountCents === amountCents &&
         existing.feeCoveredCents === feeCoveredCents &&
         existing.campaignId === (campaign?.id ?? null) &&
+        existing.category === category &&
         existing.isGuest === !donor;
       if (!same) throw new CheckoutRejected("CHECKOUT_CONFLICT");
       return existing;
@@ -132,6 +145,7 @@ export async function startCheckout(
         feeCoveredCents,
         isGuest: !donor,
         language: input.language,
+        category,
       },
     });
   });

@@ -43,13 +43,37 @@ const securityHeaders = [
     : []),
 ];
 
+// Campaign photos uploaded to this site's Cloudinary account.
+const cloudinaryCloud = (() => {
+  try {
+    return new URL(process.env.CLOUDINARY_URL ?? "").hostname;
+  } catch {
+    return "";
+  }
+})();
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: cloudinaryCloud
+      ? [
+          {
+            protocol: "https",
+            hostname: "res.cloudinary.com",
+            pathname: `/${cloudinaryCloud}/image/upload/**`,
+            search: "",
+          },
+        ]
+      : [],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // Organization documents and campaign photos (up to 5 MB each) are
+  // uploaded by server action.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   turbopack: {
     rules: {
       "*.css": {

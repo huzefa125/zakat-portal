@@ -9,7 +9,10 @@ import { usd, when } from "@/components/admin/format";
 import { SectionCard } from "@/components/admin/section-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { currentAdmin, getAdminCampaign } from "@/modules/admin";
+import { Textarea } from "@/components/ui/textarea";
+import { can, currentAdmin, getAdminCampaign } from "@/modules/admin";
+import { organizationChoices } from "@/modules/orgs";
+import { reviewCampaignAction } from "../../organizations/actions";
 
 export const metadata: Metadata = { title: "Edit campaign" };
 
@@ -36,12 +39,16 @@ async function Edit({
   searchParams,
 }: Pick<PageProps<"/admin/campaigns/[id]">, "params" | "searchParams">) {
   const { id } = await params;
-  const created = (await searchParams).created === "1";
-  const [campaign, admin] = await Promise.all([
+
+  const [campaign, admin, organizations, query] = await Promise.all([
     getAdminCampaign(id),
     currentAdmin(),
+    organizationChoices(),
+    searchParams,
   ]);
   if (!campaign) notFound();
+  const manage = can(admin, "campaigns.manage");
+  const created = query.created === "1";
   const pct = campaign.goalCents
     ? Math.round((campaign.raisedCents / campaign.goalCents) * 100)
     : null;
@@ -104,9 +111,69 @@ async function Edit({
         </dl>
       </section>
 
-      <CampaignForm campaign={campaign} />
+      {typeof query.error === "string" && (
+        <p className="rounded-lg border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive">
+          {query.error}
+        </p>
+      )}
 
-      {admin?.role === "OWNER" && (
+      {campaign.organization && (
+        <SectionCard title={`Requested by ${campaign.organization.name}`}>
+          {campaign.review === "PENDING" && manage ? (
+            <form action={reviewCampaignAction} className="flex flex-col gap-3">
+              <input type="hidden" name="id" value={campaign.id} />
+              <input
+                type="hidden"
+                name="back"
+                value={`/admin/campaigns/${campaign.id}`}
+              />
+              <p className="text-sm text-muted-foreground">
+                Check the text, goal and photo (edit below if needed), then
+                approve to put it live, or send it back with a note.
+              </p>
+              <Textarea
+                name="note"
+                rows={2}
+                placeholder="What should the organization change? (to send back)"
+              />
+              <div className="flex gap-2">
+                <Button name="decision" value="approve" size="sm">
+                  Approve and publish
+                </Button>
+                <Button
+                  name="decision"
+                  value="changes"
+                  size="sm"
+                  variant="outline"
+                >
+                  Changes needed
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {campaign.review === "CHANGES"
+                ? `Sent back: ${campaign.reviewNote ?? ""}`
+                : campaign.review === "PENDING"
+                  ? "Waiting for review by someone who can manage campaigns."
+                  : "Approved and run for this organization."}
+              {campaign.organization.status !== "APPROVED" &&
+                " The organization is not approved, so the campaign can't be shown."}
+            </p>
+          )}
+        </SectionCard>
+      )}
+
+      {manage ? (
+        <CampaignForm campaign={campaign} organizations={organizations} />
+      ) : (
+        <p className="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
+          You can view this campaign. Changing it needs the “Campaigns: manage”
+          permission.
+        </p>
+      )}
+
+      {manage && (
         <SectionCard title="Delete">
           {campaign.hasDonations ? (
             <p className="text-sm text-muted-foreground">

@@ -3,6 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CampaignForm } from "@/components/admin/campaign-form";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Suspense } from "react";
+import { requireAdmin } from "@/modules/admin";
+import { organizationChoices } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "New campaign" };
 
@@ -14,7 +18,14 @@ export default function NewCampaignPage() {
           <ArrowLeft /> All campaigns
         </Link>
       </Button>
-      <CampaignForm />
+      <Suspense fallback={<Skeleton className="h-[40rem] rounded-xl" />}>
+        <NewForm />
+      </Suspense>
     </div>
   );
+}
+
+async function NewForm() {
+  await requireAdmin("campaigns.manage");
+  return <CampaignForm organizations={await organizationChoices()} />;
 }

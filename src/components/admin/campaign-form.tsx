@@ -1,10 +1,14 @@
 "use client";
 
+import { CampaignPhotoPicker } from "@/components/campaign-photo-picker";
 import { Check, Eye, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useState } from "react";
+import { FormSelect } from "@/components/form-select";
+import { useScrollToError } from "@/components/use-scroll-to-error";
 import {
   saveCampaignAction,
+  uploadCampaignPhotoAction,
   type CampaignFormState,
 } from "@/app/admin/(panel)/campaigns/actions";
 import { Button } from "@/components/ui/button";
@@ -13,9 +17,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { campaignImage, campaignPhotos } from "@/lib/campaign-image";
+import { campaignImage } from "@/lib/campaign-image";
 import { cn } from "@/lib/utils";
 import type { AdminCampaign, CampaignFieldErrors } from "@/modules/admin";
+import {
+  CATEGORY_LABELS,
+  ZAKAT_CATEGORIES,
+} from "@/modules/campaigns/categories";
 import { SectionCard } from "./section-card";
 
 const LANGUAGES = [
@@ -43,12 +51,22 @@ const slugify = (value: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-export function CampaignForm({ campaign }: { campaign?: AdminCampaign }) {
+export type OrganizationChoice = { id: string; name: string };
+
+export function CampaignForm({
+  campaign,
+  organizations = [],
+}: {
+  campaign?: AdminCampaign;
+  /** Approved organizations a campaign can raise money for. */
+  organizations?: OrganizationChoice[];
+}) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
     saveCampaignAction.bind(null, campaign?.id ?? null),
     null,
   );
   const errors: CampaignFieldErrors = state && !state.ok ? state.errors : {};
+  const formRef = useScrollToError(state && !state.ok ? state : null);
 
   const [title, setTitle] = useState(
     campaign?.title ?? { en: "", ur: "", ar: "" },
@@ -64,12 +82,26 @@ export function CampaignForm({ campaign }: { campaign?: AdminCampaign }) {
   );
   const [imageId, setImageId] = useState(campaign?.imageId ?? "");
   const [isActive, setIsActive] = useState(campaign?.isActive ?? false);
+  const [category, setCategory] = useState<string>(campaign?.category ?? "");
+  const [organizationId, setOrganizationId] = useState(
+    campaign?.organizationId ?? "",
+  );
+  // The current organization stays listed even if no longer approved.
+  const orgChoices =
+    campaign?.organization &&
+    !organizations.some((o) => o.id === campaign.organization?.id)
+      ? [...organizations, campaign.organization]
+      : organizations;
 
   const langError = (lang: Lang) =>
     errors[key("title", lang)] || errors[key("description", lang)];
 
   return (
-    <form action={action} className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+    <form
+      ref={formRef}
+      action={action}
+      className="grid gap-4 xl:grid-cols-[1fr_20rem]"
+    >
       <div className="flex flex-col gap-4">
         <SectionCard title="Text">
           <Tabs defaultValue="en">
@@ -146,6 +178,48 @@ export function CampaignForm({ campaign }: { campaign?: AdminCampaign }) {
 
         <SectionCard title="Details">
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field
+                label="Zakat category"
+                htmlFor="category"
+                error={errors.category}
+                hint="Which of the eight zakat categories this campaign serves. Donors can browse campaigns by category."
+              >
+                <FormSelect
+                  id="category"
+                  name="category"
+                  required
+                  invalid={Boolean(errors.category)}
+                  value={category}
+                  onValueChange={setCategory}
+                  placeholder="Choose a category"
+                  options={ZAKAT_CATEGORIES.map((c) => ({
+                    value: c,
+                    label: CATEGORY_LABELS[c],
+                  }))}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field
+                label="Organization"
+                htmlFor="organizationId"
+                error={errors.organizationId}
+                hint="The approved organization this campaign is for. Leave on Zakat Portal for the platform's own campaigns."
+              >
+                <FormSelect
+                  id="organizationId"
+                  name="organizationId"
+                  invalid={Boolean(errors.organizationId)}
+                  value={organizationId}
+                  onValueChange={setOrganizationId}
+                  options={[
+                    { value: "", label: "Zakat Portal (no organization)" },
+                    ...orgChoices.map((o) => ({ value: o.id, label: o.name })),
+                  ]}
+                />
+              </Field>
+            </div>
             <Field
               label="Web address"
               htmlFor="slug"
@@ -189,43 +263,22 @@ export function CampaignForm({ campaign }: { campaign?: AdminCampaign }) {
         </SectionCard>
 
         <SectionCard title="Photo">
-          <input type="hidden" name="imageId" value={imageId} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {campaignPhotos.map((photo) => {
-              const selected = imageId === photo.src;
-              return (
-                <button
-                  key={photo.src}
-                  type="button"
-                  onClick={() => setImageId(selected ? "" : photo.src)}
-                  aria-pressed={selected}
-                  className={cn(
-                    "group relative aspect-[16/10] overflow-hidden rounded-lg border-2 transition",
-                    selected
-                      ? "border-primary"
-                      : "border-transparent hover:border-border",
-                  )}
-                >
-                  <Image
-                    src={photo.src}
-                    alt={photo.label}
-                    fill
-                    sizes="200px"
-                    className="object-cover"
-                  />
-                  {selected && (
-                    <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-3" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {errors.imageId ??
-              "With no photo picked, the site uses a stand-in photo."}
-          </p>
+          <CampaignPhotoPicker
+            value={imageId}
+            onChange={setImageId}
+            upload={uploadCampaignPhotoAction}
+            note={
+              <p
+                className={cn(
+                  "text-xs",
+                  errors.imageId ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {errors.imageId ??
+                  "Upload a photo, or pick one. With none, the site uses a stand-in photo."}
+              </p>
+            }
+          />
         </SectionCard>
       </div>
 

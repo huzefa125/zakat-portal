@@ -4,9 +4,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PublishSwitch } from "@/components/admin/campaign-actions";
+import {
+  EmptyState,
+  FilterBar,
+  FilterField,
+  listHref,
+  ResultBar,
+  SearchField,
+  SortableHead,
+  TablePager,
+} from "@/components/admin/data-table";
 import { usd, when } from "@/components/admin/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -17,49 +34,161 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { campaignImage } from "@/lib/campaign-image";
-import { listAdminCampaigns } from "@/modules/admin";
+import {
+  can,
+  currentAdmin,
+  listAdminCampaigns,
+  parseCampaignFilters,
+} from "@/modules/admin";
+import {
+  CATEGORY_LABELS,
+  ZAKAT_CATEGORIES,
+} from "@/modules/campaigns/categories";
+import { organizationChoices } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "Campaigns" };
 
-export default function CampaignsPage() {
+const BASE = "/admin/campaigns";
+
+const TABS = [
+  { value: "", label: "All" },
+  { value: "live", label: "Live" },
+  { value: "review", label: "To review" },
+  { value: "changes", label: "Sent back" },
+  { value: "hidden", label: "Not live" },
+] as const;
+
+export default function CampaignsPage({
+  searchParams,
+}: PageProps<"/admin/campaigns">) {
   return (
     <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
-      <Campaigns />
+      <Campaigns searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Campaigns() {
-  const campaigns = await listAdminCampaigns();
-  const live = campaigns.filter((c) => c.isActive).length;
+async function Campaigns({
+  searchParams,
+}: Pick<PageProps<"/admin/campaigns">, "searchParams">) {
+  const filters = parseCampaignFilters(await searchParams);
+  const [result, admin, orgs] = await Promise.all([
+    listAdminCampaigns(filters),
+    currentAdmin(),
+    organizationChoices(),
+  ]);
+  const manage = can(admin, "campaigns.manage");
+  const head = { basePath: BASE, query: filters };
+  const filtered = Boolean(
+    filters.q || filters.state || filters.category || filters.org,
+  );
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-      <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-        <p className="text-sm text-muted-foreground">
-          {campaigns.length} campaigns, {live} live on the site
-        </p>
-        <Button size="sm" className="ml-auto" asChild>
-          <Link href="/admin/campaigns/new">
-            <Plus /> New campaign
-          </Link>
-        </Button>
+      {/* Status tabs keep the search, filters and sort. */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2.5">
+        {TABS.map((t) => (
+          <Button
+            key={t.value || "all"}
+            size="sm"
+            variant={(filters.state ?? "") === t.value ? "default" : "outline"}
+            asChild
+          >
+            <Link href={listHref(BASE, filters, { state: t.value, page: 1 })}>
+              {t.label}
+              <span className="tabular-nums opacity-70">
+                {t.value ? result.counts[t.value] : result.all}
+              </span>
+            </Link>
+          </Button>
+        ))}
+        {manage && (
+          <Button size="sm" className="ms-auto" asChild>
+            <Link href="/admin/campaigns/new">
+              <Plus /> New campaign
+            </Link>
+          </Button>
+        )}
       </div>
-
-      {campaigns.length ? (
+      <FilterBar
+        basePath={BASE}
+        query={filters}
+        keep={["state"]}
+        className="lg:grid-cols-3"
+      >
+        <SearchField
+          value={filters.q}
+          placeholder="Title, link or organization"
+        />
+        <FilterField label="Category">
+          <Select name="category" defaultValue={filters.category ?? "all"}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {ZAKAT_CATEGORIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
+        <FilterField label="Paid to">
+          <Select name="org" defaultValue={filters.org ?? "all"}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Everyone</SelectItem>
+              <SelectItem value="platform">The platform</SelectItem>
+              {orgs.map((o) => (
+                <SelectItem key={o.id} value={o.id}>
+                  {o.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
+      </FilterBar>
+      <ResultBar
+        total={result.total}
+        page={filters.page}
+        size={filters.size}
+        noun="campaigns"
+      />
+      {result.rows.length ? (
         <Table className="min-w-[56rem]">
           <TableHeader className="bg-surface-sunken">
             <TableRow>
-              <TableHead className="px-4">Campaign</TableHead>
+              <SortableHead {...head} label="Campaign" column="title" />
               <TableHead className="px-4">Status</TableHead>
-              <TableHead className="w-64 px-4">Raised</TableHead>
-              <TableHead className="px-4 text-right">Gifts</TableHead>
-              <TableHead className="px-4">Updated</TableHead>
+              <SortableHead
+                {...head}
+                label="Raised"
+                column="raised"
+                first="desc"
+                className="w-64"
+              />
+              <SortableHead
+                {...head}
+                label="Gifts"
+                column="gifts"
+                first="desc"
+                className="text-right"
+              />
+              <SortableHead
+                {...head}
+                label="Updated"
+                column="updated"
+                first="desc"
+              />
               <TableHead className="px-4 text-right">Live</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {campaigns.map((c) => {
+            {result.rows.map((c) => {
               const pct = c.goalCents
                 ? Math.min(100, Math.round((c.raisedCents / c.goalCents) * 100))
                 : null;
@@ -85,6 +214,8 @@ async function Campaigns() {
                         </Link>
                         <span className="block truncate text-xs text-muted-foreground">
                           /campaigns/{c.slug}
+                          {c.organization && ` · ${c.organization.name}`}
+                          {` · ${c.category ? CATEGORY_LABELS[c.category] : "No category"}`}
                         </span>
                       </span>
                     </div>
@@ -92,6 +223,10 @@ async function Campaigns() {
                   <TableCell className="px-4">
                     {c.isActive ? (
                       <Badge>Live</Badge>
+                    ) : c.review === "PENDING" ? (
+                      <Badge variant="secondary">To review</Badge>
+                    ) : c.review === "CHANGES" ? (
+                      <Badge variant="outline">Sent back</Badge>
                     ) : (
                       <Badge variant="outline">Draft</Badge>
                     )}
@@ -142,7 +277,13 @@ async function Campaigns() {
                           </a>
                         </Button>
                       )}
-                      <PublishSwitch id={c.id} isActive={c.isActive} />
+                      {manage ? (
+                        <PublishSwitch id={c.id} isActive={c.isActive} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          {c.isActive ? "Yes" : "No"}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -150,6 +291,8 @@ async function Campaigns() {
             })}
           </TableBody>
         </Table>
+      ) : filtered || !manage ? (
+        <EmptyState filtered={filtered} basePath={BASE} noun="campaigns" />
       ) : (
         <div className="flex flex-col items-center gap-3 p-10 text-center">
           <p className="text-sm text-muted-foreground">No campaigns yet.</p>
@@ -160,6 +303,13 @@ async function Campaigns() {
           </Button>
         </div>
       )}
+      <TablePager
+        basePath={BASE}
+        query={filters}
+        page={filters.page}
+        pageCount={result.pageCount}
+        size={filters.size}
+      />
     </div>
   );
 }

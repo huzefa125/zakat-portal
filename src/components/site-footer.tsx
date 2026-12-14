@@ -1,3 +1,4 @@
+import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { localeNames, routing } from "@/i18n/routing";
@@ -18,7 +19,7 @@ export function SiteFooter() {
 
   return (
     <footer className="bg-forest mt-auto text-white/70">
-      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div>
           <p className="flex items-center gap-2.5 text-xl text-white">
             <Logo className="size-12 rounded-full bg-white p-1" />
@@ -50,6 +51,21 @@ export function SiteFooter() {
               <Link href="/signup" className="hover:text-lime">
                 {auth("signup")}
               </Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-lime font-medium">{t("orgs")}</p>
+          <ul className="mt-4 flex flex-col gap-2 text-sm">
+            <li>
+              <NextLink href="/org/signup" className="hover:text-lime">
+                {t("registerOrg")}
+              </NextLink>
+            </li>
+            <li>
+              <NextLink href="/org/login" className="hover:text-lime">
+                {t("orgLogin")}
+              </NextLink>
             </li>
           </ul>
         </div>

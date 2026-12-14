@@ -1,13 +1,18 @@
-import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usd, when } from "@/components/admin/format";
-import { Pager } from "@/components/admin/pager";
+import {
+  EmptyState,
+  FilterBar,
+  FilterField,
+  ResultBar,
+  SearchField,
+  SortableHead,
+  TablePager,
+} from "@/components/admin/data-table";
 import { RoleBadge } from "@/components/admin/role-badge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -24,7 +29,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LIST_PAGE_SIZE, listUsers, parseUserFilters } from "@/modules/admin";
+import { listUsers, parseUserFilters } from "@/modules/admin";
+
+const BASE = "/admin/users";
 
 export const metadata: Metadata = { title: "Users" };
 
@@ -43,53 +50,61 @@ async function Users({
 }) {
   const filters = parseUserFilters(await searchParams);
   const result = await listUsers(filters);
-  const first = (filters.page - 1) * LIST_PAGE_SIZE + 1;
-  const last = first + result.rows.length - 1;
+  const filtered = Boolean(filters.q || filters.role || filters.verified);
+  const head = { basePath: BASE, query: filters };
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-      <form
-        action="/admin/users"
-        className="flex flex-wrap items-center gap-2 border-b p-4"
-      >
-        <div className="relative min-w-60 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Search name or email"
-            className="pl-8"
-          />
-        </div>
-        <Select name="role" defaultValue={filters.role ?? "all"}>
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All users</SelectItem>
-            <SelectItem value="admins">Admins</SelectItem>
-            <SelectItem value="donors">Donors</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button variant="outline" asChild>
-          <Link href="/admin/users">Clear</Link>
-        </Button>
-        <Button type="submit">Apply</Button>
-      </form>
+      <FilterBar basePath={BASE} query={filters}>
+        <SearchField value={filters.q} placeholder="Name or email" />
+        <FilterField label="Type">
+          <Select name="role" defaultValue={filters.role ?? "all"}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All users</SelectItem>
+              <SelectItem value="admins">Admins</SelectItem>
+              <SelectItem value="donors">Donors</SelectItem>
+              <SelectItem value="orgs">Organization logins</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+        <FilterField label="Email">
+          <Select name="verified" defaultValue={filters.verified ?? "all"}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Verified or not</SelectItem>
+              <SelectItem value="yes">Verified</SelectItem>
+              <SelectItem value="no">Not verified</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+      </FilterBar>
 
-      <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
-        {result.total
-          ? `${first.toLocaleString("en-US")}-${last.toLocaleString("en-US")} of ${result.total.toLocaleString("en-US")} users`
-          : "No users match."}
-      </p>
+      <ResultBar
+        total={result.total}
+        page={filters.page}
+        size={filters.size}
+        noun="users"
+      />
 
-      {result.rows.length > 0 && (
+      {result.rows.length === 0 ? (
+        <EmptyState filtered={filtered} basePath={BASE} noun="users" />
+      ) : (
         <Table className="min-w-[56rem]">
           <TableHeader className="bg-surface-sunken">
             <TableRow>
-              <TableHead className="px-4">User</TableHead>
+              <SortableHead {...head} label="User" column="name" />
               <TableHead className="px-4">Role</TableHead>
-              <TableHead className="px-4">Joined</TableHead>
+              <SortableHead
+                {...head}
+                label="Joined"
+                column="joined"
+                first="desc"
+              />
               <TableHead className="px-4">Last login</TableHead>
               <TableHead className="px-4">Last IP</TableHead>
               <TableHead className="px-4 text-right">Devices</TableHead>
@@ -151,11 +166,12 @@ async function Users({
         </Table>
       )}
 
-      <Pager
-        basePath="/admin/users"
-        params={filters}
+      <TablePager
+        basePath={BASE}
+        query={filters}
         page={filters.page}
         pageCount={result.pageCount}
+        size={filters.size}
       />
     </div>
   );

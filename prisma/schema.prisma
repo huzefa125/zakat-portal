@@ -28,11 +28,164 @@ enum DonationStatus {
   DISPUTED
 }
 
-/// Access to the admin panel. Users without one are donors only.
-/// OWNER can do everything; STAFF can view donations and run day-to-day work.
-enum AdminRole {
+/// The eight groups zakat may be given to (Quran 9:60).
+enum ZakatCategory {
+  /// The poor.
+  FUQARA
+  /// The needy.
+  MASAKIN
+  /// Those who collect and distribute zakat.
+  AMILIN
+  /// Those whose hearts are to be reconciled.
+  MUALLAFAH
+  /// Freeing people from bondage.
+  RIQAB
+  /// People in debt.
+  GHARIMIN
+  /// In the cause of Allah.
+  FI_SABILILLAH
+  /// Stranded travellers.
+  IBN_SABIL
+}
+
+/// A set of admin permissions, made by a super admin and given to users.
+/// Permission names are listed in src/modules/admin/permissions.ts.
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String   @default("")
+  permissions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+// ---- Organizations (charities that register and run campaigns) ----
+
+enum OrgStatus {
+  /// Signed up, filling in the application.
+  DRAFT
+  /// Sent for review.
+  SUBMITTED
+  /// Sent back by an admin with a note saying what to fix.
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum OrgMemberRole {
   OWNER
-  STAFF
+  MEMBER
+}
+
+enum OrgPersonRole {
+  OWNER
+  TRUSTEE
+}
+
+enum OrgDocumentKind {
+  /// Registration certificate (trust deed, society or charity registration).
+  REGISTRATION
+  /// India: FCRA registration certificate or prior permission.
+  FCRA
+  /// Outside India: charity or tax-exempt registration.
+  CHARITY
+  /// India: PAN card of the organization.
+  PAN
+  OTHER
+}
+
+enum CampaignReview {
+  /// Made by staff, or approved: nothing to review.
+  APPROVED
+  /// Sent by an organization, waiting for an admin.
+  PENDING
+  /// Sent back to the organization with a note.
+  CHANGES
+}
+
+model Organization {
+  id                 String    @id @default(cuid())
+  status             OrgStatus @default(DRAFT)
+  /// Legal name, as registered.
+  name               String
+  /// ISO country code, such as IN or US.
+  country            String
+  address            String    @default("")
+  registrationNumber String    @default("")
+  /// India only.
+  fcraNumber         String?
+  /// Outside India: charity or tax registration number.
+  charityNumber      String?
+  website            String?
+  phone              String    @default("")
+  /// Where the organization's emails go.
+  email              String
+  reviewNote         String?
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+
+  /// Bank account the team pays donations to (entered on the application).
+  bankAccountName  String  @default("")
+  bankName         String  @default("")
+  /// Encrypted (AES-256-GCM, key ORG_BANK_KEY); admins see it in full.
+  bankAccountEnc   String  @default("")
+  bankAccountLast4 String  @default("")
+  /// IFSC (India), routing number (US), sort code (UK) or similar.
+  bankCode         String  @default("")
+  bankSwift        String?
+
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  members   OrgMember[]
+  people    OrgPerson[]
+  documents OrgDocument[]
+  campaigns Campaign[]
+
+  @@index([status])
+}
+
+/// A login that can use the organization portal.
+model OrgMember {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// One organization per login.
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgMemberRole @default(OWNER)
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId])
+}
+
+/// An owner or trustee, with an ID document.
+model OrgPerson {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  role           OrgPersonRole
+  /// Private Cloudinary file of the ID document.
+  idFileId       String
+  idFileName     String
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId])
+}
+
+model OrgDocument {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           OrgDocumentKind
+  /// Private Cloudinary file; opened only through short-lived signed links.
+  fileId         String
+  fileName       String
+  uploadedAt     DateTime        @default(now())
+
+  @@index([organizationId])
 }
 
 model Donor {
@@ -52,51 +205,65 @@ model Donor {
 }
 
 model Campaign {
-  id          String     @id @default(cuid())
-  slug        String     @unique
+  id             String         @id @default(cuid())
+  slug           String         @unique
   /// Per-language text: { "en": "...", "ur": "...", "ar": "..." }. "en" is required.
-  title       Json
-  description Json
-  imageId     String?
+  title          Json
+  description    Json
+  imageId        String?
   /// Fundraising target. Progress is shown publicly only when this is set.
-  goalCents   Int?
-  isActive    Boolean    @default(false)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  donations   Donation[]
+  goalCents      Int?
+  isActive       Boolean        @default(false)
+  /// The organization this campaign raises money for; none = the platform.
+  organizationId String?
+  organization   Organization?  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  review         CampaignReview @default(APPROVED)
+  reviewNote     String?
+  /// Required for new and edited campaigns; older ones may have none.
+  category       ZakatCategory?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  donations      Donation[]
+
+  @@index([organizationId])
+  @@index([review])
+  @@index([category])
 }
 
 model Donation {
-  id                    String         @id @default(cuid())
-  donorId               String
-  donor                 Donor          @relation(fields: [donorId], references: [id], onDelete: Restrict)
-  campaignId            String?
-  campaign              Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  id                      String         @id @default(cuid())
+  donorId                 String
+  donor                   Donor          @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  campaignId              String?
+  campaign                Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Restrict)
   /// Name as typed at checkout; printed on the receipt.
-  donorName             String
+  donorName               String
   /// Random ID made by the browser, so a retried checkout reuses one donation.
-  checkoutId            String         @unique
+  checkoutId              String         @unique
   /// Total returned to the donor (full or partial refunds).
-  refundedCents         Int            @default(0)
+  refundedCents           Int            @default(0)
   /// The gift itself, excluding any covered fee.
-  amountCents           Int
+  amountCents             Int
   /// Extra paid by the donor through "cover the processing fee".
-  feeCoveredCents       Int            @default(0)
-  currency              String         @default("usd")
-  status                DonationStatus @default(PENDING)
-  isGuest               Boolean
+  feeCoveredCents         Int            @default(0)
+  currency                String         @default("usd")
+  status                  DonationStatus @default(PENDING)
+  isGuest                 Boolean
   /// Language used at checkout; receipts and emails use it.
-  language              Language
-  stripePaymentIntentId String?        @unique
+  language                Language
+  stripePaymentIntentId   String?        @unique
   /// The hosted payment page. Its PaymentIntent appears once the donor pays.
-  stripeCheckoutSessionId String?      @unique
-  paidAt                DateTime?
-  receiptSentAt         DateTime?
+  stripeCheckoutSessionId String?        @unique
+  paidAt                  DateTime?
+  receiptSentAt           DateTime?
   /// Set while a worker is sending, so two jobs cannot send the same receipt.
-  receiptClaimedAt      DateTime?
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  receiptClaimedAt        DateTime?
+  /// The campaign's category, or the one the donor chose for a general gift.
+  category                ZakatCategory?
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
 
+  @@index([category])
   /// Guest threshold check: this donor's donations in the last 24 hours.
   @@index([donorId, createdAt])
   @@index([campaignId])
@@ -124,19 +291,25 @@ model ProcessedStripeEvent {
 // ---- Login (Better Auth) ----
 
 model User {
-  id            String    @id
+  id            String       @id
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String       @unique
+  emailVerified Boolean      @default(false)
   image         String?
-  /// Set only by `npm run admin:grant`; never from a web form.
-  adminRole     AdminRole?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  /// Full access. Set only by `npm run admin:grant`; never from a web form.
+  isSuperAdmin  Boolean      @default(false)
+  /// Admin access through a role, given by a super admin. None = donor only.
+  roleId        String?
+  role          Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
   sessions      Session[]
   accounts      Account[]
   loginEvents   LoginEvent[]
   donor         Donor?
+  orgMember     OrgMember?
+
+  @@index([roleId])
 }
 
 model Session {
