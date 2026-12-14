@@ -224,7 +224,7 @@ function Access({
   admin: AdminUser | null;
 }) {
   const fixed = user.isSuperAdmin
-    ? "Super admin. This is changed from the server (npm run admin:grant), not here."
+    ? "Super admin. For safety this is changed by your developer, not here."
     : user.id === admin?.id
       ? "This is you. Another super admin can change your access."
       : user.orgMember

@@ -36,11 +36,16 @@ export function can(admin: AdminUser | null, need: Need) {
  * request (not from the session cookie), so a changed role takes effect at
  * once. Cached per request, so a page can call it from several components.
  */
-export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
+/** The signed-in session, read once per request. */
+const currentSession = cache(async () => {
   // Read the headers before calling auth(): it marks this render as dynamic,
   // so `next build` never runs auth(), whose secrets exist only at runtime.
   const requestHeaders = await headers();
-  const session = await auth().api.getSession({ headers: requestHeaders });
+  return auth().api.getSession({ headers: requestHeaders });
+});
+
+export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
+  const session = await currentSession();
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
@@ -72,9 +77,7 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
  * and an admin without what a page needs goes back to the dashboard.
  */
 export async function requireAdmin(need?: Need): Promise<AdminUser> {
-  const requestHeaders = await headers();
-  const session = await auth().api.getSession({ headers: requestHeaders });
-  if (!session) redirect("/admin/login");
+  if (!(await currentSession())) redirect("/admin/login");
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/no-access");
   if (need && !can(admin, need)) redirect("/admin");

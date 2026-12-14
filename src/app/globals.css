@@ -25,6 +25,18 @@
   /* Button green: a touch darker than a fresh leaf green, so white text on it stays readable. */
   --color-leaf: #3b8249;
 
+  /* Colours the shared form controls (dropdowns) are drawn with. */
+  --color-foreground: #1b1b1b;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1b1b1b;
+  --color-accent: #e3ebe5;
+  --color-accent-foreground: #083d29;
+  --color-muted-foreground: #5f6360;
+  --color-border: #d5d9d4;
+  --color-input: #d5d9d4;
+  --color-ring: #0b4f35;
+  --color-destructive: #b42318;
+
   --animate-marquee: marquee 40s linear infinite;
 
   @keyframes marquee {

@@ -264,6 +264,12 @@ model Donation {
   updatedAt               DateTime       @updatedAt
 
   @@index([category])
+  /// Admin donations list: newest first, and its other sorts.
+  @@index([createdAt])
+  @@index([amountCents])
+  @@index([donorName])
+  /// Organization portal: a campaign's gifts by date.
+  @@index([campaignId, paidAt])
   /// Guest threshold check: this donor's donations in the last 24 hours.
   @@index([donorId, createdAt])
   @@index([campaignId])
@@ -310,6 +316,9 @@ model User {
   orgMember     OrgMember?
 
   @@index([roleId])
+  /// Admin users list sorts.
+  @@index([createdAt])
+  @@index([name])
 }
 
 model Session {

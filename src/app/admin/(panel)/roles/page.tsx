@@ -33,7 +33,11 @@ function summary(permissions: string[]) {
 async function Roles({
   searchParams,
 }: Pick<PageProps<"/admin/roles">, "searchParams">) {
-  const [roles, query] = await Promise.all([listRoles(), searchParams]);
+  const [{ roles, superAdmins }, query] = await Promise.all([
+    listRoles(),
+    searchParams,
+  ]);
+  const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
   return (
     <div className="flex flex-col gap-4">
       {typeof query.error === "string" && (
@@ -43,22 +47,26 @@ async function Roles({
       )}
       <SectionCard
         icon={KeyRound}
-        title={`Roles (${roles.length})`}
+        title={`Roles (${roles.length + 1})`}
         bodyClassName="p-0"
       >
         <ul>
-          <li className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm">
+          <li className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3 text-sm">
             <span className="font-medium">Super admin</span>
             <Badge>Everything</Badge>
-            <span className="text-xs text-muted-foreground">
-              Set from the server with npm run admin:grant.
+            <span className="ml-auto text-xs text-muted-foreground">
+              {people(superAdmins)}
+            </span>
+            <span className="w-full text-xs text-muted-foreground">
+              Full access, including roles. For safety it can&apos;t be given
+              from this page; ask your developer to add or remove a super admin.
             </span>
           </li>
           {roles.map((r) => (
             <li key={r.id} className="border-b last:border-0">
               <Link
                 href={`/admin/roles/${r.id}`}
-                className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm transition-colors hover:bg-row-hover"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-row-hover"
               >
                 <span className="font-medium">{r.name}</span>
                 {summary(r.permissions).map((p) => (
@@ -72,8 +80,13 @@ async function Roles({
                   </span>
                 )}
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {r.users} {r.users === 1 ? "person" : "people"}
+                  {people(r.users)}
                 </span>
+                {r.description && (
+                  <span className="w-full text-xs text-muted-foreground">
+                    {r.description}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

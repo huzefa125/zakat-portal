@@ -9,17 +9,21 @@ import { cleanPermissions } from "./permissions";
 
 export async function listRoles() {
   await requireAdmin("super");
-  const rows = await db().role.findMany({
-    orderBy: { name: "asc" },
-    include: { _count: { select: { users: true } } },
-  });
-  return rows.map((r) => ({
+  const [rows, superAdmins] = await Promise.all([
+    db().role.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { users: true } } },
+    }),
+    db().user.count({ where: { isSuperAdmin: true } }),
+  ]);
+  const roles = rows.map((r) => ({
     id: r.id,
     name: r.name,
     description: r.description,
     permissions: cleanPermissions(r.permissions),
     users: r._count.users,
   }));
+  return { roles, superAdmins };
 }
 
 export async function getRole(id: string) {
