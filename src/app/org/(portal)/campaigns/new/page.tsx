@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SectionCard } from "@/components/admin/section-card";
 import { OrgCampaignForm } from "@/components/org/org-campaign-form";
+import { campaignTypeChoices } from "@/modules/admin/campaign-types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db";
@@ -36,5 +37,5 @@ async function NewCampaign() {
       </SectionCard>
     );
   }
-  return <OrgCampaignForm />;
+  return <OrgCampaignForm types={await campaignTypeChoices()} />;
 }

@@ -1,22 +1,66 @@
+/**
+ * Zakat on wealth, following the common standard: 2.5% of net zakatable
+ * wealth held for one lunar year, when it is at least the nisab.
+ *
+ * Nisab: 20 dinars of gold = 87.48 g, or 200 dirhams of silver = 612.36 g
+ * (the figures most bodies use; some use 85 g and 595 g).
+ */
+export const NISAB_GRAMS = { gold: 87.48, silver: 612.36 } as const;
+
+export type NisabBasis = keyof typeof NISAB_GRAMS;
+
+/** Gold purities people usually own, in carats (24 = pure). */
+export const KARATS = [24, 22, 21, 18, 14, 10] as const;
+
+export const ZAKAT_RATE = 0.025;
+
+/** All amounts in one currency; prices per gram in that currency. */
 export type ZakatInput = {
-  cash: number;
-  metals: number;
+  cashHome: number;
+  cashBank: number;
+  goldGrams: number;
+  goldKarat: number;
+  silverGrams: number;
   investments: number;
+  otherSavings: number;
   business: number;
   owedToYou: number;
+  /** Debts and bills due now; subtracted. */
   debts: number;
-  /** Optional minimum wealth; below it no Zakat is due. */
-  nisab: number;
+  /** Price of 24 carat gold per gram. */
+  goldPrice: number;
+  silverPrice: number;
+  nisabBasis: NisabBasis;
 };
 
-/** Zakat is 2.5% of net zakatable wealth held for a lunar year. Values in dollars. */
+const cents = (amount: number) => Math.max(0, Math.round(amount * 100));
+
+/** Every result in hundredths of the currency (cents, paise, pence). */
 export function calculateZakat(v: ZakatInput) {
-  const assets = v.cash + v.metals + v.investments + v.business + v.owedToYou;
-  const netCents = Math.max(0, Math.round((assets - v.debts) * 100));
-  const belowNisab = v.nisab > 0 && netCents < Math.round(v.nisab * 100);
+  const purity = Math.min(24, Math.max(0, v.goldKarat)) / 24;
+  const goldCents = cents(v.goldGrams * purity * v.goldPrice);
+  const silverCents = cents(v.silverGrams * v.silverPrice);
+  const assetsCents =
+    cents(v.cashHome) +
+    cents(v.cashBank) +
+    goldCents +
+    silverCents +
+    cents(v.investments) +
+    cents(v.otherSavings) +
+    cents(v.business) +
+    cents(v.owedToYou);
+  const netCents = Math.max(0, assetsCents - cents(v.debts));
+  const price = v.nisabBasis === "gold" ? v.goldPrice : v.silverPrice;
+  const nisabCents = cents(NISAB_GRAMS[v.nisabBasis] * price);
+  // Without a price the nisab is unknown, so Zakat is shown on all wealth.
+  const belowNisab = nisabCents > 0 && netCents < nisabCents;
   return {
+    goldCents,
+    silverCents,
+    assetsCents,
     netCents,
+    nisabCents,
     belowNisab,
-    dueCents: belowNisab ? 0 : Math.round(netCents * 0.025),
+    dueCents: belowNisab ? 0 : Math.round(netCents * ZAKAT_RATE),
   };
 }

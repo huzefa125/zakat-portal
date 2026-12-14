@@ -38,9 +38,12 @@ export async function CampaignCard({
           className="object-cover transition duration-500 group-hover:scale-105"
         />
         <span className="text-forest absolute start-3 top-3 rounded-none bg-white/90 px-3 py-1 text-xs font-medium">
-          {campaign.category
-            ? categories(`items.${campaign.category}.name`)
-            : t("tag")}
+          {/* An organization's campaign shows its type, others their category. */}
+          {campaign.byOrganization && campaign.type
+            ? campaign.type.name
+            : campaign.category
+              ? categories(`items.${campaign.category}.name`)
+              : t("tag")}
         </span>
       </div>
       <div

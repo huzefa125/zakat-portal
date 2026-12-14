@@ -97,12 +97,15 @@ export async function sendMail(message: Omit<Mail.Options, "from">) {
   const { SMTP_HOST, MAIL_FROM, BREVO_API_KEY } = process.env;
   const from = MAIL_FROM || "Zakat Portal <no-reply@example.org>";
 
-  if (BREVO_API_KEY) {
+  // Tests save every email as a file, whatever else is set.
+  const toFiles = process.env.MAIL_TO_FILES === "1";
+
+  if (BREVO_API_KEY && !toFiles) {
     await sendWithBrevo(BREVO_API_KEY, message, from);
     return;
   }
 
-  if (SMTP_HOST) {
+  if (SMTP_HOST && !toFiles) {
     await smtp(SMTP_HOST).sendMail({ ...message, from });
     return;
   }
@@ -113,7 +116,7 @@ export async function sendMail(message: Omit<Mail.Options, "from">) {
   const built = await nodemailer
     .createTransport({ streamTransport: true, buffer: true })
     .sendMail({ ...message, from });
-  const folder = path.join(process.cwd(), ".mail");
+  const folder = path.join(process.cwd(), process.env.MAIL_DIR || ".mail");
   await mkdir(folder, { recursive: true });
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.eml`;
   await writeFile(path.join(folder, name), built.message as Buffer);

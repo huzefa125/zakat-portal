@@ -56,10 +56,13 @@ export type OrganizationChoice = { id: string; name: string };
 export function CampaignForm({
   campaign,
   organizations = [],
+  types = [],
 }: {
   campaign?: AdminCampaign;
   /** Approved organizations a campaign can raise money for. */
   organizations?: OrganizationChoice[];
+  /** Campaign types ("Help a child") set up under Campaign types. */
+  types?: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
     saveCampaignAction.bind(null, campaign?.id ?? null),
@@ -86,6 +89,7 @@ export function CampaignForm({
   const [organizationId, setOrganizationId] = useState(
     campaign?.organizationId ?? "",
   );
+  const [typeId, setTypeId] = useState(campaign?.typeId ?? "");
   // The current organization stays listed even if no longer approved.
   const orgChoices =
     campaign?.organization &&
@@ -216,6 +220,26 @@ export function CampaignForm({
                   options={[
                     { value: "", label: "Zakat Portal (no organization)" },
                     ...orgChoices.map((o) => ({ value: o.id, label: o.name })),
+                  ]}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field
+                label="Campaign type"
+                htmlFor="typeId"
+                error={errors.typeId}
+                hint="What kind of campaign this is, such as Help a child. Donors filter the Campaigns page by it."
+              >
+                <FormSelect
+                  id="typeId"
+                  name="typeId"
+                  invalid={Boolean(errors.typeId)}
+                  value={typeId}
+                  onValueChange={setTypeId}
+                  options={[
+                    { value: "", label: "No type" },
+                    ...types.map((t) => ({ value: t.id, label: t.name })),
                   ]}
                 />
               </Field>

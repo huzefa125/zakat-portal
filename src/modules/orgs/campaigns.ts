@@ -11,6 +11,7 @@ import {
 } from "@/lib/list-params";
 import { campaignTotals, localized } from "@/modules/campaigns";
 import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
+import { isPickableType } from "@/modules/campaigns/types";
 import { requireOrgMember } from "./access";
 import { notifyAdmins } from "./notify";
 
@@ -106,6 +107,7 @@ export async function getOrgCampaign(id: string) {
     review: row.review,
     reviewNote: row.reviewNote,
     category: row.category,
+    typeId: row.typeId,
     /** Approved campaigns are changed by our team, on request. */
     editable: row.review !== "APPROVED",
   };
@@ -145,6 +147,7 @@ const schema = z.object({
   category: z.enum(ZAKAT_CATEGORIES, {
     error: "Choose the zakat category this campaign is for.",
   }),
+  typeId: z.string().trim().min(1, "Choose the type of campaign."),
 });
 
 export type OrgCampaignInput = z.input<typeof schema>;
@@ -161,6 +164,7 @@ export function orgCampaignFromForm(form: FormData): OrgCampaignInput {
     goal: get("goal"),
     imageId: get("imageId"),
     category: get("category") as OrgCampaignInput["category"],
+    typeId: get("typeId"),
   };
 }
 
@@ -197,12 +201,16 @@ export async function saveOrgCampaign(
     return { ok: false, errors };
   }
   const v = parsed.data;
+  if (!(await isPickableType(v.typeId))) {
+    return { ok: false, errors: { typeId: "Choose the type of campaign." } };
+  }
   const data = {
     title: { en: v.title },
     description: { en: v.story },
     goalCents: Math.round(Number(v.goal.replace(/,/g, "")) * 100),
     imageId: v.imageId || null,
     category: v.category,
+    typeId: v.typeId,
     review: "PENDING" as const,
     reviewNote: null,
   };

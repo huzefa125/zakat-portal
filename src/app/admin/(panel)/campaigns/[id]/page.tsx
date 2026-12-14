@@ -10,7 +10,12 @@ import { SectionCard } from "@/components/admin/section-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { can, currentAdmin, getAdminCampaign } from "@/modules/admin";
+import {
+  campaignTypeChoices,
+  can,
+  currentAdmin,
+  getAdminCampaign,
+} from "@/modules/admin";
 import { organizationChoices } from "@/modules/orgs";
 import { reviewCampaignAction } from "../../organizations/actions";
 
@@ -47,6 +52,7 @@ async function Edit({
     searchParams,
   ]);
   if (!campaign) notFound();
+  const types = await campaignTypeChoices(campaign.typeId);
   const manage = can(admin, "campaigns.manage");
   const created = query.created === "1";
   const pct = campaign.goalCents
@@ -174,7 +180,11 @@ async function Edit({
       )}
 
       {manage ? (
-        <CampaignForm campaign={campaign} organizations={organizations} />
+        <CampaignForm
+          campaign={campaign}
+          organizations={organizations}
+          types={types}
+        />
       ) : (
         <p className="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           You can view this campaign. Changing it needs the “Campaigns: manage”

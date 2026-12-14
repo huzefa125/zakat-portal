@@ -48,3 +48,9 @@ next-env.d.ts
 
 # local mail output
 /.mail/
+
+# End-to-end tests
+/.next-e2e/
+/test-results/
+/playwright-report/
+/e2e/.files/

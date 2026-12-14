@@ -12,9 +12,19 @@ export function formatUsd(
   locale: string,
   { whole = false } = {},
 ): string {
+  return formatMoney(cents, "USD", locale, { whole });
+}
+
+/** Like formatUsd, for any currency code (amounts in hundredths). */
+export function formatMoney(
+  cents: number,
+  currency: string,
+  locale: string,
+  { whole = false } = {},
+): string {
   const text = new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "USD",
+    currency,
     ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
   }).format(cents / 100);
   return locale === "ur" ? `${LRI}${text}${PDI}` : text;

@@ -53,6 +53,9 @@ const cloudinaryCloud = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  // The end-to-end tests run their own server beside `next dev`, in its own
+  // build folder (see playwright.config.ts).
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   poweredByHeader: false,
   images: {
     remotePatterns: cloudinaryCloud
