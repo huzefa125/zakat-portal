@@ -5,6 +5,7 @@ import {
   History,
   LogOut,
   MonitorSmartphone,
+  Send,
 } from "lucide-react";
 import { FormSelect } from "@/components/form-select";
 import type { Metadata } from "next";
@@ -35,7 +36,12 @@ import {
   type AdminUser,
   type UserDetail,
 } from "@/modules/admin";
-import { setRoleAction, signOutDevice, signOutEverywhere } from "./actions";
+import {
+  resendInviteAction,
+  setRoleAction,
+  signOutDevice,
+  signOutEverywhere,
+} from "./actions";
 
 export const metadata: Metadata = { title: "User" };
 
@@ -94,8 +100,24 @@ async function User({
             role={user.isSuperAdmin ? "Super admin" : (user.role?.name ?? null)}
           />
           {!user.emailVerified && <Badge variant="secondary">Unverified</Badge>}
+          {!user.hasPassword && (
+            <Badge variant="secondary">Invited, no password yet</Badge>
+          )}
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
+        {!user.hasPassword && can(admin, "users.manage") && (
+          <form
+            action={resendInviteAction.bind(null, user.id)}
+            className="mt-3 flex flex-wrap items-center gap-3"
+          >
+            <Button type="submit" size="sm" variant="outline">
+              <Send /> Resend invite
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              The link in the invite email works for one hour.
+            </span>
+          </form>
+        )}
         <dl className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-3 lg:grid-cols-5">
           {facts.map((f) => (
             <div key={f.label}>
@@ -105,6 +127,13 @@ async function User({
           ))}
         </dl>
       </section>
+
+      {query.invited === "1" && (
+        <p className="rounded-lg border bg-card px-4 py-3 text-sm">
+          Invite sent to {user.email}. They choose their own password from the
+          link in that email.
+        </p>
+      )}
 
       {typeof query.error === "string" && (
         <p className="rounded-lg border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive">

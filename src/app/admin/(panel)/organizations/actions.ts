@@ -7,6 +7,7 @@ import {
   approveCampaign,
   approveOrganization,
   rejectOrganization,
+  rejectCampaign,
   requestCampaignChanges,
   requestOrganizationInfo,
   suspendOrganization,
@@ -48,12 +49,17 @@ export async function decideOrganizationAction(form: FormData) {
 export async function reviewCampaignAction(form: FormData) {
   const id = text(form, "id");
   const back = text(form, "back") || "/admin/organizations";
+  const decision = text(form, "decision");
   const error =
-    text(form, "decision") === "approve"
+    decision === "approve"
       ? await approveCampaign(id)
-      : await requestCampaignChanges(id, text(form, "note"));
+      : decision === "reject"
+        ? await rejectCampaign(id, text(form, "note"))
+        : await requestCampaignChanges(id, text(form, "note"));
   updateTag(CAMPAIGNS_TAG);
   refresh();
+  // A rejected request is gone, so go back to the list.
+  if (!error && decision === "reject") redirect("/admin/campaigns");
   if (error)
     redirect(
       `${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(error)}`,

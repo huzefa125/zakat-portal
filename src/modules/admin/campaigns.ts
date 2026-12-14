@@ -14,6 +14,7 @@ import {
   ZAKAT_CATEGORIES,
   type ZakatCategory,
 } from "@/modules/campaigns/categories";
+import { notifyOrg } from "@/modules/orgs/notify";
 import { requireAdmin } from "./access";
 
 /** Reading needs campaigns.view; every change needs campaigns.manage. */
@@ -284,6 +285,25 @@ export function campaignFromForm(form: FormData) {
   };
 }
 
+/**
+ * Tells an organization when staff put its campaign live or take it down.
+ * Platform campaigns (no organization) send nothing.
+ */
+async function tellOrgIfLiveChanged(
+  before: { isActive: boolean; organizationId: string | null; title: unknown },
+  isActive: boolean,
+) {
+  if (!before.organizationId || before.isActive === isActive) return;
+  const title = localized(before.title, "en");
+  await notifyOrg(
+    before.organizationId,
+    isActive ? "Your campaign is live" : "Your campaign is no longer live",
+    isActive
+      ? `"${title}" is approved and now taking donations.`
+      : `"${title}" has been taken off the site by our team and is not taking donations. Reply to this email if you have questions.`,
+  );
+}
+
 /** Creates (id null) or updates a campaign. */
 export async function saveCampaign(
   id: string | null,
@@ -322,7 +342,7 @@ export async function saveCampaign(
   const current = id
     ? await db().campaign.findUnique({
         where: { id },
-        select: { organizationId: true },
+        select: { organizationId: true, isActive: true, title: true },
       })
     : null;
   const organizationId = input.organizationId || null;
@@ -365,6 +385,9 @@ export async function saveCampaign(
           select: { id: true },
         })
       : await db().campaign.create({ data: saved, select: { id: true } });
+    if (current && current.organizationId === saved.organizationId) {
+      await tellOrgIfLiveChanged(current, saved.isActive);
+    }
     return { ok: true, id: row.id };
   } catch (error) {
     if (
@@ -383,19 +406,25 @@ export async function saveCampaign(
 /** Shows or hides a campaign on the site. */
 export async function setCampaignActive(id: string, isActive: boolean) {
   await requireAdmin("campaigns.manage");
-  if (isActive) {
-    const row = await db().campaign.findUnique({
-      where: { id },
-      select: { organization: { select: { status: true } } },
-    });
-    if (row?.organization && row.organization.status !== "APPROVED") return;
-  }
+  const row = await db().campaign.findUnique({
+    where: { id },
+    select: {
+      isActive: true,
+      organizationId: true,
+      title: true,
+      organization: { select: { status: true } },
+    },
+  });
+  if (!row) return;
+  if (isActive && row.organization && row.organization.status !== "APPROVED")
+    return;
   await db().campaign.update({
     where: { id },
     data: isActive
       ? { isActive, review: "APPROVED", reviewNote: null }
       : { isActive },
   });
+  await tellOrgIfLiveChanged(row, isActive);
 }
 
 /**
@@ -410,7 +439,22 @@ export async function deleteCampaign(id: string) {
       ok: false as const,
       message: "This campaign has donations, so it can only be unpublished.",
     };
-  await db().campaign.delete({ where: { id } });
+  const row = await db().campaign.delete({
+    where: { id },
+    select: { title: true, organizationId: true, review: true },
+  });
+  if (row.organizationId) {
+    const title = localized(row.title, "en");
+    await notifyOrg(
+      row.organizationId,
+      row.review === "PENDING"
+        ? "Your campaign request was not approved"
+        : "Your campaign was removed",
+      row.review === "PENDING"
+        ? `"${title}" was not approved and has been removed. You can send a new request from your portal.`
+        : `"${title}" has been removed by our team. Reply to this email if you have questions.`,
+    );
+  }
   return { ok: true as const };
 }
 

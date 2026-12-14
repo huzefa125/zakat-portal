@@ -30,6 +30,28 @@ async function sendAuthMail(
   });
 }
 
+/** Sent when an admin adds someone; the link sets their first password. */
+async function sendInviteMail(
+  user: { name: string; email: string },
+  url: string,
+) {
+  const site = process.env.SITE_URL ?? "http://localhost:3000";
+  await sendMail({
+    to: user.email,
+    subject: "You have been invited to Zakat Portal",
+    text: [
+      `Assalamu alaikum ${user.name},`,
+      "",
+      "An account has been made for you on Zakat Portal. Open this link to choose your password:",
+      "",
+      url,
+      "",
+      'The link works for one hour. If it has expired, use "Forgot password" with this email address:',
+      `${site}/forgot-password`,
+    ].join("\n"),
+  });
+}
+
 function create() {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error("BETTER_AUTH_SECRET is not set");
@@ -48,8 +70,11 @@ function create() {
       minPasswordLength: 10,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+      // An invite from an admin is a reset link marked "invite=1".
       sendResetPassword: ({ user, url }, request) =>
-        sendAuthMail("reset", user.email, url, request),
+        url.includes(encodeURIComponent("invite=1"))
+          ? sendInviteMail(user, url)
+          : sendAuthMail("reset", user.email, url, request),
     },
     emailVerification: {
       sendOnSignUp: true,

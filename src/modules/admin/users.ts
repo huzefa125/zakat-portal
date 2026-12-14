@@ -178,6 +178,7 @@ export async function userDetail(id: string) {
       role: { select: { name: true } },
       orgMember: { select: { organization: { select: { name: true } } } },
       createdAt: true,
+      accounts: { where: { providerId: "credential" }, select: { id: true } },
       sessions: {
         where: { expiresAt: { gt: new Date() } },
         orderBy: { updatedAt: "desc" },
@@ -233,6 +234,8 @@ export async function userDetail(id: string) {
     ...user,
     /** The session the viewing owner is using, so it can be labelled. */
     viewerSessionId: admin.sessionId,
+    /** False for an invited person who has not set a password yet. */
+    hasPassword: user.accounts.length > 0,
     givenCents: giving?.cents ?? 0,
     gifts: giving?.gifts ?? 0,
     distinctIps: ips.size,

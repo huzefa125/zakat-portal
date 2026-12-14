@@ -279,6 +279,34 @@ export async function requestCampaignChanges(id: string, note: string) {
   return null;
 }
 
+/**
+ * Turns down a campaign request: the organization is told why and the
+ * request is removed (it has no donations, since it was never live).
+ */
+export async function rejectCampaign(id: string, note: string) {
+  await requireAdmin("campaigns.manage");
+  const text = note.trim().slice(0, 2000);
+  if (!text) return "Write why the campaign is not approved.";
+  const campaign = await db().campaign.findUnique({
+    where: { id },
+    select: { title: true, review: true, organizationId: true },
+  });
+  if (!campaign) return "The campaign no longer exists.";
+  if (campaign.review !== "PENDING" || !campaign.organizationId) {
+    return "Only a campaign request waiting for review can be rejected.";
+  }
+  if (await db().donation.count({ where: { campaignId: id } })) {
+    return "This campaign has donations, so it can't be removed.";
+  }
+  await db().campaign.delete({ where: { id } });
+  await notifyOrg(
+    campaign.organizationId,
+    "Your campaign request was not approved",
+    `"${localized(campaign.title, "en")}" was not approved:\n\n${text}\n\nYou can send a new request from your portal.`,
+  );
+  return null;
+}
+
 /** Counts for the admin dashboard. */
 export async function orgAttention() {
   await requireAdmin();

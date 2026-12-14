@@ -48,6 +48,7 @@ export {
   organizationChoices,
   organizationDetail,
   orgAttention,
+  rejectCampaign,
   rejectOrganization,
   requestCampaignChanges,
   requestOrganizationInfo,

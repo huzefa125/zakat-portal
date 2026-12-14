@@ -64,7 +64,7 @@ export const PERMISSION_AREAS: AreaInfo[] = [
     },
     manage: {
       permission: "users.manage",
-      text: "Sign people out of their devices.",
+      text: "Add people (they get an invite email) and sign people out of their devices.",
     },
   },
   {

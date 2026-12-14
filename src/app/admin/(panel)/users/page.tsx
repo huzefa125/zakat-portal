@@ -1,3 +1,4 @@
+import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,6 +14,7 @@ import {
 } from "@/components/admin/data-table";
 import { RoleBadge } from "@/components/admin/role-badge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -29,7 +31,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { listUsers, parseUserFilters } from "@/modules/admin";
+import {
+  can,
+  currentAdmin,
+  listUsers,
+  parseUserFilters,
+} from "@/modules/admin";
 
 const BASE = "/admin/users";
 
@@ -49,7 +56,10 @@ async function Users({
   searchParams: PageProps<"/admin/users">["searchParams"];
 }) {
   const filters = parseUserFilters(await searchParams);
-  const result = await listUsers(filters);
+  const [result, admin] = await Promise.all([
+    listUsers(filters),
+    currentAdmin(),
+  ]);
   const filtered = Boolean(filters.q || filters.role || filters.verified);
   const head = { basePath: BASE, query: filters };
 
@@ -89,7 +99,15 @@ async function Users({
         page={filters.page}
         size={filters.size}
         noun="users"
-      />
+      >
+        {can(admin, "users.manage") && (
+          <Button size="sm" asChild>
+            <Link href="/admin/users/new">
+              <UserPlus /> Add user
+            </Link>
+          </Button>
+        )}
+      </ResultBar>
 
       {result.rows.length === 0 ? (
         <EmptyState filtered={filtered} basePath={BASE} noun="users" />
