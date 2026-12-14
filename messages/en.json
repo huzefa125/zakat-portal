@@ -148,6 +148,13 @@
   },
   "Nav": {
     "language": "Language",
+    "zakat": "Zakat",
+    "zakatCampaigns": "Zakat campaigns",
+    "zakatCampaignsText": "Give to campaigns run by our team, sorted by zakat category.",
+    "calculatorText": "Work out what you owe with today's gold and silver prices.",
+    "featureTitle": "Not sure how much to give?",
+    "featureText": "Zakat is 2.5% of your savings above the nisab, held for a lunar year.",
+    "featureCta": "Calculate now",
     "campaigns": "Campaigns",
     "donate": "Donate",
     "login": "Log in",
@@ -160,7 +167,7 @@
     "registerOrg": "Register organization"
   },
   "Campaigns": {
-    "heading": "Campaigns",
+    "heading": "Zakat campaigns",
     "empty": "There are no campaigns yet.",
     "loading": "Loading…",
     "notFound": "This campaign is not available.",
@@ -171,6 +178,35 @@
     "goal": "Goal {amount}",
     "gifts": "{count, plural, =0 {Be the first to give} one {# gift} other {# gifts}}",
     "tag": "Zakat"
+  },
+  "OrgCampaigns": {
+    "heading": "Campaigns",
+    "intro": "Campaigns run by organizations our team has checked.",
+    "empty": "There are no organization campaigns yet.",
+    "allTypes": "All",
+    "filter": "Filter by type",
+    "noneOfType": "There are no campaigns of this type yet."
+  },
+  "CampaignPage": {
+    "backZakat": "Zakat campaigns",
+    "backOrg": "Campaigns",
+    "runBy": "Run by {name}",
+    "runBySite": "Run by the Zakat Portal team",
+    "checked": "Checked by our team",
+    "raised": "Raised",
+    "goal": "Goal",
+    "gifts": "Gifts",
+    "funded": "{percent}% funded",
+    "noGoal": "Open goal",
+    "started": "Started {date}",
+    "about": "About this campaign",
+    "zakatGoesTo": "Where your Zakat goes",
+    "share": "Share this campaign",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "more": "More campaigns like this",
+    "seeAll": "See all",
+    "give": "Give to this campaign"
   },
   "Donate": {
     "heading": "Make a donation",
@@ -270,20 +306,60 @@
   },
   "Calculator": {
     "heading": "Zakat calculator",
-    "intro": "Enter what you have held for one lunar year, in US dollars. Nothing you type is saved or sent.",
+    "intro": "Enter what you have owned for one lunar year. Gold and silver use today's prices. Nothing you type is saved or sent.",
+    "loading": "Loading today's prices…",
+    "currency": "Your currency",
+    "sections": {
+      "cash": "Cash",
+      "metals": "Gold and silver",
+      "investments": "Investments and savings",
+      "business": "Business and money owed to you",
+      "debts": "What you owe now"
+    },
+    "fields": {
+      "cashHome": "Cash at home",
+      "cashBank": "Bank and savings accounts",
+      "goldGrams": "Gold (grams)",
+      "goldKarat": "Gold purity",
+      "silverGrams": "Silver (grams)",
+      "investments": "Shares and funds (today's value)",
+      "otherSavings": "Crypto and other savings you can use",
+      "business": "Business stock and business cash",
+      "owedToYou": "Money owed to you that you expect back",
+      "debts": "Debts and bills due now"
+    },
+    "karat": "{karat} carat",
+    "metalsValue": "Your gold and silver: {amount}",
+    "debtsHelp": "Count only what is due now, such as this month's rent, bills and loan payments, not the whole of a long-term loan.",
+    "prices": {
+      "heading": "Today's prices",
+      "gold": "Gold, 24 carat, per gram ({currency})",
+      "silver": "Silver, per gram ({currency})",
+      "source": "Metal prices from <source></source>, {time}. Currency rates by <rates>Exchange Rate API</rates>.",
+      "edit": "You can change the prices to match your local market.",
+      "missing": "Today's prices could not be loaded. Enter the price per gram from your local market."
+    },
+    "nisab": {
+      "heading": "Nisab standard",
+      "silver": "Silver: {grams} g",
+      "gold": "Gold: {grams} g",
+      "help": "Many scholars and charities advise the silver standard when you own a mix of cash and other assets, because more Zakat then reaches the poor. Others follow the gold standard. If unsure, ask a scholar."
+    },
     "net": "Net zakatable wealth: {amount}",
-    "due": "Estimated Zakat (2.5%)",
-    "belowNisab": "Your net wealth is below the nisab you entered, so no Zakat is due.",
+    "nisabToday": "Nisab today: {amount}",
+    "due": "Zakat due (2.5%)",
+    "inUsd": "About {amount} in US dollars",
+    "belowNisab": "Your net wealth is below today's nisab, so no Zakat is due.",
+    "noNisab": "Enter gold and silver prices to check the nisab.",
     "give": "Give this amount",
     "note": "This is an estimate. Rules differ between schools of thought, so please confirm with a qualified scholar.",
-    "fields": {
-      "cash": "Cash and bank balances",
-      "metals": "Value of gold and silver",
-      "investments": "Shares and investments",
-      "business": "Business stock and cash",
-      "owedToYou": "Money owed to you",
-      "debts": "Debts due now",
-      "nisab": "Nisab threshold (optional)"
+    "rules": {
+      "heading": "How Zakat on wealth works",
+      "year": "Zakat is 2.5% of what you own above the nisab, once it has been in your hands for a full lunar year (about 354 days).",
+      "personal": "Do not count your home, car, furniture, clothes or other things for personal use.",
+      "jewellery": "Gold and silver coins and bars always count. Jewellery you wear counts in the Hanafi school; other schools differ.",
+      "debts": "Take away debts and bills that are due now. Money owed to you counts only if you expect to get it back.",
+      "scholar": "Business stock counts at its selling price today. Shares count at today's value."
     }
   },
   "NotFound": {

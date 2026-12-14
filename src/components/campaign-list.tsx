@@ -8,23 +8,37 @@ import { CampaignCard } from "./campaign-card";
 export async function CampaignList({
   limit,
   category,
+  runBy,
+  type,
 }: {
   limit?: number;
   /** Only this category's campaigns. */
   category?: ZakatCategory | null;
+  /** Only the site's own campaigns, or only organizations'. Default: all. */
+  runBy?: "site" | "organizations";
+  /** Only campaigns of this type (its slug). */
+  type?: string | null;
 }) {
   // Read at request time, so builds need no database.
   await connection();
-  const t = await getTranslations("Campaigns");
+  const t = await getTranslations(
+    runBy === "organizations" ? "OrgCampaigns" : "Campaigns",
+  );
   const locale = (await rootLocale()) as string;
   const campaigns = (await listCampaigns(locale))
     .filter((c) => !category || c.category === category)
+    .filter((c) => !runBy || c.byOrganization === (runBy === "organizations"))
+    .filter((c) => !type || c.type?.slug === type)
     .slice(0, limit);
   if (!campaigns.length) {
     const categories = await getTranslations("Categories");
     return (
       <p className="text-center">
-        {category ? categories("none") : t("empty")}
+        {type
+          ? (await getTranslations("OrgCampaigns"))("noneOfType")
+          : category
+            ? categories("none")
+            : t("empty")}
       </p>
     );
   }

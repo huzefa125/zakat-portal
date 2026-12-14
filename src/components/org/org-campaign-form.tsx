@@ -23,8 +23,15 @@ import { FormSelect } from "@/components/form-select";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { keepValues } from "./keep-values";
 
-/** The request form: title, story, category, goal and a photo. */
-export function OrgCampaignForm({ campaign }: { campaign?: OrgCampaign }) {
+/** The request form: title, story, type, category, goal and a photo. */
+export function OrgCampaignForm({
+  campaign,
+  types,
+}: {
+  campaign?: OrgCampaign;
+  /** Campaign types an admin has set up ("Help a child"). */
+  types: { id: string; name: string }[];
+}) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
     saveCampaignAction.bind(null, campaign?.id ?? null),
     null,
@@ -98,6 +105,27 @@ export function OrgCampaignForm({ campaign }: { campaign?: OrgCampaign }) {
             >
               {errors.category ??
                 "Which of the eight zakat categories the money goes to."}
+            </p>
+          </div>
+          <div className="flex max-w-md flex-col gap-1.5">
+            <Label htmlFor="typeId">Campaign type</Label>
+            <FormSelect
+              id="typeId"
+              name="typeId"
+              defaultValue={campaign?.typeId ?? ""}
+              required
+              invalid={Boolean(errors.typeId)}
+              placeholder="Choose a type"
+              options={types.map((t) => ({ value: t.id, label: t.name }))}
+            />
+            <p
+              className={cn(
+                "text-xs",
+                errors.typeId ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {errors.typeId ??
+                "What kind of campaign this is. Donors can filter by it."}
             </p>
           </div>
           <div className="flex max-w-60 flex-col gap-1.5">

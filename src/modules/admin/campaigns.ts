@@ -191,6 +191,7 @@ export async function getAdminCampaign(id: string) {
     review: row.review,
     reviewNote: row.reviewNote,
     category: row.category,
+    typeId: row.typeId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     raisedCents: totals.get(id)?.raisedCents ?? 0,
@@ -253,6 +254,8 @@ export const campaignInput = z.object({
   }),
   /** Empty: the platform's own campaign. */
   organizationId: z.string().default(""),
+  /** Empty: no type. */
+  typeId: z.string().default(""),
 });
 
 export type CampaignFieldErrors = Partial<
@@ -282,6 +285,7 @@ export function campaignFromForm(form: FormData) {
     isActive: form.get("isActive") === "on",
     category: get("category"),
     organizationId: get("organizationId"),
+    typeId: get("typeId"),
   };
 }
 
@@ -369,9 +373,23 @@ export async function saveCampaign(
     }
   }
 
+  // A hidden type may stay on a campaign that already has it.
+  const typeId = input.typeId || null;
+  if (typeId) {
+    const type = await db().campaignType.findUnique({
+      where: { id: typeId },
+      select: { isActive: true },
+    });
+    const kept = id ? await db().campaign.count({ where: { id, typeId } }) : 0;
+    if (!type || (!type.isActive && !kept)) {
+      return { ok: false, errors: { typeId: "Choose one of the types." } };
+    }
+  }
+
   // Saved by staff, so nothing is left to review.
   const saved = {
     ...data,
+    typeId,
     organizationId: input.organizationId || null,
     ...(input.isActive
       ? { review: "APPROVED" as const, reviewNote: null }

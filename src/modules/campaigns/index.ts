@@ -2,6 +2,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import type { ZakatCategory } from "./categories";
+import { CAMPAIGN_TYPES_TAG } from "./types";
 
 /** Cache tag on the public campaign list. */
 export const CAMPAIGNS_TAG = "campaigns";
@@ -16,6 +17,14 @@ export type CampaignView = {
   raisedCents: number;
   gifts: number;
   category: ZakatCategory | null;
+  /** Run by a registered organization, not by the site itself. */
+  byOrganization: boolean;
+  /** The campaign's type ("Help a child"), if it has one that is shown. */
+  type: { slug: string; name: string } | null;
+  /** The organization running it; null for the site's own campaigns. */
+  organization: { name: string; country: string } | null;
+  /** When it was created (ISO time). */
+  createdAt: string;
 };
 
 /** Per-language text, falling back to English when a language is empty. */
@@ -50,10 +59,14 @@ export async function listCampaigns(locale: string): Promise<CampaignView[]> {
   "use cache";
   cacheLife("minutes");
   // Admin edits expire this tag, so changes show at once.
-  cacheTag(CAMPAIGNS_TAG);
+  cacheTag(CAMPAIGNS_TAG, CAMPAIGN_TYPES_TAG);
   const rows = await db().campaign.findMany({
     where: { isActive: true },
     orderBy: { createdAt: "desc" },
+    include: {
+      type: true,
+      organization: { select: { name: true, country: true } },
+    },
   });
   const totals = await campaignTotals(rows.map((row) => row.id));
   return rows.map((row) => ({
@@ -63,6 +76,13 @@ export async function listCampaigns(locale: string): Promise<CampaignView[]> {
     imageId: row.imageId,
     goalCents: row.goalCents ?? null,
     category: row.category,
+    byOrganization: row.organizationId !== null,
+    type:
+      row.type && row.type.isActive
+        ? { slug: row.type.slug, name: localized(row.type.name, locale) }
+        : null,
+    organization: row.organization,
+    createdAt: row.createdAt.toISOString(),
     raisedCents: totals.get(row.id)?.raisedCents ?? 0,
     gifts: totals.get(row.id)?.gifts ?? 0,
   }));

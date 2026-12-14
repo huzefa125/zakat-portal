@@ -221,6 +221,9 @@ model Campaign {
   reviewNote     String?
   /// Required for new and edited campaigns; older ones may have none.
   category       ZakatCategory?
+  /// The kind of campaign, such as "Help a child". Organizations must pick one.
+  typeId         String?
+  type           CampaignType?  @relation(fields: [typeId], references: [id], onDelete: SetNull)
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   donations      Donation[]
@@ -228,6 +231,25 @@ model Campaign {
   @@index([organizationId])
   @@index([review])
   @@index([category])
+  @@index([typeId])
+}
+
+/// Kinds of campaign, such as "Help a child". Admins add and edit them.
+model CampaignType {
+  id        String     @id @default(cuid())
+  /// Used in links: /organization-campaigns?type=help-a-child.
+  slug      String     @unique
+  /// Per-language name: { "en": "...", "ur": "...", "ar": "..." }. "en" is required.
+  name      Json
+  /// Lower comes first in lists.
+  sortOrder Int        @default(0)
+  /// Hidden types can't be picked for new campaigns or used as filters.
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  campaigns Campaign[]
+
+  @@index([sortOrder])
 }
 
 model Donation {

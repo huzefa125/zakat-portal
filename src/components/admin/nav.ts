@@ -3,6 +3,7 @@ import {
   FileText,
   HandCoins,
   Megaphone,
+  Tags,
   LayoutDashboard,
   KeyRound,
   ShieldCheck,
@@ -31,6 +32,12 @@ export const navItems: NavItem[] = [
     title: "Campaigns",
     href: "/admin/campaigns",
     icon: Megaphone,
+    need: "campaigns.view",
+  },
+  {
+    title: "Campaign types",
+    href: "/admin/campaign-types",
+    icon: Tags,
     need: "campaigns.view",
   },
   {

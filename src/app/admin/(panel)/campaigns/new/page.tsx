@@ -5,7 +5,7 @@ import { CampaignForm } from "@/components/admin/campaign-form";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Suspense } from "react";
-import { requireAdmin } from "@/modules/admin";
+import { campaignTypeChoices, requireAdmin } from "@/modules/admin";
 import { organizationChoices } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "New campaign" };
@@ -27,5 +27,9 @@ export default function NewCampaignPage() {
 
 async function NewForm() {
   await requireAdmin("campaigns.manage");
-  return <CampaignForm organizations={await organizationChoices()} />;
+  const [organizations, types] = await Promise.all([
+    organizationChoices(),
+    campaignTypeChoices(),
+  ]);
+  return <CampaignForm organizations={organizations} types={types} />;
 }

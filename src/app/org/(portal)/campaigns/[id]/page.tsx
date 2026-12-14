@@ -5,6 +5,7 @@ import { usd } from "@/components/admin/format";
 import { ReviewBadge } from "@/components/admin/org-status-badge";
 import { SectionCard } from "@/components/admin/section-card";
 import { OrgCampaignForm } from "@/components/org/org-campaign-form";
+import { campaignTypeChoices } from "@/modules/admin/campaign-types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CATEGORY_LABELS } from "@/modules/campaigns/categories";
 import { getOrgCampaign } from "@/modules/orgs";
@@ -26,6 +27,7 @@ export default function CampaignPage({
 async function Campaign({ params }: { params: Promise<{ id: string }> }) {
   const campaign = await getOrgCampaign((await params).id);
   if (!campaign) notFound();
+  const types = await campaignTypeChoices(campaign.typeId);
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-xl border bg-card p-4 shadow-xs md:p-5">
@@ -45,7 +47,7 @@ async function Campaign({ params }: { params: Promise<{ id: string }> }) {
         )}
       </section>
       {campaign.editable ? (
-        <OrgCampaignForm campaign={campaign} />
+        <OrgCampaignForm campaign={campaign} types={types} />
       ) : (
         <SectionCard title="Details">
           <p className="whitespace-pre-line text-sm">{campaign.story}</p>

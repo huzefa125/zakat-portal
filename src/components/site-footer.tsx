@@ -6,8 +6,9 @@ import { Logo } from "./logo";
 
 const give = [
   { key: "donate", href: "/donate" },
-  { key: "campaigns", href: "/campaigns" },
+  { key: "zakatCampaigns", href: "/campaigns" },
   { key: "calculator", href: "/calculator" },
+  { key: "campaigns", href: "/organization-campaigns" },
   { key: "contact", href: "/contact" },
 ] as const;
 

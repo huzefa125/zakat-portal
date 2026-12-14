@@ -29,7 +29,7 @@ async function Filtered({
   return (
     <>
       <CategoryFilter active={category} />
-      <CampaignList category={category} />
+      <CampaignList category={category} runBy="site" />
     </>
   );
 }
