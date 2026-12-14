@@ -1,5 +1,7 @@
 "use client";
 
+import { FormSelect } from "@/components/form-select";
+import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
@@ -8,6 +10,10 @@ import { presetAmounts } from "@/lib/amounts";
 import { authClient } from "@/lib/auth-client";
 import { loadCheckout, saveCheckout } from "@/lib/checkout-memory";
 import { formatUsd } from "@/lib/money";
+import {
+  categoryFromSlug,
+  ZAKAT_CATEGORIES,
+} from "@/modules/campaigns/categories";
 import { coverFeeCents } from "@/modules/donations/fees";
 import { buttonClass, Field } from "./form";
 import { Turnstile } from "./turnstile";
@@ -35,14 +41,21 @@ export function DonateForm({
   const user = session?.user.emailVerified ? session.user : null;
 
   // Filled from the home page or calculator until the donor types.
-  const suggested = useSearchParams().get("amount") ?? "";
+  const params = useSearchParams();
+  const suggested = params.get("amount") ?? "";
   const [typed, setAmount] = useState<string | null>(null);
   const amount = typed ?? (Number(suggested) > 0 ? suggested : "");
   const [coverFee, setCoverFee] = useState(false);
+  // A general gift may name a category, also from ?category=fuqara.
+  const categories = useTranslations("Categories");
+  const [category, setCategory] = useState<string>(
+    () => categoryFromSlug(params.get("category")) ?? "",
+  );
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const formRef = useScrollToError(error);
 
   // Next keeps this form alive after you leave the page. Forget the amount
   // then, so an amount from the next link is not ignored.
@@ -69,6 +82,7 @@ export function DonateForm({
     const form = new FormData(event.currentTarget);
     const details = {
       campaignSlug,
+      category: campaignSlug ? undefined : category || undefined,
       amountCents: cents,
       coverFee,
       language: locale,
@@ -114,7 +128,7 @@ export function DonateForm({
   const back = cents ? `${pathname}?amount=${amount}` : pathname;
   const next = `?next=${encodeURIComponent(back)}`;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {presetAmounts.map((value) => (
           <button
@@ -139,6 +153,25 @@ export function DonateForm({
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
       />
+      {!campaignSlug && (
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          <label htmlFor="donate-category">{categories("donateLabel")}</label>
+          <FormSelect
+            id="donate-category"
+            name="category"
+            value={category}
+            onValueChange={setCategory}
+            className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
+            options={[
+              { value: "", label: categories("donateAny") },
+              ...ZAKAT_CATEGORIES.map((key) => ({
+                value: key,
+                label: categories(`items.${key}.name`),
+              })),
+            ]}
+          />
+        </div>
+      )}
       <label className="bg-brand-50 flex cursor-pointer items-center gap-3 rounded-none px-4 py-3 text-sm">
         <input
           type="checkbox"

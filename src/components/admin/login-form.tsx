@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useCallback, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ export function AdminLoginForm() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const formRef = useScrollToError(message);
   const onToken = useCallback((value: string) => setToken(value), []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -47,7 +49,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input

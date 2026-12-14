@@ -13,6 +13,10 @@ import {
   UserPlus,
   Users,
   type LucideIcon,
+  Building2,
+  Landmark,
+  Layers,
+  Megaphone as MegaphoneIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,7 +33,15 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { dashboardStats, donationStatuses } from "@/modules/admin";
+import {
+  can,
+  categoryTotals,
+  currentAdmin,
+  dashboardStats,
+  donationStatuses,
+  type AdminUser,
+} from "@/modules/admin";
+import { orgAttention } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -53,8 +65,52 @@ type Kpi = {
   change?: number | null;
 };
 
+type Attention = {
+  label: string;
+  value: number | string;
+  icon: LucideIcon;
+  href: string;
+};
+
+/** Review work this admin is allowed to see. */
+function reviewItems(
+  admin: AdminUser | null,
+  orgs: Awaited<ReturnType<typeof orgAttention>>,
+): Attention[] {
+  const items: Attention[] = [];
+  if (can(admin, "organizations.view"))
+    items.push(
+      {
+        label: "Applications to review",
+        value: orgs.applications,
+        icon: Building2,
+        href: "/admin/organizations?status=SUBMITTED",
+      },
+      {
+        label: "Approved organizations",
+        value: orgs.approved,
+        icon: Landmark,
+        href: "/admin/organizations?status=APPROVED",
+      },
+    );
+  if (can(admin, "campaigns.view"))
+    items.push({
+      label: "Campaigns to review",
+      value: orgs.campaigns,
+      icon: MegaphoneIcon,
+      href: "/admin/campaigns",
+    });
+  return items;
+}
+
 async function Dashboard() {
-  const stats = await dashboardStats();
+  const [admin, orgs] = await Promise.all([currentAdmin(), orgAttention()]);
+  if (!can(admin, "donations.view"))
+    return <LimitedDashboard admin={admin} items={reviewItems(admin, orgs)} />;
+  const [stats, categories] = await Promise.all([
+    dashboardStats(),
+    categoryTotals(),
+  ]);
 
   const kpis: Kpi[] = [
     {
@@ -110,7 +166,7 @@ async function Dashboard() {
     },
   ];
 
-  const attention = [
+  const attention: Attention[] = [
     {
       label: "Receipts waiting",
       value: stats.waitingReceipts,
@@ -135,6 +191,7 @@ async function Dashboard() {
       icon: Undo2,
       href: "/admin/donations?status=REFUNDED",
     },
+    ...reviewItems(admin, orgs),
   ];
 
   return (
@@ -171,6 +228,8 @@ async function Dashboard() {
         <CampaignBarChart data={stats.topCampaigns} />
         <GiftSizeChart data={stats.giftSizes} />
       </div>
+
+      <CategoryCard rows={categories} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ShareDonut title="Guest or account" data={stats.byDonorType} />
@@ -233,6 +292,81 @@ async function Dashboard() {
           <p className="p-4 text-sm text-muted-foreground">No donations yet.</p>
         )}
       </SectionCard>
+    </div>
+  );
+}
+
+/** Paid giving per zakat category, with a bar for each one's share. */
+function CategoryCard({
+  rows,
+}: {
+  rows: Awaited<ReturnType<typeof categoryTotals>>;
+}) {
+  const top = Math.max(1, ...rows.map((r) => r.cents));
+  return (
+    <SectionCard icon={Layers} title="By zakat category" bodyClassName="p-0">
+      <ul>
+        {rows.map((row) => (
+          <li key={row.key} className="border-b px-4 py-2.5 last:border-0">
+            <div className="flex items-center gap-3 text-sm">
+              <span className="flex-1 truncate">{row.label}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {count(row.gifts)} gifts
+              </span>
+              <span className="w-24 text-right font-medium tabular-nums">
+                {usd(row.cents)}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 bg-muted">
+              <div
+                className="h-full bg-foreground"
+                style={{ width: `${(row.cents / top) * 100}%` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </SectionCard>
+  );
+}
+
+/** For roles that cannot see money: just the review work they can act on. */
+function LimitedDashboard({
+  admin,
+  items,
+}: {
+  admin: AdminUser | null;
+  items: Attention[];
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-xl border bg-card p-4 shadow-xs md:p-5">
+        <h1 className="text-xl font-semibold">Welcome, {admin?.name}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your role is {admin?.roleName}. Use the menu for the areas you can
+          open.
+        </p>
+      </section>
+      {items.length > 0 && (
+        <SectionCard icon={Clock} title="Needs attention" bodyClassName="p-0">
+          <ul>
+            {items.map(({ label, value, icon: Icon, href }) => (
+              <li key={label} className="border-b last:border-0">
+                <Link
+                  href={href}
+                  className="flex items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-row-hover"
+                >
+                  <Icon className="size-4 text-muted-foreground" />
+                  <span className="flex-1">{label}</span>
+                  <span className="font-semibold tabular-nums">
+                    {typeof value === "number" ? count(value) : value}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
     </div>
   );
 }

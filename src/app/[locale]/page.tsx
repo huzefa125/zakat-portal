@@ -6,8 +6,14 @@ import { FaqSection } from "@/components/home-faq";
 import { HomeHero } from "@/components/home-hero";
 import { ImpactSection } from "@/components/home-impact";
 // import { Marquee } from "@/components/marquee";
-import { Benefits, ClosingBanner, Statement } from "@/components/home-sections";
+import {
+  Benefits,
+  ClosingBanner,
+  OrgInvite,
+  Statement,
+} from "@/components/home-sections";
 import { StepArt } from "@/components/step-art";
+import { CategoriesSection } from "@/components/zakat-categories";
 import { Link } from "@/i18n/navigation";
 
 const steps = ["s1", "s2", "s3"] as const;
@@ -52,6 +58,8 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <CategoriesSection />
+
       {/* Campaigns */}
       <section className="container-page py-16">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
@@ -75,6 +83,8 @@ export default async function HomePage() {
       {/* <Marquee text={t("marquee")} /> */}
 
       <Benefits />
+
+      <OrgInvite />
 
       <FaqSection />
 

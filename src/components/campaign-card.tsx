@@ -16,6 +16,7 @@ export async function CampaignCard({
   wide?: boolean;
 }) {
   const t = await getTranslations("Campaigns");
+  const categories = await getTranslations("Categories");
   const href = `/campaigns/${campaign.slug}`;
 
   return (
@@ -37,7 +38,9 @@ export async function CampaignCard({
           className="object-cover transition duration-500 group-hover:scale-105"
         />
         <span className="text-forest absolute start-3 top-3 rounded-none bg-white/90 px-3 py-1 text-xs font-medium">
-          {t("tag")}
+          {campaign.category
+            ? categories(`items.${campaign.category}.name`)
+            : t("tag")}
         </span>
       </div>
       <div

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { FeatureIcon } from "./feature-icon";
@@ -121,6 +122,45 @@ export function ClosingBanner() {
             className="from-emerald absolute inset-0 bg-linear-to-b to-transparent to-30% lg:bg-linear-to-r lg:to-40% rtl:lg:bg-linear-to-l"
           />
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Invites charities to register on the organization portal. */
+export function OrgInvite() {
+  const t = useTranslations("Home.orgs");
+  return (
+    <section className="container-page py-16">
+      <div className="bg-cream grid gap-10 rounded-none px-7 py-12 sm:px-12 sm:py-16 lg:grid-cols-2 lg:items-center">
+        <div>
+          <h2 className="text-3xl leading-tight text-balance sm:text-4xl rtl:leading-normal">
+            {t("title")}
+          </h2>
+          <p className="mt-4 max-w-md text-black/65">{t("text")}</p>
+          {/* The organization portal has no language prefix. */}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <NextLink href="/org/signup" className="btn-primary px-7 py-3.5">
+              {t("register")}
+            </NextLink>
+            <NextLink href="/org/login" className="btn-secondary px-7 py-3.5">
+              {t("login")}
+            </NextLink>
+          </div>
+        </div>
+        <ol className="flex flex-col gap-4">
+          {(["s1", "s2", "s3"] as const).map((key, i) => (
+            <li
+              key={key}
+              className="flex items-center gap-4 border border-black/[0.07] bg-white px-5 py-4"
+            >
+              <span className="bg-lime text-ink flex size-9 shrink-0 items-center justify-center rounded-full font-semibold">
+                {i + 1}
+              </span>
+              <span>{t(`steps.${key}`)}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

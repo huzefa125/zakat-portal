@@ -1,6 +1,10 @@
 import type { DonationStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { localized } from "@/modules/campaigns";
+import {
+  CATEGORY_LABELS,
+  ZAKAT_CATEGORIES,
+} from "@/modules/campaigns/categories";
 import { requireAdmin } from "./access";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -34,7 +38,7 @@ const net = (sum: {
 
 /** Everything the dashboard shows. Money is paid gifts, net of refunds. */
 export async function dashboardStats() {
-  await requireAdmin();
+  await requireAdmin("donations.view");
   const now = Date.now();
   const since30 = new Date(now - 30 * DAY);
   const since60 = new Date(now - 60 * DAY);
@@ -241,3 +245,27 @@ export async function dashboardStats() {
 }
 
 export type DashboardStats = Awaited<ReturnType<typeof dashboardStats>>;
+
+/**
+ * Paid giving per zakat category, net of refunds: every category in order,
+ * then gifts with none (general gifts where the donor did not choose).
+ */
+export async function categoryTotals() {
+  await requireAdmin("donations.view");
+  const rows = await db().donation.groupBy({
+    by: ["category"],
+    where: { status: "PAID" },
+    _sum: { amountCents: true, refundedCents: true },
+    _count: true,
+  });
+  const byKey = new Map(rows.map((r) => [r.category ?? "NONE", r]));
+  return [...ZAKAT_CATEGORIES, "NONE" as const].map((key) => {
+    const row = byKey.get(key);
+    return {
+      key,
+      label: key === "NONE" ? "Not chosen" : CATEGORY_LABELS[key],
+      cents: row ? net(row._sum) : 0,
+      gifts: row?._count ?? 0,
+    };
+  });
+}

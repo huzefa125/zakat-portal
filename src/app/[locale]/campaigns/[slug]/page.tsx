@@ -17,11 +17,16 @@ async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
   if (!campaign) notFound();
   const t = await getTranslations("Campaigns");
   const donate = await getTranslations("Donate");
+  const categories = await getTranslations("Categories");
   return (
     <SplitPage
       title={campaign.title}
       intro={campaign.description}
-      tag={t("tag")}
+      tag={
+        campaign.category
+          ? categories(`items.${campaign.category}.name`)
+          : t("tag")
+      }
       image={campaignImage(campaign.slug, campaign.imageId)}
     >
       <div className="flex flex-col gap-6">

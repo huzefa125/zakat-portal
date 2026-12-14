@@ -1,16 +1,81 @@
 import { z } from "zod";
+import { isOwnImageUrl, uploadPublicImage } from "@/lib/cloudinary";
 import { Prisma } from "@/generated/prisma/client";
 import { isCampaignPhoto } from "@/lib/campaign-image";
 import { db } from "@/lib/db";
+import {
+  pageCountFor,
+  pageWindow,
+  parseListParams,
+  type ListParams,
+} from "@/lib/list-params";
 import { campaignTotals, localized } from "@/modules/campaigns";
+import {
+  ZAKAT_CATEGORIES,
+  type ZakatCategory,
+} from "@/modules/campaigns/categories";
 import { requireAdmin } from "./access";
 
-/** Campaigns can be written by owners and staff; deleting is owners only. */
+/** Reading needs campaigns.view; every change needs campaigns.manage. */
 
-export async function listAdminCampaigns() {
-  await requireAdmin();
+export const CAMPAIGN_SORTS = ["updated", "title", "raised", "gifts"] as const;
+export const CAMPAIGN_STATES = ["live", "review", "changes", "hidden"] as const;
+type CampaignState = (typeof CAMPAIGN_STATES)[number];
+
+export type CampaignFilters = ListParams<(typeof CAMPAIGN_SORTS)[number]> & {
+  q?: string;
+  state?: CampaignState;
+  category?: ZakatCategory;
+  /** An organization id, or "platform" for the site's own campaigns. */
+  org?: string;
+};
+
+/** Reads the campaigns list's filters, sort and page from the URL. */
+export function parseCampaignFilters(
+  raw: Record<string, string | string[] | undefined>,
+): CampaignFilters {
+  const one = (key: string) => {
+    const v = raw[key];
+    const value = (Array.isArray(v) ? v[0] : v)?.trim();
+    return value && value !== "all" ? value : undefined;
+  };
+  const state = one("state");
+  const category = one("category");
+  const org = one("org");
+  return {
+    q: one("q")?.slice(0, 120),
+    state: CAMPAIGN_STATES.find((s) => s === state),
+    category: ZAKAT_CATEGORIES.find((c) => c === category),
+    org: org && /^[\w-]{1,40}$/.test(org) ? org : undefined,
+    ...parseListParams(raw, CAMPAIGN_SORTS, { sort: "updated", dir: "desc" }),
+  };
+}
+
+const stateOf = (c: { isActive: boolean; review: string }): CampaignState =>
+  c.isActive
+    ? "live"
+    : c.review === "PENDING"
+      ? "review"
+      : c.review === "CHANGES"
+        ? "changes"
+        : "hidden";
+
+/**
+ * Campaigns matching the filters, one page in the chosen order. Raised
+ * money comes from donations, so sorting happens after totals are added;
+ * campaigns number in the hundreds at most.
+ */
+export async function listAdminCampaigns(filters: CampaignFilters) {
+  await requireAdmin("campaigns.view");
   const rows = await db().campaign.findMany({
-    orderBy: [{ isActive: "desc" }, { updatedAt: "desc" }],
+    where: {
+      ...(filters.category ? { category: filters.category } : {}),
+      ...(filters.org === "platform"
+        ? { organizationId: null }
+        : filters.org
+          ? { organizationId: filters.org }
+          : {}),
+    },
     select: {
       id: true,
       slug: true,
@@ -19,25 +84,75 @@ export async function listAdminCampaigns() {
       goalCents: true,
       isActive: true,
       updatedAt: true,
+      review: true,
+      category: true,
+      organization: { select: { id: true, name: true } },
     },
   });
   const totals = await campaignTotals(rows.map((r) => r.id));
-  return rows.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    title: localized(r.title, "en"),
-    imageId: r.imageId,
-    goalCents: r.goalCents,
-    isActive: r.isActive,
-    updatedAt: r.updatedAt,
-    raisedCents: totals.get(r.id)?.raisedCents ?? 0,
-    gifts: totals.get(r.id)?.gifts ?? 0,
-  }));
+  const q = filters.q?.toLowerCase();
+  const all = rows
+    .map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: localized(r.title, "en"),
+      // Every language's title, for the search.
+      search: [
+        r.slug,
+        r.organization?.name ?? "",
+        ...Object.values((r.title ?? {}) as Record<string, string>),
+      ]
+        .join("\n")
+        .toLowerCase(),
+      imageId: r.imageId,
+      goalCents: r.goalCents,
+      isActive: r.isActive,
+      updatedAt: r.updatedAt,
+      review: r.review,
+      state: stateOf(r),
+      category: r.category,
+      organization: r.organization,
+      raisedCents: totals.get(r.id)?.raisedCents ?? 0,
+      gifts: totals.get(r.id)?.gifts ?? 0,
+    }))
+    .filter((c) => !q || c.search.includes(q));
+
+  // Counts per state before the state filter, for the tabs.
+  const counts = Object.fromEntries(
+    CAMPAIGN_STATES.map((s) => [s, all.filter((c) => c.state === s).length]),
+  ) as Record<CampaignState, number>;
+  const matching = filters.state
+    ? all.filter((c) => c.state === filters.state)
+    : all;
+
+  const sign = filters.dir === "asc" ? 1 : -1;
+  const value = (c: (typeof all)[number]) =>
+    filters.sort === "title"
+      ? c.title.toLowerCase()
+      : filters.sort === "raised"
+        ? c.raisedCents
+        : filters.sort === "gifts"
+          ? c.gifts
+          : c.updatedAt.getTime();
+  matching.sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    return sign * (x < y ? -1 : x > y ? 1 : 0);
+  });
+
+  const { skip, take } = pageWindow(filters);
+  return {
+    rows: matching.slice(skip, skip + take),
+    total: matching.length,
+    pageCount: pageCountFor(matching.length, filters.size),
+    counts,
+    all: all.length,
+  };
 }
 
 export type AdminCampaignRow = Awaited<
   ReturnType<typeof listAdminCampaigns>
->[number];
+>["rows"][number];
 
 const text = (value: unknown) => {
   const v = (value ?? {}) as Record<string, string | undefined>;
@@ -46,8 +161,13 @@ const text = (value: unknown) => {
 
 /** One campaign for the edit form, with its giving so far. */
 export async function getAdminCampaign(id: string) {
-  await requireAdmin();
-  const row = await db().campaign.findUnique({ where: { id } });
+  await requireAdmin("campaigns.view");
+  const row = await db().campaign.findUnique({
+    where: { id },
+    include: {
+      organization: { select: { id: true, name: true, status: true } },
+    },
+  });
   if (!row) return null;
   const [totals, donors, allGifts] = await Promise.all([
     campaignTotals([id]),
@@ -65,6 +185,11 @@ export async function getAdminCampaign(id: string) {
     imageId: row.imageId,
     goalCents: row.goalCents,
     isActive: row.isActive,
+    organizationId: row.organizationId,
+    organization: row.organization,
+    review: row.review,
+    reviewNote: row.reviewNote,
+    category: row.category,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     raisedCents: totals.get(id)?.raisedCents ?? 0,
@@ -117,8 +242,16 @@ export const campaignInput = z.object({
   imageId: z
     .string()
     .default("")
-    .refine((v) => v === "" || isCampaignPhoto(v), "Pick one of the photos."),
+    .refine(
+      (v) => v === "" || isCampaignPhoto(v) || isOwnImageUrl(v),
+      "Pick one of the photos, or upload your own.",
+    ),
   isActive: z.boolean(),
+  category: z.enum(ZAKAT_CATEGORIES, {
+    error: "Choose the zakat category this campaign is for.",
+  }),
+  /** Empty: the platform's own campaign. */
+  organizationId: z.string().default(""),
 });
 
 export type CampaignFieldErrors = Partial<
@@ -146,6 +279,8 @@ export function campaignFromForm(form: FormData) {
     goal: get("goal"),
     imageId: get("imageId"),
     isActive: form.get("isActive") === "on",
+    category: get("category"),
+    organizationId: get("organizationId"),
   };
 }
 
@@ -154,7 +289,7 @@ export async function saveCampaign(
   id: string | null,
   raw: ReturnType<typeof campaignFromForm>,
 ): Promise<SaveCampaignResult> {
-  await requireAdmin();
+  await requireAdmin("campaigns.manage");
   const parsed = campaignInput.safeParse(raw);
   if (!parsed.success) {
     const errors: CampaignFieldErrors = {};
@@ -177,19 +312,59 @@ export async function saveCampaign(
     goalCents: goal ? Math.round(Number(goal) * 100) : null,
     imageId: input.imageId || null,
     isActive: input.isActive,
+    category: input.category,
   };
   if (data.goalCents === 0) {
     return { ok: false, errors: { goal: "A goal must be more than $0." } };
   }
+  // Money goes to the organization named here, so only an approved one,
+  // or the one already set (it may have been suspended since).
+  const current = id
+    ? await db().campaign.findUnique({
+        where: { id },
+        select: { organizationId: true },
+      })
+    : null;
+  const organizationId = input.organizationId || null;
+  if (organizationId) {
+    const org = await db().organization.findUnique({
+      where: { id: organizationId },
+    });
+    if (
+      !org ||
+      (org.status !== "APPROVED" && organizationId !== current?.organizationId)
+    ) {
+      return {
+        ok: false,
+        errors: { organizationId: "Choose an approved organization." },
+      };
+    }
+    if (input.isActive && org.status !== "APPROVED") {
+      return {
+        ok: false,
+        errors: {},
+        message:
+          "The organization is not approved, so this campaign can't be shown.",
+      };
+    }
+  }
 
+  // Saved by staff, so nothing is left to review.
+  const saved = {
+    ...data,
+    organizationId: input.organizationId || null,
+    ...(input.isActive
+      ? { review: "APPROVED" as const, reviewNote: null }
+      : {}),
+  };
   try {
     const row = id
       ? await db().campaign.update({
           where: { id },
-          data,
+          data: saved,
           select: { id: true },
         })
-      : await db().campaign.create({ data, select: { id: true } });
+      : await db().campaign.create({ data: saved, select: { id: true } });
     return { ok: true, id: row.id };
   } catch (error) {
     if (
@@ -207,8 +382,20 @@ export async function saveCampaign(
 
 /** Shows or hides a campaign on the site. */
 export async function setCampaignActive(id: string, isActive: boolean) {
-  await requireAdmin();
-  await db().campaign.update({ where: { id }, data: { isActive } });
+  await requireAdmin("campaigns.manage");
+  if (isActive) {
+    const row = await db().campaign.findUnique({
+      where: { id },
+      select: { organization: { select: { status: true } } },
+    });
+    if (row?.organization && row.organization.status !== "APPROVED") return;
+  }
+  await db().campaign.update({
+    where: { id },
+    data: isActive
+      ? { isActive, review: "APPROVED", reviewNote: null }
+      : { isActive },
+  });
 }
 
 /**
@@ -216,7 +403,7 @@ export async function setCampaignActive(id: string, isActive: boolean) {
  * records: unpublish it instead.
  */
 export async function deleteCampaign(id: string) {
-  await requireAdmin(["OWNER"]);
+  await requireAdmin("campaigns.manage");
   const gifts = await db().donation.count({ where: { campaignId: id } });
   if (gifts)
     return {
@@ -225,4 +412,10 @@ export async function deleteCampaign(id: string) {
     };
   await db().campaign.delete({ where: { id } });
   return { ok: true as const };
+}
+
+/** Uploads a campaign photo; returns its URL to put in `imageId`. */
+export async function uploadCampaignPhoto(file: File) {
+  await requireAdmin("campaigns.manage");
+  return uploadPublicImage(file, "campaigns");
 }

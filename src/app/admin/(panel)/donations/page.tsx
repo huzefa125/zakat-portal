@@ -1,13 +1,19 @@
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import {
+  EmptyState,
+  FilterBar,
+  FilterField,
+  ResultBar,
+  SearchField,
+  SortableHead,
+  TablePager,
+  type ListQuery,
+} from "@/components/admin/data-table";
 import { usd, when } from "@/components/admin/format";
 import { StatusBadge, statusLabel } from "@/components/admin/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -28,10 +34,13 @@ import {
   campaignOptions,
   donationStatuses,
   listDonations,
-  PAGE_SIZE,
   parseDonationFilters,
   type DonationFilters,
 } from "@/modules/admin";
+import {
+  CATEGORY_LABELS,
+  ZAKAT_CATEGORIES,
+} from "@/modules/campaigns/categories";
 
 export const metadata: Metadata = { title: "Donations" };
 
@@ -55,36 +64,45 @@ async function Donations({
     listDonations(filters),
     campaignOptions(),
   ]);
-  const first = (filters.page - 1) * PAGE_SIZE + 1;
-  const last = first + result.rows.length - 1;
+  const query: ListQuery & typeof filters = filters;
+  const filtered = FILTER_KEYS.some((key) => filters[key]);
+  const head = { basePath: BASE, query };
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
       <Filters filters={filters} campaigns={campaigns} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 text-sm">
-        <p className="text-muted-foreground">
-          {result.total
-            ? `${first.toLocaleString("en-US")}-${last.toLocaleString("en-US")} of ${result.total.toLocaleString("en-US")}`
-            : "No donations match these filters."}
-        </p>
-        <p className="text-muted-foreground">
+      <ResultBar
+        total={result.total}
+        page={filters.page}
+        size={filters.size}
+        noun="donations"
+      >
+        <p>
           Paid in this view, after refunds:{" "}
           <span className="font-medium text-foreground tabular-nums">
             {usd(result.paidCents)}
           </span>
         </p>
-      </div>
+      </ResultBar>
 
-      {result.rows.length > 0 && (
+      {result.rows.length === 0 ? (
+        <EmptyState filtered={filtered} basePath={BASE} noun="donations" />
+      ) : (
         <Table className="min-w-[56rem]">
           <TableHeader className="bg-surface-sunken">
             <TableRow>
-              <TableHead className="px-4">Date</TableHead>
-              <TableHead className="px-4">Donor</TableHead>
+              <SortableHead {...head} label="Date" column="date" first="desc" />
+              <SortableHead {...head} label="Donor" column="donor" />
               <TableHead className="px-4">Campaign</TableHead>
-              <TableHead className="px-4 text-right">Amount</TableHead>
-              <TableHead className="px-4">Status</TableHead>
+              <SortableHead
+                {...head}
+                label="Amount"
+                column="amount"
+                first="desc"
+                className="text-right"
+              />
+              <SortableHead {...head} label="Status" column="status" />
               <TableHead className="px-4">Receipt</TableHead>
             </TableRow>
           </TableHeader>
@@ -111,6 +129,11 @@ async function Donations({
                 <TableCell className="px-4 align-top">
                   {row.campaignTitle ?? (
                     <span className="text-muted-foreground">General fund</span>
+                  )}
+                  {row.category && (
+                    <p className="text-xs text-muted-foreground">
+                      {CATEGORY_LABELS[row.category]}
+                    </p>
                   )}
                 </TableCell>
                 <TableCell className="px-4 text-right align-top tabular-nums">
@@ -142,10 +165,28 @@ async function Donations({
         </Table>
       )}
 
-      <Pagination filters={filters} pageCount={result.pageCount} />
+      <TablePager
+        basePath={BASE}
+        query={query}
+        page={filters.page}
+        pageCount={result.pageCount}
+        size={filters.size}
+      />
     </div>
   );
 }
+
+const BASE = "/admin/donations";
+const FILTER_KEYS = [
+  "q",
+  "status",
+  "campaign",
+  "category",
+  "org",
+  "from",
+  "to",
+  "type",
+] as const;
 
 /** A plain GET form: filters live in the URL, so a view can be bookmarked. */
 function Filters({
@@ -156,23 +197,9 @@ function Filters({
   campaigns: { id: string; title: string; isActive: boolean }[];
 }) {
   return (
-    <form
-      action="/admin/donations"
-      className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-6"
-    >
-      <Field label="Search" htmlFor="q" className="lg:col-span-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="q"
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Name, email or payment id"
-            className="pl-8"
-          />
-        </div>
-      </Field>
-      <Field label="Status">
+    <FilterBar basePath={BASE} query={filters} keep={["org"]}>
+      <SearchField value={filters.q} placeholder="Name, email or payment id" />
+      <FilterField label="Status">
         <Select name="status" defaultValue={filters.status ?? "all"}>
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -186,8 +213,8 @@ function Filters({
             ))}
           </SelectContent>
         </Select>
-      </Field>
-      <Field label="Campaign">
+      </FilterField>
+      <FilterField label="Campaign">
         <Select name="campaign" defaultValue={filters.campaign ?? "all"}>
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -203,14 +230,30 @@ function Filters({
             ))}
           </SelectContent>
         </Select>
-      </Field>
-      <Field label="From" htmlFor="from">
+      </FilterField>
+      <FilterField label="Zakat category">
+        <Select name="category" defaultValue={filters.category ?? "all"}>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            {ZAKAT_CATEGORIES.map((c) => (
+              <SelectItem key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </SelectItem>
+            ))}
+            <SelectItem value="none">Not chosen</SelectItem>
+          </SelectContent>
+        </Select>
+      </FilterField>
+      <FilterField label="From" htmlFor="from">
         <Input id="from" type="date" name="from" defaultValue={filters.from} />
-      </Field>
-      <Field label="To" htmlFor="to">
+      </FilterField>
+      <FilterField label="To" htmlFor="to">
         <Input id="to" type="date" name="to" defaultValue={filters.to} />
-      </Field>
-      <Field label="Donor type">
+      </FilterField>
+      <FilterField label="Donor type">
         <Select name="type" defaultValue={filters.type ?? "all"}>
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -221,85 +264,7 @@ function Filters({
             <SelectItem value="account">Account</SelectItem>
           </SelectContent>
         </Select>
-      </Field>
-      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-5 lg:justify-end">
-        <Button variant="outline" asChild>
-          <Link href="/admin/donations">Clear</Link>
-        </Button>
-        <Button type="submit">Apply filters</Button>
-      </div>
-    </form>
-  );
-}
-
-function Field({
-  label,
-  htmlFor,
-  className = "",
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
-      {children}
-    </div>
-  );
-}
-
-function Pagination({
-  filters,
-  pageCount,
-}: {
-  filters: DonationFilters;
-  pageCount: number;
-}) {
-  if (pageCount <= 1) return null;
-  const hrefFor = (page: number) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) {
-      if (key !== "page" && value) params.set(key, String(value));
-    }
-    if (page > 1) params.set("page", String(page));
-    const query = params.toString();
-    return `/admin/donations${query ? `?${query}` : ""}`;
-  };
-  const { page } = filters;
-  return (
-    <nav className="flex items-center justify-between border-t p-4 text-sm text-muted-foreground">
-      <span>
-        Page {page} of {pageCount}
-      </span>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" asChild>
-          {page > 1 ? (
-            <Link href={hrefFor(page - 1)}>
-              <ChevronLeft /> Newer
-            </Link>
-          ) : (
-            <span aria-disabled className="pointer-events-none opacity-50">
-              <ChevronLeft /> Newer
-            </span>
-          )}
-        </Button>
-        <Button variant="outline" size="sm" asChild>
-          {page < pageCount ? (
-            <Link href={hrefFor(page + 1)}>
-              Older <ChevronRight />
-            </Link>
-          ) : (
-            <span aria-disabled className="pointer-events-none opacity-50">
-              Older <ChevronRight />
-            </span>
-          )}
-        </Button>
-      </div>
-    </nav>
+      </FilterField>
+    </FilterBar>
   );
 }

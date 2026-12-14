@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { buttonClass, Field } from "./form";
@@ -19,6 +20,7 @@ export function ContactForm() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const formRef = useScrollToError(message);
   const [sent, setSent] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -74,7 +76,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={t("name")}

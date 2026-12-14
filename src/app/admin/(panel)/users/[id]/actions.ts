@@ -1,9 +1,14 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { revokeAllUserSessions, revokeUserSession } from "@/modules/admin";
+import { redirect } from "next/navigation";
+import {
+  revokeAllUserSessions,
+  revokeUserSession,
+  setUserRole,
+} from "@/modules/admin";
 
-/** Signs one of the user's devices out. Owners only (checked in the module). */
+/** Signs one of the user's devices out. Needs users.manage (checked in the module). */
 export async function signOutDevice(userId: string, sessionId: string) {
   await revokeUserSession(userId, sessionId);
   refresh();
@@ -13,4 +18,13 @@ export async function signOutDevice(userId: string, sessionId: string) {
 export async function signOutEverywhere(userId: string) {
   await revokeAllUserSessions(userId);
   refresh();
+}
+
+/** Gives the user a role, or takes admin access away. Super admins only. */
+export async function setRoleAction(userId: string, form: FormData) {
+  const roleId = String(form.get("roleId") ?? "") || null;
+  const error = await setUserRole(userId, roleId);
+  refresh();
+  if (error)
+    redirect(`/admin/users/${userId}?error=${encodeURIComponent(error)}`);
 }

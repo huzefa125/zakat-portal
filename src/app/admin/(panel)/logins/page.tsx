@@ -1,13 +1,19 @@
-import { Globe, KeyRound, Search, ShieldAlert, Users } from "lucide-react";
+import { Globe, KeyRound, ShieldAlert, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { device, when } from "@/components/admin/format";
 import { LoginResult } from "@/components/admin/login-result";
-import { Pager } from "@/components/admin/pager";
+import {
+  EmptyState,
+  FilterBar,
+  FilterField,
+  ResultBar,
+  SearchField,
+  SortableHead,
+  TablePager,
+} from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -35,6 +41,8 @@ import {
 } from "@/modules/admin";
 
 export const metadata: Metadata = { title: "Login log" };
+
+const BASE = "/admin/logins";
 
 export default function LoginsPage({
   searchParams,
@@ -126,50 +134,34 @@ async function Log({
         </span>
       </div>
 
-      <form
-        action="/admin/logins"
-        className="flex flex-wrap items-center gap-2 border-b p-4"
+      <FilterBar
+        basePath={BASE}
+        query={filters}
+        keep={["view"]}
+        className="lg:grid-cols-3"
       >
-        {filters.view === "ips" && (
-          <input type="hidden" name="view" value="ips" />
-        )}
-        <div className="relative min-w-60 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Email, or an exact IP address"
-            className="pl-8"
-          />
-        </div>
+        <SearchField
+          value={filters.q}
+          placeholder="Email, or an exact IP address"
+        />
         {filters.view === "attempts" && (
-          <Select name="result" defaultValue={filters.result ?? "all"}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All results</SelectItem>
-              <SelectItem value="success">Signed in</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
-            </SelectContent>
-          </Select>
+          <FilterField label="Result">
+            <Select name="result" defaultValue={filters.result ?? "all"}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All results</SelectItem>
+                <SelectItem value="success">Signed in</SelectItem>
+                <SelectItem value="failed">Failed</SelectItem>
+              </SelectContent>
+            </Select>
+          </FilterField>
         )}
-        <Button variant="outline" asChild>
-          <Link
-            href={
-              filters.view === "ips"
-                ? "/admin/logins?view=ips"
-                : "/admin/logins"
-            }
-          >
-            Clear
-          </Link>
-        </Button>
-        <Button type="submit">Apply</Button>
-      </form>
+      </FilterBar>
 
       {filters.view === "ips" ? (
-        <IpTable q={filters.q} />
+        <IpTable filters={filters} />
       ) : (
         <AttemptsTable filters={filters} />
       )}
@@ -179,20 +171,35 @@ async function Log({
 
 async function AttemptsTable({ filters }: { filters: LoginFilters }) {
   const result = await listLogins(filters);
+  const head = { basePath: BASE, query: filters };
+  const bar = (
+    <ResultBar
+      total={result.total}
+      page={filters.page}
+      size={filters.size}
+      noun="sign-in attempts"
+    />
+  );
   if (!result.rows.length)
     return (
-      <p className="p-4 text-sm text-muted-foreground">
-        No sign-in attempts match.
-      </p>
+      <>
+        {bar}
+        <EmptyState
+          filtered={Boolean(filters.q || filters.result)}
+          basePath={BASE}
+          noun="sign-in attempts"
+        />
+      </>
     );
   return (
     <>
+      {bar}
       <Table className="min-w-[52rem]">
         <TableHeader className="bg-surface-sunken">
           <TableRow>
-            <TableHead className="px-4">When</TableHead>
-            <TableHead className="px-4">Account</TableHead>
-            <TableHead className="px-4">Result</TableHead>
+            <SortableHead {...head} label="When" column="time" first="desc" />
+            <SortableHead {...head} label="Account" column="email" />
+            <SortableHead {...head} label="Result" column="result" />
             <TableHead className="px-4">IP</TableHead>
             <TableHead className="px-4">Device</TableHead>
           </TableRow>
@@ -238,72 +245,107 @@ async function AttemptsTable({ filters }: { filters: LoginFilters }) {
           ))}
         </TableBody>
       </Table>
-      <Pager
-        basePath="/admin/logins"
-        params={filters}
+      <TablePager
+        basePath={BASE}
+        query={filters}
         page={filters.page}
         pageCount={result.pageCount}
+        size={filters.size}
       />
     </>
   );
 }
 
-async function IpTable({ q }: { q?: string }) {
-  const rows = await ipSummary(q);
+async function IpTable({ filters }: { filters: LoginFilters }) {
+  const rows = await ipSummary(filters.q, filters);
+  const head = { basePath: BASE, query: filters };
   if (!rows.length)
     return (
-      <p className="p-4 text-sm text-muted-foreground">No IPs recorded yet.</p>
+      <EmptyState
+        filtered={Boolean(filters.q)}
+        basePath={`${BASE}?view=ips`}
+        noun="IP addresses"
+      />
     );
   return (
-    <Table className="min-w-[48rem]">
-      <TableHeader className="bg-surface-sunken">
-        <TableRow>
-          <TableHead className="px-4">IP address</TableHead>
-          <TableHead className="px-4 text-right">Attempts</TableHead>
-          <TableHead className="px-4 text-right">Failed</TableHead>
-          <TableHead className="px-4 text-right">Emails tried</TableHead>
-          <TableHead className="px-4">First seen</TableHead>
-          <TableHead className="px-4">Last seen</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((r) => {
-          // Many failures, or one address trying many accounts, looks like guessing.
-          const suspicious = r.failures >= 5 || r.accounts >= 4;
-          return (
-            <TableRow key={r.ip} className="hover:bg-row-hover">
-              <TableCell className="px-4">
-                <span className="flex items-center gap-2">
-                  <Link
-                    href={`/admin/logins?q=${encodeURIComponent(r.ip)}`}
-                    className="font-mono text-xs hover:underline"
-                  >
-                    {r.ip}
-                  </Link>
-                  {suspicious && (
-                    <Badge variant="destructive">Suspicious</Badge>
-                  )}
-                </span>
-              </TableCell>
-              <TableCell className="px-4 text-right tabular-nums">
-                {r.attempts}
-              </TableCell>
-              <TableCell className="px-4 text-right tabular-nums">
-                {r.failures}
-              </TableCell>
-              <TableCell className="px-4 text-right tabular-nums">
-                {r.accounts}
-              </TableCell>
-              <TableCell className="px-4 text-muted-foreground">
-                {when(r.firstSeen)}
-              </TableCell>
-              <TableCell className="px-4 text-muted-foreground">
-                {when(r.lastSeen)}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <>
+      <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
+        {rows.length} IP addresses
+        {rows.length === 200 ? " (the 200 with the most failures)" : ""}
+      </p>
+      <Table className="min-w-[48rem]">
+        <TableHeader className="bg-surface-sunken">
+          <TableRow>
+            <TableHead className="px-4">IP address</TableHead>
+            <SortableHead
+              {...head}
+              label="Attempts"
+              column="attempts"
+              first="desc"
+              className="text-right"
+            />
+            <SortableHead
+              {...head}
+              label="Failed"
+              column="failures"
+              first="desc"
+              className="text-right"
+            />
+            <SortableHead
+              {...head}
+              label="Emails tried"
+              column="accounts"
+              first="desc"
+              className="text-right"
+            />
+            <TableHead className="px-4">First seen</TableHead>
+            <SortableHead
+              {...head}
+              label="Last seen"
+              column="lastSeen"
+              first="desc"
+            />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => {
+            // Many failures, or one address trying many accounts, looks like guessing.
+            const suspicious = r.failures >= 5 || r.accounts >= 4;
+            return (
+              <TableRow key={r.ip} className="hover:bg-row-hover">
+                <TableCell className="px-4">
+                  <span className="flex items-center gap-2">
+                    <Link
+                      href={`/admin/logins?q=${encodeURIComponent(r.ip)}`}
+                      className="font-mono text-xs hover:underline"
+                    >
+                      {r.ip}
+                    </Link>
+                    {suspicious && (
+                      <Badge variant="destructive">Suspicious</Badge>
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell className="px-4 text-right tabular-nums">
+                  {r.attempts}
+                </TableCell>
+                <TableCell className="px-4 text-right tabular-nums">
+                  {r.failures}
+                </TableCell>
+                <TableCell className="px-4 text-right tabular-nums">
+                  {r.accounts}
+                </TableCell>
+                <TableCell className="px-4 text-muted-foreground">
+                  {when(r.firstSeen)}
+                </TableCell>
+                <TableCell className="px-4 text-muted-foreground">
+                  {when(r.lastSeen)}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </>
   );
 }

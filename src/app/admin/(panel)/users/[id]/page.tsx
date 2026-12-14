@@ -1,10 +1,12 @@
 import {
   ArrowLeft,
   HandCoins,
+  KeyRound,
   History,
   LogOut,
   MonitorSmartphone,
 } from "lucide-react";
+import { FormSelect } from "@/components/form-select";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,12 +27,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { userDetail, type UserDetail } from "@/modules/admin";
-import { signOutDevice, signOutEverywhere } from "./actions";
+import {
+  can,
+  currentAdmin,
+  roleChoices,
+  userDetail,
+  type AdminUser,
+  type UserDetail,
+} from "@/modules/admin";
+import { setRoleAction, signOutDevice, signOutEverywhere } from "./actions";
 
 export const metadata: Metadata = { title: "User" };
 
-export default function UserPage({ params }: PageProps<"/admin/users/[id]">) {
+export default function UserPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/users/[id]">) {
   return (
     <div className="flex flex-col gap-4">
       <Button variant="ghost" size="sm" className="w-fit" asChild>
@@ -39,7 +51,7 @@ export default function UserPage({ params }: PageProps<"/admin/users/[id]">) {
         </Link>
       </Button>
       <Suspense fallback={<Skeleton className="h-[32rem] rounded-xl" />}>
-        <User params={params} />
+        <User params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -47,12 +59,16 @@ export default function UserPage({ params }: PageProps<"/admin/users/[id]">) {
 
 async function User({
   params,
-}: {
-  params: PageProps<"/admin/users/[id]">["params"];
-}) {
+  searchParams,
+}: Pick<PageProps<"/admin/users/[id]">, "params" | "searchParams">) {
   const { id } = await params;
-  const user = await userDetail(id);
+  const [user, admin, query] = await Promise.all([
+    userDetail(id),
+    currentAdmin(),
+    searchParams,
+  ]);
   if (!user) notFound();
+  const roles = can(admin, "super") ? await roleChoices() : null;
   const lastLogin = user.loginEvents.find((e) => e.success);
 
   const facts = [
@@ -74,7 +90,9 @@ async function User({
       <section className="rounded-xl border bg-card p-4 shadow-xs md:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{user.name}</h1>
-          <RoleBadge role={user.adminRole} />
+          <RoleBadge
+            role={user.isSuperAdmin ? "Super admin" : (user.role?.name ?? null)}
+          />
           {!user.emailVerified && <Badge variant="secondary">Unverified</Badge>}
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
@@ -88,7 +106,15 @@ async function User({
         </dl>
       </section>
 
-      <Devices user={user} />
+      {typeof query.error === "string" && (
+        <p className="rounded-lg border border-destructive/40 bg-card px-4 py-3 text-sm text-destructive">
+          {query.error}
+        </p>
+      )}
+
+      {roles && <Access user={user} roles={roles} admin={admin} />}
+
+      <Devices user={user} manage={can(admin, "users.manage")} />
 
       <SectionCard icon={History} title="Login history" bodyClassName="p-0">
         {user.loginEvents.length ? (
@@ -158,13 +184,68 @@ async function User({
   );
 }
 
-function Devices({ user }: { user: UserDetail }) {
+/** Super admins give a role here, or take admin access away. */
+function Access({
+  user,
+  roles,
+  admin,
+}: {
+  user: UserDetail;
+  roles: { id: string; name: string }[];
+  admin: AdminUser | null;
+}) {
+  const fixed = user.isSuperAdmin
+    ? "Super admin. This is changed from the server (npm run admin:grant), not here."
+    : user.id === admin?.id
+      ? "This is you. Another super admin can change your access."
+      : user.orgMember
+        ? `This login belongs to ${user.orgMember.organization.name}, so it can't be an admin.`
+        : null;
+  return (
+    <SectionCard icon={KeyRound} title="Admin access">
+      {fixed ? (
+        <p className="text-sm text-muted-foreground">{fixed}</p>
+      ) : (
+        <form
+          action={setRoleAction.bind(null, user.id)}
+          className="flex flex-wrap items-end gap-3"
+        >
+          <label className="flex min-w-56 flex-col gap-1.5 text-sm font-medium">
+            Role
+            <FormSelect
+              name="roleId"
+              aria-label="Admin role"
+              defaultValue={user.roleId ?? ""}
+              className="font-normal"
+              options={[
+                { value: "", label: "No admin access (donor)" },
+                ...roles.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
+          </label>
+          <Button type="submit" size="sm">
+            Save access
+          </Button>
+          <Link
+            href="/admin/roles"
+            className="text-sm text-muted-foreground hover:underline"
+          >
+            Edit roles
+          </Link>
+        </form>
+      )}
+    </SectionCard>
+  );
+}
+
+function Devices({ user, manage }: { user: UserDetail; manage: boolean }) {
   return (
     <SectionCard
       icon={MonitorSmartphone}
       title={`Signed in now (${user.sessions.length})`}
       bodyClassName="p-0"
       action={
+        manage &&
         user.sessions.length > 0 && (
           <form action={signOutEverywhere.bind(null, user.id)}>
             <Button type="submit" variant="outline" size="sm">
@@ -195,11 +276,13 @@ function Devices({ user }: { user: UserDetail }) {
               <span className="font-mono text-xs">
                 <IpLink ip={s.ipAddress} />
               </span>
-              <form action={signOutDevice.bind(null, user.id, s.id)}>
-                <Button type="submit" variant="ghost" size="sm">
-                  Sign out
-                </Button>
-              </form>
+              {manage && (
+                <form action={signOutDevice.bind(null, user.id, s.id)}>
+                  <Button type="submit" variant="ghost" size="sm">
+                    Sign out
+                  </Button>
+                </form>
+              )}
             </li>
           ))}
         </ul>
