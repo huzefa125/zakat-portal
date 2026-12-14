@@ -13,7 +13,12 @@ export default async function proxy(request: NextRequest) {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     // A quick first check on the cookie's presence only. Every admin page
     // still checks the session and the role on the server.
-    if (pathname !== "/admin/login" && !getSessionCookie(request)) {
+    const open = [
+      "/admin/login",
+      "/admin/forgot-password",
+      "/admin/reset-password",
+    ];
+    if (!open.includes(pathname) && !getSessionCookie(request)) {
       const login = new URL("/admin/login", request.url);
       login.searchParams.set("next", pathname);
       return NextResponse.redirect(login);
@@ -23,7 +28,12 @@ export default async function proxy(request: NextRequest) {
 
   // The organization portal is English only too.
   if (pathname === "/org" || pathname.startsWith("/org/")) {
-    const open = ["/org/login", "/org/signup"];
+    const open = [
+      "/org/login",
+      "/org/signup",
+      "/org/forgot-password",
+      "/org/reset-password",
+    ];
     if (!open.includes(pathname) && !getSessionCookie(request)) {
       return NextResponse.redirect(new URL("/org/login", request.url));
     }

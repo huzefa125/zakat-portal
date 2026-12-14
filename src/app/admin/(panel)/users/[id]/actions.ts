@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  resendInvite,
   revokeAllUserSessions,
   revokeUserSession,
   setUserRole,
@@ -27,4 +28,14 @@ export async function setRoleAction(userId: string, form: FormData) {
   refresh();
   if (error)
     redirect(`/admin/users/${userId}?error=${encodeURIComponent(error)}`);
+}
+
+/** Emails the set-your-password link again. */
+export async function resendInviteAction(userId: string) {
+  const error = await resendInvite(userId);
+  redirect(
+    error
+      ? `/admin/users/${userId}?error=${encodeURIComponent(error)}`
+      : `/admin/users/${userId}?invited=1`,
+  );
 }

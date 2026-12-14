@@ -129,12 +129,13 @@ async function Edit({
               />
               <p className="text-sm text-muted-foreground">
                 Check the text, goal and photo (edit below if needed), then
-                approve to put it live, or send it back with a note.
+                approve to put it live, send it back with a note, or reject it.
+                The organization gets an email either way.
               </p>
               <Textarea
                 name="note"
                 rows={2}
-                placeholder="What should the organization change? (to send back)"
+                placeholder="Note for the organization (needed to send back or reject)"
               />
               <div className="flex gap-2">
                 <Button name="decision" value="approve" size="sm">
@@ -147,6 +148,14 @@ async function Edit({
                   variant="outline"
                 >
                   Changes needed
+                </Button>
+                <Button
+                  name="decision"
+                  value="reject"
+                  size="sm"
+                  variant="destructive"
+                >
+                  Reject
                 </Button>
               </div>
             </form>

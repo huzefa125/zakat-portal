@@ -12,6 +12,8 @@ RUN npm ci
 COPY . .
 # Inlined into the browser bundle at build time, so it must be a build arg.
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+# next.config reads the Cloudinary cloud name to allow uploaded photos.
+ARG CLOUDINARY_URL
 RUN npm run build \
   && chown -R node:node /app/.next
 

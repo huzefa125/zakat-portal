@@ -1,6 +1,7 @@
 "use client";
 
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Turnstile } from "@/components/turnstile";
@@ -100,7 +101,17 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Password</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="password">Password</Label>
+          {mode === "login" && (
+            <Link
+              href="/org/forgot-password"
+              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
+          )}
+        </div>
         <Input
           id="password"
           name="password"
