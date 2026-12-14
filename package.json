@@ -15,6 +15,7 @@
     "worker": "tsx src/worker/index.ts",
     "db:seed": "tsx prisma/seed.ts",
     "admin:grant": "tsx scripts/grant-admin.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
     "db:up": "docker compose up -d --wait",
     "test": "vitest run"
   },
