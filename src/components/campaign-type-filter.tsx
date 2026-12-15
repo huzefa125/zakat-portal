@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import { Link } from "@/i18n/navigation";
-import { activeCampaignTypes } from "@/modules/campaigns/types";
+import { activeCampaignTypes } from "@/modules/campaigns";
 
 /** Chips above the organizations' campaigns: all, then one per type. */
 export async function CampaignTypeFilter({

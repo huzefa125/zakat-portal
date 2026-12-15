@@ -4,7 +4,7 @@ Dec 4, 2026 · @Huzef
 
 ## Overview
 
-The portal is one Next.js codebase serving the public donor site, the admin panel (on its own subdomain) and the API, for a US-based organization. The target is 1 lakh+ visitors a day, which averages only 1 to 2 requests per second.
+The portal is one Next.js codebase serving the public donor site, the admin panel, the organization portal (registered organizations apply and run their own campaigns) and the API, for a US-based organization. The target is 1 lakh+ visitors a day, which averages only 1 to 2 requests per second.
 
 The real load test is Ramadan, especially the last 10 nights, when most Zakat is given and traffic spikes far above the daily average. Static files and images are cached at Cloudflare. HTML pages are served by the app, because all languages share one URL, so the load test must cover that page traffic.
 
@@ -17,14 +17,14 @@ Every layer below is decided; only the monitoring tool is still open.
 | Framework | Next.js, modular monolith | One codebase for donor site, admin and API |
 | Database | PostgreSQL + Prisma, self-hosted (same VPS at launch, own VPS before Ramadan) | Relational data for money; cheapest option, \~$0 to $9/month |
 | Payments | Stripe Checkout, Stripe's hosted page (credit + debit) | Card data goes browser → Stripe, never through our server |
-| Background jobs | pg-boss + separate worker process | Queue lives in Postgres, so no Redis to run |
+| Background jobs | pg-boss + separate worker process, bundled with esbuild at deploy | Queue lives in Postgres, so no Redis to run; no TypeScript compiled at runtime |
 | Images | Cloudinary | Upload, resize and CDN handled for us |
-| Email | Nodemailer + Amazon SES (SMTP) | Mail sent straight from a VPS lands in spam |
+| Email | Brevo HTTPS API (Nodemailer SMTP as fallback) | Mail sent straight from a VPS lands in spam; HTTPS works where SMTP ports are blocked |
 | Edge | Cloudflare (free plan) | CDN, DDoS shield, edge rate limits, Turnstile captcha |
 | App rate limiting | rate-limiter-flexible, Postgres store | One shared counter across all PM2 processes |
 | Process manager | Nginx + PM2 (web in cluster mode, 1 worker) | Nginx: SSL and cheap early rate limits; PM2: crash restarts, multiple CPU cores |
-| Hosting | Hostinger KVM 4 at launch; KVM 2 added for the DB later | As chosen |
-| Login | Better Auth, email + password with email verification | Runs in our app and database; two-factor available for admins |
+| Hosting | Google Cloud Compute Engine e2-medium (Mumbai) at launch; DB on its own VM before Ramadan | Moved from the Hostinger plan; same Nginx + PM2 + Postgres layout |
+| Login | Better Auth, email + password with email verification; authenticator-app two-factor required for admins | Runs in our app and database |
 | Receipt PDFs | Headless Chromium (Playwright) in the worker | Renders Urdu and Arabic text correctly |
 | Monitoring | Self-hosted, tool not chosen yet | Not decided |
 
@@ -86,7 +86,7 @@ Security is layered: Cloudflare stops bulk abuse at the edge, the app guards sen
 - **Edge:** all traffic through Cloudflare; the VPS firewall accepts ports 80/443 only from Cloudflare IP ranges (origin lock), so the server IP cannot be hit directly and the cf-connecting-ip header can be trusted.
 - **Rate limits:** Cloudflare rules for bulk traffic; app-level limits on login, OTP, donate and guest checkout.
 - **Payments:** Stripe Checkout (hosted page); every webhook's signature is verified before it is trusted.
-- **Admin panel:** separate subdomain and session cookie, two-factor login for admins, role-based permissions, and an audit log of admin actions.
+- **Admin panel:** role-based permissions; two-factor sign-in (authenticator app, with backup codes) required for every admin account before the panel opens; an audit log of every admin change (who, what, which record, IP) that super admins can read and nobody can edit. A separate admin subdomain is still to do.
 - **Database:** at launch Postgres listens on localhost only; after the split, its port is open only to the app VPS IP, over SSL.
 - **Secrets:** in environment variables on the server, never committed to the repo.
 

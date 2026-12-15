@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { clientIp, ipHeader } from "@/lib/request";
-import { recordLogin } from "@/modules/admin/login-events";
+import { recordLogin } from "@/modules/admin";
 
 const sendsEmail =
   /\/(sign-up\/email|sign-in\/email|request-password-reset|send-verification-email)$/;
