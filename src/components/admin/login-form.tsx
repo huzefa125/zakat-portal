@@ -20,20 +20,29 @@ export function AdminLoginForm() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** The password was right and an authenticator code is needed next. */
+  const [needsCode, setNeedsCode] = useState(false);
   const formRef = useScrollToError(message);
   const onToken = useCallback((value: string) => setToken(value), []);
+
+  if (needsCode) return <CodeStep />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
       fetchOptions: { headers: { "x-captcha-response": token } },
     });
     if (!error) {
+      if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+        setNeedsCode(true);
+        setBusy(false);
+        return;
+      }
       window.location.assign(destination());
       return;
     }
@@ -88,6 +97,81 @@ export function AdminLoginForm() {
       <Button type="submit" className="w-full" disabled={busy || !token}>
         {busy ? "Signing in..." : "Sign in"}
       </Button>
+    </form>
+  );
+}
+
+/**
+ * Second sign-in step: the 6-digit code from the authenticator app, or one of
+ * the backup codes saved when two-factor was set up.
+ */
+function CodeStep() {
+  const [backup, setBackup] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const formRef = useScrollToError(message);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(
+      new FormData(event.currentTarget).get("code") ?? "",
+    ).replace(/\s/g, "");
+    setBusy(true);
+    setMessage("");
+    const { error } = backup
+      ? await authClient.twoFactor.verifyBackupCode({ code })
+      : await authClient.twoFactor.verifyTotp({ code });
+    if (!error) {
+      window.location.assign(destination());
+      return;
+    }
+    setMessage(
+      error.status === 429
+        ? "Too many attempts. Wait a few minutes and try again."
+        : error.status === 401 && /expired|session/i.test(error.message ?? "")
+          ? "This sign-in has expired. Reload the page and start again."
+          : "That code is not right. Try again.",
+    );
+    setBusy(false);
+  }
+
+  return (
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="code">
+          {backup ? "Backup code" : "Code from your authenticator app"}
+        </Label>
+        <Input
+          key={backup ? "backup" : "totp"}
+          id="code"
+          name="code"
+          autoComplete="one-time-code"
+          inputMode={backup ? "text" : "numeric"}
+          pattern={backup ? undefined : "[0-9 ]{6,7}"}
+          autoFocus
+          required
+        />
+      </div>
+      {message && (
+        <p role="alert" className="text-sm text-destructive">
+          {message}
+        </p>
+      )}
+      <Button type="submit" className="w-full" disabled={busy}>
+        {busy ? "Checking..." : "Continue"}
+      </Button>
+      <button
+        type="button"
+        onClick={() => {
+          setBackup((b) => !b);
+          setMessage("");
+        }}
+        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        {backup
+          ? "Use the authenticator app instead"
+          : "Lost your phone? Use a backup code"}
+      </button>
     </form>
   );
 }

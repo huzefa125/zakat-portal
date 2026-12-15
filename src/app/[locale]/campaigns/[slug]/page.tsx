@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { campaignImage } from "@/lib/campaign-image";
 import { formatUsd } from "@/lib/money";
 import { getCampaign, listCampaigns } from "@/modules/campaigns";
-import { countryName } from "@/modules/orgs/rules";
+import { countryName } from "@/modules/orgs";
 
 async function Campaign({ params }: { params: Promise<{ slug: string }> }) {
   await connection();

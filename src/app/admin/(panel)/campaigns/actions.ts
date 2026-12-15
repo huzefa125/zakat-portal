@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  audit,
   campaignFromForm,
   deleteCampaign,
   saveCampaign,
@@ -23,6 +24,7 @@ export async function saveCampaignAction(
 ): Promise<CampaignFormState> {
   const result = await saveCampaign(id, campaignFromForm(form));
   if (!result.ok) return result;
+  await audit(id ? "campaign.update" : "campaign.create", result.id);
   updateTag(CAMPAIGNS_TAG);
   if (!id) redirect(`/admin/campaigns/${result.id}?created=1`);
   return { ...result, savedAt: Date.now() };
@@ -30,12 +32,14 @@ export async function saveCampaignAction(
 
 export async function setActiveAction(id: string, isActive: boolean) {
   await setCampaignActive(id, isActive);
+  await audit(isActive ? "campaign.activate" : "campaign.deactivate", id);
   updateTag(CAMPAIGNS_TAG);
 }
 
 export async function deleteCampaignAction(id: string) {
   const result = await deleteCampaign(id);
   if (!result.ok) return result.message;
+  await audit("campaign.delete", id);
   updateTag(CAMPAIGNS_TAG);
   redirect("/admin/campaigns");
 }

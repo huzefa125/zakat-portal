@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { audit } from "@/modules/admin";
 import { CAMPAIGNS_TAG } from "@/modules/campaigns";
 import {
   approveCampaign,
@@ -27,8 +28,9 @@ function done(id: string, error: string | null) {
 export async function decideOrganizationAction(form: FormData) {
   const id = text(form, "id");
   const note = text(form, "note");
+  const decision = text(form, "decision");
   let error: string | null = null;
-  switch (text(form, "decision")) {
+  switch (decision) {
     case "approve":
       error = await approveOrganization(id);
       break;
@@ -43,6 +45,13 @@ export async function decideOrganizationAction(form: FormData) {
       updateTag(CAMPAIGNS_TAG);
       break;
   }
+  if (!error && ["approve", "info", "reject", "suspend"].includes(decision)) {
+    await audit(
+      `organization.${decision as "approve" | "info" | "reject" | "suspend"}`,
+      id,
+      note ? { note } : undefined,
+    );
+  }
   done(id, error);
 }
 
@@ -56,6 +65,18 @@ export async function reviewCampaignAction(form: FormData) {
       : decision === "reject"
         ? await rejectCampaign(id, text(form, "note"))
         : await requestCampaignChanges(id, text(form, "note"));
+  if (!error) {
+    const note = text(form, "note");
+    await audit(
+      decision === "approve"
+        ? "campaign.approve"
+        : decision === "reject"
+          ? "campaign.reject"
+          : "campaign.changes",
+      id,
+      note && decision !== "approve" ? { note } : undefined,
+    );
+  }
   updateTag(CAMPAIGNS_TAG);
   refresh();
   // A rejected request is gone, so go back to the list.

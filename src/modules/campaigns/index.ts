@@ -4,6 +4,25 @@ import { db } from "@/lib/db";
 import type { ZakatCategory } from "./categories";
 import { CAMPAIGN_TYPES_TAG } from "./types";
 
+// Pure helpers, also safe to import straight from ./categories in client
+// components, which must not pull in the database code below.
+export {
+  CATEGORY_LABELS,
+  categoryFromSlug,
+  categorySlug,
+  isZakatCategory,
+  ZAKAT_CATEGORIES,
+  type ZakatCategory,
+} from "./categories";
+export {
+  activeCampaignTypes,
+  CAMPAIGN_TYPES_TAG,
+  isPickableType,
+  typeFromSlug,
+  type CampaignTypeOption,
+} from "./types";
+export { isCampaignLive } from "./live";
+
 /** Cache tag on the public campaign list. */
 export const CAMPAIGNS_TAG = "campaigns";
 
