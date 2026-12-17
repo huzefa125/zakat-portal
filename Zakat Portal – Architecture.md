@@ -102,14 +102,14 @@ A daily off-site database backup, tested by restoring it, is the one non-negotia
 
 ## Running cost
 
-Infrastructure costs about $15/month at launch and about $24/month after the database moves to its own VPS; Stripe fees are the real cost and grow with donations.
+These figures were worked out for the earlier Hostinger plan. Hosting has since moved to Google Cloud, so the server rows need recalculating; the other rows still hold. Stripe fees are the real cost and grow with donations.
 
 | Item | Launch | After DB split |
 | --- | --- | --- |
 | Hostinger KVM 4 (app, worker, DB at launch) | \~$13 | \~$13 |
 | Hostinger KVM 2 (DB) | Not needed | \~$9 |
 | Cloudflare, Cloudinary, monitoring | $0 (free plans) | $0 |
-| Amazon SES (receipts, OTP) | \~$1 to $2 | \~$1 to $2 |
+| Brevo (receipts, login emails) | $0 (free plan to start) | Paid plan once volume needs it |
 | Backblaze B2 backups | \~$0 (first 10 GB free) | \~$0 |
 | **Total per month** | **\~$15** | **\~$24** |
 
@@ -119,49 +119,53 @@ Hostinger prices are introductory and paid upfront; check the renewal price at c
 
 ## Build phases
 
+Ticked items are built and can be checked in the code (as of Dec 16, 2026). Server and account items (VPS, Cloudflare, backups, monitoring, Stripe live mode) are left unticked here: confirm them on the server.
+
 The build runs in six phases; each one starts only when the previous one meets its "done when" line. Phases 0 to 4 are the launch; phase 5 is after launch.
 
 ### Phase 0: Foundation
 
-- [ ] Repo: Next.js + TypeScript, ESLint/Prettier, shared folders for modules (`donations`, `campaigns`, `donors`, `admin`)
-- [ ] Prisma schema v1: Donor, Donation, Campaign, Setting, ProcessedStripeEvent
+- [x] Repo: Next.js + TypeScript, ESLint/Prettier, shared folders for modules (`donations`, `campaigns`, `donors`, `admin`)
+- [x] Prisma schema v1: Donor, Donation, Campaign, Setting, ProcessedStripeEvent
 - [ ] VPS setup: Nginx, PM2, Postgres on localhost, firewall with Cloudflare-only origin lock
 - [ ] Cloudflare: DNS, SSL, caching rules, Bot Fight Mode
 - [ ] Daily `pg_dump` to Backblaze B2
-- [ ] One-command deploy script
+- [x] One-command deploy script
 
-* [ ] i18n: next-intl, language menu in the nav (one URL, cookie), JSON message files, RTL layout and fonts
+* [x] i18n: next-intl, language menu in the nav (one URL, cookie), JSON message files, RTL layout and fonts
 
 Done when: a "hello world" page deploys to the live domain through Cloudflare, and a backup file lands in B2.
 
 ### Phase 1: Donation core (the money path)
 
-- [ ] Campaign / cause pages (read from DB)
-- [ ] Checkout with Stripe's hosted page: credit + debit, "cover the processing fee" checkbox
-- [ ] Guest vs login threshold, checked on the server
-- [ ] Donor signup / login
-- [ ] Stripe webhook: signature check, event dedupe, idempotency keys
-- [ ] pg-boss worker: receipt PDF + email through SES
-- [ ] Turnstile + rate limits on checkout, login, OTP
+- [x] Campaign / cause pages (read from DB)
+- [x] Checkout with Stripe's hosted page: credit + debit, "cover the processing fee" checkbox
+- [x] Guest vs login threshold, checked on the server
+- [x] Donor signup / login
+- [x] Stripe webhook: signature check, event dedupe, idempotency keys
+- [x] pg-boss worker: receipt PDF + email through Brevo
+- [x] Turnstile + rate limits on checkout, login, sign-up and password reset
 
 Done when: a test-mode donation goes from checkout to a PAID row and a receipt email, and a replayed webhook sends no second receipt.
 
 ### Phase 2: Admin panel
 
-- [ ] Admin subdomain, separate session, two-factor login, roles
-- [ ] Campaign and content forms, image upload to Cloudinary
-- [ ] Donations list with filters, CSV export as a worker job
+- [x] Two-factor login (authenticator app) and roles
+- [ ] Admin subdomain, separate session
+- [x] Campaign and content forms, image upload to Cloudinary
+- [x] Donations list with filters
+- [ ] CSV export as a worker job
 - [ ] Settings screen (guest threshold and similar)
-- [ ] Audit log of admin actions
+- [x] Audit log of admin actions
 
-* [ ] One input per language (EN / UR / AR) on campaign and content forms
+* [x] One input per language (EN / UR / AR) on campaign and content forms
 
 Done when: the client can create a campaign, see its donations and export them without developer help.
 
 ### Phase 3: Donor account and reports
 
 - [ ] Donor dashboard: donation history, receipt downloads
-- [ ] Guest donations attach to the account on signup (same email)
+- [x] Guest donations attach to the account on signup (same email)
 - [ ] Annual tax summary job
 - [ ] Nightly Stripe vs database reconciliation
 
@@ -181,7 +185,7 @@ Done when: the site is live on Stripe live mode, and the load test passes with C
 ### Phase 5: After launch
 
 - [ ] Recurring donations
-- [ ] Multiple organizations
+- [x] Multiple organizations
 - [ ] Mobile app
 - [ ] Languages beyond English, Urdu, Arabic
 
