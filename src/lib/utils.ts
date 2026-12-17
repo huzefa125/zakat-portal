@@ -1,7 +1,3 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-/** Joins class names, letting later Tailwind classes override earlier ones. */
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+// The app imports `cn` from the "cn" package directly. This file exists only
+// because components.json names "@/lib/utils" for the shadcn CLI.
+export { cn } from "cn";

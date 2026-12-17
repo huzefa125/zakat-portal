@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TableHead } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type SortDir } from "@/lib/list-params";
 
 /**
