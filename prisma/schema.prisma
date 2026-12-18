@@ -345,23 +345,28 @@ model ProcessedStripeEvent {
 // ---- Login (Better Auth) ----
 
 model User {
-  id            String       @id
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
+  id               String       @id
+  name             String
+  email            String       @unique
+  emailVerified    Boolean      @default(false)
+  image            String?
   /// Full access. Set only by `npm run admin:grant`; never from a web form.
-  isSuperAdmin  Boolean      @default(false)
+  isSuperAdmin     Boolean      @default(false)
   /// Admin access through a role, given by a super admin. None = donor only.
-  roleId        String?
-  role          Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  loginEvents   LoginEvent[]
-  donor         Donor?
-  orgMember     OrgMember?
+  roleId           String?
+  role             Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  /// Set by Better Auth once an authenticator app is confirmed. Admins must
+  /// have it before the admin panel opens.
+  twoFactorEnabled Boolean?     @default(false)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  loginEvents      LoginEvent[]
+  twoFactors       TwoFactor[]
+  auditLogs        AuditLog[]
+  donor            Donor?
+  orgMember        OrgMember?
 
   @@index([roleId])
   /// Admin users list sorts.
@@ -411,6 +416,45 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+/// An authenticator-app secret and backup codes (Better Auth two-factor
+/// plugin). Both are stored encrypted with BETTER_AUTH_SECRET.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// One change made in the admin panel: who did what to which record, and
+/// from where. Never edited or deleted from the app.
+model AuditLog {
+  id        String   @id @default(cuid())
+  /// The admin who acted. Kept as null if the account is later deleted.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Copied at the time, so the entry still reads after a rename or delete.
+  userEmail String
+  /// Such as "campaign.update" or "user.role".
+  action    String
+  /// The record acted on, such as a campaign ID.
+  targetId  String?
+  /// Extra facts about the change, such as the new role.
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([targetId])
 }
 
 // ---- Rate limiting (used by rate-limiter-flexible, not through Prisma) ----

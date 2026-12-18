@@ -3,15 +3,17 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { SETTINGS_TAG } from "@/lib/settings";
-import { saveFeeSettings } from "@/modules/admin";
+import { audit, saveFeeSettings } from "@/modules/admin";
 
 export async function saveFeeSettingsAction(form: FormData) {
-  const error = await saveFeeSettings(form);
-  if (!error) updateTag(SETTINGS_TAG);
+  const result = await saveFeeSettings(form);
+  if ("error" in result) {
+    redirect(`/admin/settings?error=${encodeURIComponent(result.error)}`);
+  }
+  if (Object.keys(result.changes).length) {
+    updateTag(SETTINGS_TAG);
+    await audit("settings.fees", null, result.changes);
+  }
   refresh();
-  redirect(
-    error
-      ? `/admin/settings?error=${encodeURIComponent(error)}`
-      : "/admin/settings?saved=1",
-  );
+  redirect("/admin/settings?saved=1");
 }

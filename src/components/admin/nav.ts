@@ -2,6 +2,7 @@ import {
   Building2,
   FileText,
   HandCoins,
+  History,
   Megaphone,
   Tags,
   LayoutDashboard,
@@ -61,6 +62,7 @@ export const navItems: NavItem[] = [
     icon: ShieldCheck,
     need: "logins.view",
   },
+  { title: "Audit log", href: "/admin/audit", icon: History, need: "super" },
 ];
 
 /** The organization portal's links. */
