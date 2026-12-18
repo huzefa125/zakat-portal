@@ -4,21 +4,41 @@ import { toLocale, translatorFor } from "@/lib/translate";
 import { getSettings } from "@/lib/settings";
 import { routing } from "@/i18n/routing";
 import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
-import { coverFeeCents } from "./fees";
+import { feesFrom, grossUp, type FeeRates } from "./fees";
+import {
+  GIFT_TYPES,
+  giftCents,
+  giftTypeSlug,
+  MAX_GIFT_QUANTITY,
+  type GiftPrices,
+} from "./gift-types";
 import type { PaymentGateway } from "./stripe";
 
-export const checkoutSchema = z.object({
-  checkoutId: z.uuid(),
-  campaignSlug: z.string().max(100).nullish(),
-  /** A general gift's chosen category; a campaign gift takes the campaign's. */
-  category: z.enum(ZAKAT_CATEGORIES).nullish(),
-  amountCents: z.int().positive(),
-  coverFee: z.boolean(),
-  language: z.enum(routing.locales),
-  /** Required for guests; ignored for logged-in donors. */
-  name: z.string().trim().min(1).max(120).optional(),
-  email: z.email().max(254).optional(),
-});
+export const checkoutSchema = z
+  .object({
+    checkoutId: z.uuid(),
+    campaignSlug: z.string().max(100).nullish(),
+    /** A general gift's chosen category; a campaign gift takes the campaign's. */
+    category: z.enum(ZAKAT_CATEGORIES).nullish(),
+    /**
+     * What the donor pays. For a fixed-price gift, the price before fees,
+     * checked against the current prices so nobody pays a stale amount.
+     */
+    amountCents: z.int().positive(),
+    /** Zakat al-Fitr, Fidya or Kaffarah, with how many it covers. */
+    giftType: z.enum(GIFT_TYPES).nullish(),
+    giftQuantity: z.int().min(1).max(MAX_GIFT_QUANTITY).nullish(),
+    language: z.enum(routing.locales),
+    /** Required for guests; ignored for logged-in donors. */
+    name: z.string().trim().min(1).max(120).optional(),
+    email: z.email().max(254).optional(),
+  })
+  // A fixed-price gift goes to the general fund, never to a campaign.
+  .refine((input) =>
+    input.giftType
+      ? Boolean(input.giftQuantity) && !input.campaignSlug && !input.category
+      : !input.giftQuantity,
+  );
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
@@ -27,7 +47,9 @@ export type CheckoutError =
   | "DETAILS_REQUIRED"
   | "LOGIN_REQUIRED"
   | "CAMPAIGN_NOT_FOUND"
-  | "CHECKOUT_CONFLICT";
+  | "CHECKOUT_CONFLICT"
+  /** A fixed price changed after the page loaded. */
+  | "PRICE_CHANGED";
 
 export class CheckoutRejected extends Error {
   constructor(public readonly code: CheckoutError) {
@@ -49,7 +71,20 @@ export async function startCheckout(
   gateway: PaymentGateway,
 ) {
   const settings = await getSettings();
+  const rates: FeeRates = {
+    percentBps: settings.feePercentBps,
+    fixedCents: settings.feeFixedCents,
+    platformBps: settings.platformFeeBps,
+  };
   const { amountCents } = input;
+  const giftType = input.giftType ?? null;
+  const giftQuantity = input.giftQuantity ?? null;
+  if (giftType && giftQuantity) {
+    const prices: GiftPrices = settings;
+    if (giftCents(giftType, giftQuantity, prices) !== amountCents) {
+      throw new CheckoutRejected("PRICE_CHANGED");
+    }
+  }
   if (
     amountCents < settings.minDonationCents ||
     amountCents > settings.maxDonationCents
@@ -62,9 +97,11 @@ export async function startCheckout(
   if (!email || !name) throw new CheckoutRejected("DETAILS_REQUIRED");
   const address = normalizeEmail(email);
 
-  const feeCoveredCents = input.coverFee
-    ? coverFeeCents(amountCents, settings.feePercentBps, settings.feeFixedCents)
-    : 0;
+  // Fees come out of an ordinary gift. A fixed-price gift has them added on
+  // top, so the full price reaches the cause.
+  const totalCents = giftType ? grossUp(amountCents, rates) : amountCents;
+  const feeCoveredCents = totalCents - amountCents;
+  const { stripeFeeCents, platformFeeCents } = feesFrom(totalCents, rates);
 
   const donation = await db().$transaction(async (tx) => {
     // One checkout at a time per email, so parallel requests cannot each
@@ -101,6 +138,8 @@ export async function startCheckout(
         existing.feeCoveredCents === feeCoveredCents &&
         existing.campaignId === (campaign?.id ?? null) &&
         existing.category === category &&
+        existing.giftType === giftType &&
+        existing.giftQuantity === giftQuantity &&
         existing.isGuest === !donor;
       if (!same) throw new CheckoutRejected("CHECKOUT_CONFLICT");
       return existing;
@@ -143,6 +182,10 @@ export async function startCheckout(
         checkoutId: input.checkoutId,
         amountCents,
         feeCoveredCents,
+        stripeFeeCents,
+        platformFeeCents,
+        giftType,
+        giftQuantity,
         isGuest: !donor,
         language: input.language,
         category,
@@ -150,7 +193,7 @@ export async function startCheckout(
     });
   });
 
-  const totalCents = donation.amountCents + donation.feeCoveredCents;
+  const charged = donation.amountCents + donation.feeCoveredCents;
   let url: string;
   if (donation.stripeCheckoutSessionId) {
     const open = await gateway.pageUrl(donation.stripeCheckoutSessionId);
@@ -164,7 +207,12 @@ export async function startCheckout(
     const titles = campaign?.title as Record<string, string> | undefined;
     const lines = [
       {
-        name: titles?.[donation.language] || titles?.en || t("general"),
+        name:
+          donation.giftType && donation.giftQuantity
+            ? t(`giftType.${donation.giftType}`, {
+                count: donation.giftQuantity,
+              })
+            : titles?.[donation.language] || titles?.en || t("general"),
         amountCents: donation.amountCents,
       },
     ];
@@ -179,7 +227,10 @@ export async function startCheckout(
       email: address,
       language: donation.language,
       successUrl: `${site}/donate/thank-you`,
-      cancelUrl: `${site}${back}?amount=${donation.amountCents / 100}`,
+      cancelUrl:
+        donation.giftType && donation.giftQuantity
+          ? `${site}/donate?gift=${giftTypeSlug(donation.giftType)}&quantity=${donation.giftQuantity}`
+          : `${site}${back}?amount=${donation.amountCents / 100}`,
       expiresAt: new Date(donation.createdAt.getTime() + PAGE_LIFETIME_MS),
     });
     await db().donation.update({
@@ -189,5 +240,10 @@ export async function startCheckout(
     url = page.url;
   }
 
-  return { donationId: donation.id, url, totalCents, feeCoveredCents };
+  return {
+    donationId: donation.id,
+    url,
+    totalCents: charged,
+    feeCoveredCents: donation.feeCoveredCents,
+  };
 }

@@ -1,3 +1,4 @@
+import type { GiftType } from "@/generated/prisma/client";
 import type { AppLocale } from "@/i18n/routing";
 import { db } from "@/lib/db";
 import { formatUsd } from "@/lib/money";
@@ -47,6 +48,8 @@ export type Gift = {
   id: string;
   date: Date;
   campaignTitle: Record<string, string> | null;
+  giftType: GiftType | null;
+  giftQuantity: number | null;
   amountCents: number;
   feeCoveredCents: number;
   totalCents: number;
@@ -70,6 +73,8 @@ export async function giftsOf(userId: string): Promise<Gift[]> {
       createdAt: true,
       amountCents: true,
       feeCoveredCents: true,
+      giftType: true,
+      giftQuantity: true,
       campaign: { select: { title: true } },
     },
   });
@@ -78,6 +83,8 @@ export async function giftsOf(userId: string): Promise<Gift[]> {
     date: row.paidAt ?? row.createdAt,
     campaignTitle:
       (row.campaign?.title as Record<string, string> | undefined) ?? null,
+    giftType: row.giftType,
+    giftQuantity: row.giftQuantity,
     amountCents: row.amountCents,
     feeCoveredCents: row.feeCoveredCents,
     totalCents: row.amountCents + row.feeCoveredCents,
@@ -124,12 +131,25 @@ export async function yearLabel(
   return calendar === "hijri" ? t("hijriYear", { year: number }) : number;
 }
 
-export function campaignName(
-  title: Record<string, string> | null,
+/** The words for a gift's purpose, from the Receipt translations. */
+export type GiftWords = {
+  general: string;
+  /** "Zakat al-Fitr (4 people)" and the like. */
+  giftType: (type: GiftType, count: number) => string;
+};
+
+/** "Zakat al-Fitr (4 people)", the campaign's title, or "General Zakat". */
+export function giftName(
+  gift: Pick<Gift, "campaignTitle" | "giftType" | "giftQuantity">,
   locale: AppLocale,
-  general: string,
+  words: GiftWords,
 ) {
-  return title?.[locale] || title?.en || general;
+  if (gift.giftType && gift.giftQuantity) {
+    return words.giftType(gift.giftType, gift.giftQuantity);
+  }
+  return (
+    gift.campaignTitle?.[locale] || gift.campaignTitle?.en || words.general
+  );
 }
 
 /**
@@ -170,7 +190,10 @@ export async function annualStatement(
       rows: gifts.map((gift) => [
         formatGiftDate(gift.date, locale, calendar),
         gift.id,
-        campaignName(gift.campaignTitle, locale, receipt("general")),
+        giftName(gift, locale, {
+          general: receipt("general"),
+          giftType: (type, count) => receipt(`giftType.${type}`, { count }),
+        }),
         money(gift.totalCents),
       ]),
     },

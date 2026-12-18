@@ -17,6 +17,18 @@ enum Language {
   ar
 }
 
+/// A fixed-price gift, priced per person, day or meal from the settings.
+enum GiftType {
+  /// Zakat al-Fitr, per person.
+  FITR
+  /// Fidya, per missed fast.
+  FIDYA
+  /// Kaffarah for a broken fast: feeding 60 people, per fast.
+  KAFFARAH_FAST
+  /// Kaffarah for a broken oath: feeding 10 people, per oath.
+  KAFFARAH_OATH
+}
+
 enum DonationStatus {
   PENDING
   /// Paid by a method that settles later (such as a US bank debit). Final
@@ -266,8 +278,14 @@ model Donation {
   refundedCents           Int            @default(0)
   /// The gift itself, excluding any covered fee.
   amountCents             Int
-  /// Extra paid by the donor through "cover the processing fee".
+  /// Extra the donor paid on top of the gift to cover the fees. Older gifts
+  /// used a "cover the processing fee" box; now only fixed-price gifts
+  /// (Zakat al-Fitr, Fidya, Kaffarah) have fees added on top.
   feeCoveredCents         Int            @default(0)
+  /// Card processing fee, estimated at checkout from the fee settings.
+  stripeFeeCents          Int            @default(0)
+  /// The platform's share, from the platform fee setting at checkout.
+  platformFeeCents        Int            @default(0)
   currency                String         @default("usd")
   status                  DonationStatus @default(PENDING)
   isGuest                 Boolean
@@ -282,10 +300,15 @@ model Donation {
   receiptClaimedAt        DateTime?
   /// The campaign's category, or the one the donor chose for a general gift.
   category                ZakatCategory?
+  /// Set for a Zakat al-Fitr, Fidya or Kaffarah gift; null for any other.
+  giftType                GiftType?
+  /// People, fasts or oaths the gift covers. Set with giftType.
+  giftQuantity            Int?
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
   @@index([category])
+  @@index([giftType])
   /// Admin donations list: newest first, and its other sorts.
   @@index([createdAt])
   @@index([amountCents])

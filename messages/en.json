@@ -213,8 +213,7 @@
   "Donate": {
     "heading": "Make a donation",
     "amount": "Amount (USD)",
-    "coverFee": "Add {fee} to cover the processing fee",
-    "total": "Total: {total}",
+    "total": "You pay: {total}",
     "name": "Full name",
     "email": "Email",
     "signedInAs": "Donating as {email}",
@@ -250,7 +249,47 @@
       }
     },
     "agree": "By donating, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>. All donations are final.",
-    "seeAllGifts": "See all your gifts"
+    "seeAllGifts": "See all your gifts",
+    "kindLabel": "What are you giving?",
+    "kinds": {
+      "GENERAL": "Zakat or sadaqah",
+      "FITR": "Zakat al-Fitr",
+      "FIDYA": "Fidya",
+      "KAFFARAH": "Kaffarah"
+    },
+    "kaffarah": {
+      "KAFFARAH_FAST": {
+        "title": "For a broken fast",
+        "text": "Feeding 60 people: {price} per fast"
+      },
+      "KAFFARAH_OATH": {
+        "title": "For a broken oath",
+        "text": "Feeding 10 people: {price} per oath"
+      }
+    },
+    "quantity": {
+      "FITR": "Number of people",
+      "FIDYA": "Number of fasts missed",
+      "KAFFARAH_FAST": "Number of fasts broken",
+      "KAFFARAH_OATH": "Number of oaths broken"
+    },
+    "unit": {
+      "FITR": "{price} per person, including every member of your household.",
+      "FIDYA": "{price} for each fast you cannot make up.",
+      "KAFFARAH_FAST": "{price} for each fast.",
+      "KAFFARAH_OATH": "{price} for each oath."
+    },
+    "less": "One less",
+    "more": "One more",
+    "breakdown": {
+      "gift": "Your gift",
+      "card": "Card processing fee (about)",
+      "platform": "Platform fee",
+      "cause": "Reaches the cause",
+      "takenNote": "Fees are taken from your gift. The card fee can be a little higher for some cards.",
+      "addedNote": "Fees are added on top, so the full amount reaches those in need."
+    },
+    "priceChanged": "The amount has just been updated. Please check it and continue again."
   },
   "Auth": {
     "login": "Log in",
@@ -296,9 +335,16 @@
     "campaign": "Campaign",
     "general": "General Zakat",
     "gift": "Gift",
-    "fee": "Processing fee covered",
+    "fee": "Fees covered",
     "total": "Total paid",
-    "statement": "No goods or services were provided in exchange for this contribution."
+    "statement": "No goods or services were provided in exchange for this contribution.",
+    "giftKind": "Type of gift",
+    "giftType": {
+      "FITR": "Zakat al-Fitr ({count, plural, one {# person} other {# people}})",
+      "FIDYA": "Fidya ({count, plural, one {# fast} other {# fasts}})",
+      "KAFFARAH_FAST": "Kaffarah for a broken fast ({count, plural, one {# fast} other {# fasts}})",
+      "KAFFARAH_OATH": "Kaffarah for a broken oath ({count, plural, one {# oath} other {# oaths}})"
+    }
   },
   "Footer": {
     "about": "Secure online Zakat giving in English, Urdu and Arabic.",
@@ -474,7 +520,7 @@
     "emailSent": "Receipt sent. Check your inbox in a few minutes.",
     "emailTooMany": "You have asked for many emails. Please try again in an hour.",
     "emailFailed": "That did not work. Please try again.",
-    "feeIncluded": "Includes {fee} you added to cover the processing fee",
+    "feeIncluded": "Includes {fee} in fees added on top",
     "empty": "You have not made any gifts while signed in yet.",
     "emptyAction": "Make a donation",
     "guestNote": "Gifts made as a guest, without signing in, are not listed here. Their receipts were sent by email.",

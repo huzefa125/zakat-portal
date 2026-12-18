@@ -9,6 +9,7 @@ import {
 } from "@/lib/list-params";
 import { localized } from "@/modules/campaigns";
 import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
+import { GIFT_TYPES } from "@/modules/donations/gift-types";
 import { requireAdmin } from "./access";
 
 /** Columns the donations table can be sorted by. */
@@ -50,6 +51,11 @@ export const donationFilters = z.object({
   from: day,
   to: day,
   type: z.enum(["guest", "account"]).optional().catch(undefined),
+  /** A fixed-price gift type, "fixed" for any of them, or "none". */
+  gift: z
+    .enum([...GIFT_TYPES, "fixed", "none"])
+    .optional()
+    .catch(undefined),
 });
 
 export type DonationFilters = z.infer<typeof donationFilters> &
@@ -93,6 +99,9 @@ function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
   if (filters.category === "none") where.category = null;
   else if (filters.category) where.category = filters.category;
   if (filters.type) where.isGuest = filters.type === "guest";
+  if (filters.gift === "none") where.giftType = null;
+  else if (filters.gift === "fixed") where.giftType = { not: null };
+  else if (filters.gift) where.giftType = filters.gift;
   if (filters.from || filters.to) {
     where.createdAt = {
       // Whole days in UTC: "to" includes that entire day.
@@ -131,6 +140,10 @@ export async function listDonations(filters: DonationFilters) {
         donorName: true,
         amountCents: true,
         feeCoveredCents: true,
+        stripeFeeCents: true,
+        platformFeeCents: true,
+        giftType: true,
+        giftQuantity: true,
         refundedCents: true,
         status: true,
         isGuest: true,
@@ -144,7 +157,11 @@ export async function listDonations(filters: DonationFilters) {
     db().donation.count({ where }),
     db().donation.aggregate({
       where: { AND: [where, { status: "PAID" }] },
-      _sum: { amountCents: true, refundedCents: true },
+      _sum: {
+        amountCents: true,
+        refundedCents: true,
+        platformFeeCents: true,
+      },
     }),
   ]);
 
@@ -158,6 +175,7 @@ export async function listDonations(filters: DonationFilters) {
     pageCount: pageCountFor(total, filters.size),
     paidCents:
       (paidSum._sum.amountCents ?? 0) - (paidSum._sum.refundedCents ?? 0),
+    platformFeesCents: paidSum._sum.platformFeeCents ?? 0,
   };
 }
 

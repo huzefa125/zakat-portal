@@ -5,6 +5,7 @@ import {
   Megaphone,
   Tags,
   LayoutDashboard,
+  Percent,
   KeyRound,
   ShieldCheck,
   Users,
@@ -26,6 +27,12 @@ export const navItems: NavItem[] = [
     title: "Donations",
     href: "/admin/donations",
     icon: HandCoins,
+    need: "donations.view",
+  },
+  {
+    title: "Fees and fixed gifts",
+    href: "/admin/settings",
+    icon: Percent,
     need: "donations.view",
   },
   {

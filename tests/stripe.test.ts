@@ -15,7 +15,7 @@ describe("Stripe gateway", () => {
       donationId,
       lines: [
         { name: "General Zakat", amountCents: 5000 },
-        { name: "Processing fee covered", amountCents: 181 },
+        { name: "Fees covered", amountCents: 181 },
       ],
       email: "mock@example.com",
       language: "ur",
@@ -40,8 +40,9 @@ describe("Stripe gateway", () => {
     const result = await startCheckout(
       {
         checkoutId: randomUUID(),
-        amountCents: 5000,
-        coverFee: true,
+        amountCents: 2400,
+        giftType: "FITR",
+        giftQuantity: 2,
         language: "en",
         name: "Mock Giver",
         email: "mock@example.com",

@@ -74,3 +74,4 @@ export {
   type AdminCampaignType,
   type CampaignTypeErrors,
 } from "./campaign-types";
+export { feeSettings, saveFeeSettings } from "./settings";

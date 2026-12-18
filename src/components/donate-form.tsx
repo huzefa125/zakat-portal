@@ -14,14 +14,30 @@ import {
   categoryFromSlug,
   ZAKAT_CATEGORIES,
 } from "@/modules/campaigns/categories";
-import { coverFeeCents } from "@/modules/donations/fees";
+import { feesFrom, grossUp, type FeeRates } from "@/modules/donations/fees";
+import {
+  giftCents,
+  giftTypeFromSlug,
+  giftTypeSlug,
+  MAX_GIFT_QUANTITY,
+  unitCents,
+  type GiftPrices,
+  type GiftType,
+} from "@/modules/donations/gift-types";
 import { buttonClass, Field } from "./form";
 import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
 
-type Fee = { percentBps: number; fixedCents: number };
+/** The choices above the amount. Kaffarah then asks: fast or oath? */
+const KINDS = ["GENERAL", "FITR", "FIDYA", "KAFFARAH"] as const;
+type Kind = (typeof KINDS)[number];
+type Kaffarah = "KAFFARAH_FAST" | "KAFFARAH_OATH";
+
+const kindOf = (type: GiftType | null): Kind =>
+  !type ? "GENERAL" : type.startsWith("KAFFARAH") ? "KAFFARAH" : (type as Kind);
 
 const messageKeys: Record<string, string> = {
+  PRICE_CHANGED: "priceChanged",
   AMOUNT_OUT_OF_RANGE: "outOfRange",
   CAPTCHA_FAILED: "captcha",
   TOO_MANY_REQUESTS: "tooMany",
@@ -31,9 +47,12 @@ const messageKeys: Record<string, string> = {
 export function DonateForm({
   campaignSlug,
   fee,
+  prices,
 }: {
   campaignSlug?: string;
-  fee: Fee;
+  fee: FeeRates;
+  /** Shown only on the general donate page: Fitr, Fidya and Kaffarah. */
+  prices?: GiftPrices;
 }) {
   const t = useTranslations("Donate");
   const locale = useLocale();
@@ -46,7 +65,24 @@ export function DonateForm({
   const suggested = params.get("amount") ?? "";
   const [typed, setAmount] = useState<string | null>(null);
   const amount = typed ?? (Number(suggested) > 0 ? suggested : "");
-  const [coverFee, setCoverFee] = useState(false);
+  // A fixed-price gift, also from ?gift=fitr&quantity=4.
+  const linked = prices ? giftTypeFromSlug(params.get("gift")) : null;
+  const [kind, setKind] = useState<Kind>(() => kindOf(linked));
+  const [kaffarah, setKaffarah] = useState<Kaffarah>(() =>
+    linked === "KAFFARAH_OATH" ? "KAFFARAH_OATH" : "KAFFARAH_FAST",
+  );
+  const [quantity, setQuantity] = useState(() => {
+    const asked = Number(params.get("quantity"));
+    return Number.isInteger(asked) && asked >= 1 && asked <= MAX_GIFT_QUANTITY
+      ? asked
+      : 1;
+  });
+  const giftType: GiftType | null =
+    !prices || kind === "GENERAL"
+      ? null
+      : kind === "KAFFARAH"
+        ? kaffarah
+        : kind;
   // A general gift may name a category, also from ?category=fuqara.
   const categories = useTranslations("Categories");
   const [category, setCategory] = useState<string>(
@@ -71,11 +107,14 @@ export function DonateForm({
     return () => window.removeEventListener("pageshow", restore);
   }, []);
 
-  const cents = Math.round(Number(amount) * 100) || 0;
-  const feeCents = cents
-    ? coverFeeCents(cents, fee.percentBps, fee.fixedCents)
-    : 0;
-  const total = cents + (coverFee ? feeCents : 0);
+  // A fixed-price gift has its fees added on top; any other gift has them
+  // taken out of what the donor types.
+  const cents =
+    giftType && prices
+      ? giftCents(giftType, quantity, prices)
+      : Math.round(Number(amount) * 100) || 0;
+  const total = giftType && cents ? grossUp(cents, fee) : cents;
+  const fees = feesFrom(total, fee);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,9 +122,10 @@ export function DonateForm({
     const form = new FormData(event.currentTarget);
     const details = {
       campaignSlug,
-      category: campaignSlug ? undefined : category || undefined,
+      category: campaignSlug || giftType ? undefined : category || undefined,
       amountCents: cents,
-      coverFee,
+      giftType: giftType ?? undefined,
+      giftQuantity: giftType ? quantity : undefined,
       language: locale,
       name: form.get("name") ?? undefined,
       email: form.get("email") ?? undefined,
@@ -126,62 +166,187 @@ export function DonateForm({
   }
 
   // Carries the amount through logging in.
-  const back = cents ? `${pathname}?amount=${amount}` : pathname;
+  const back = giftType
+    ? `${pathname}?gift=${giftTypeSlug(giftType)}&quantity=${quantity}`
+    : cents
+      ? `${pathname}?amount=${amount}`
+      : pathname;
   const next = `?next=${encodeURIComponent(back)}`;
   return (
     <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {presetAmounts.map((value) => (
-          <button
-            key={value}
-            type="button"
-            className="chip"
-            aria-pressed={amount === String(value)}
-            onClick={() => setAmount(String(value))}
-          >
-            {formatUsd(value * 100, locale, { whole: true })}
-          </button>
-        ))}
-      </div>
-      <Field
-        label={t("amount")}
-        type="number"
-        inputMode="decimal"
-        min="1"
-        step="0.01"
-        required
-        dir="ltr"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-      />
-      {!campaignSlug && (
-        <div className="flex flex-col gap-1.5 text-sm font-medium">
-          <label htmlFor="donate-category">{categories("donateLabel")}</label>
-          <FormSelect
-            id="donate-category"
-            name="category"
-            value={category}
-            onValueChange={setCategory}
-            className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
-            options={[
-              { value: "", label: categories("donateAny") },
-              ...ZAKAT_CATEGORIES.map((key) => ({
-                value: key,
-                label: categories(`items.${key}.name`),
-              })),
-            ]}
-          />
-        </div>
+      {prices && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">{t("kindLabel")}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {KINDS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className="chip"
+                aria-pressed={kind === option}
+                onClick={() => setKind(option)}
+              >
+                {t(`kinds.${option}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       )}
-      <label className="bg-brand-50 flex cursor-pointer items-center gap-3 rounded-none px-4 py-3 text-sm">
-        <input
-          type="checkbox"
-          className="accent-forest size-4"
-          checked={coverFee}
-          onChange={(e) => setCoverFee(e.target.checked)}
-        />
-        {t("coverFee", { fee: formatUsd(feeCents, locale) })}
-      </label>
+      {giftType && prices ? (
+        <>
+          {kind === "KAFFARAH" && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(["KAFFARAH_FAST", "KAFFARAH_OATH"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className="chip flex flex-col gap-0.5 text-start"
+                  aria-pressed={kaffarah === option}
+                  onClick={() => setKaffarah(option)}
+                >
+                  <span>{t(`kaffarah.${option}.title`)}</span>
+                  <span className="text-xs font-normal opacity-75">
+                    {t(`kaffarah.${option}.text`, {
+                      price: formatUsd(unitCents(option, prices), locale),
+                    })}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-col gap-1.5 text-sm font-medium">
+            <span id="gift-quantity">{t(`quantity.${giftType}`)}</span>
+            <div className="flex items-stretch" dir="ltr">
+              <button
+                type="button"
+                className="chip w-14 text-xl"
+                aria-label={t("less")}
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+              >
+                −
+              </button>
+              <input
+                aria-labelledby="gift-quantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_GIFT_QUANTITY}
+                required
+                value={quantity}
+                onChange={(e) =>
+                  setQuantity(
+                    Math.min(
+                      MAX_GIFT_QUANTITY,
+                      Math.max(1, Math.floor(Number(e.target.value)) || 1),
+                    ),
+                  )
+                }
+                className="input w-24 text-center"
+              />
+              <button
+                type="button"
+                className="chip w-14 text-xl"
+                aria-label={t("more")}
+                disabled={quantity >= MAX_GIFT_QUANTITY}
+                onClick={() =>
+                  setQuantity((n) => Math.min(MAX_GIFT_QUANTITY, n + 1))
+                }
+              >
+                +
+              </button>
+            </div>
+            <span className="text-xs font-normal text-black/60">
+              {t(`unit.${giftType}`, {
+                price: formatUsd(unitCents(giftType, prices), locale),
+              })}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {presetAmounts.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="chip"
+                aria-pressed={amount === String(value)}
+                onClick={() => setAmount(String(value))}
+              >
+                {formatUsd(value * 100, locale, { whole: true })}
+              </button>
+            ))}
+          </div>
+          <Field
+            label={t("amount")}
+            type="number"
+            inputMode="decimal"
+            min="1"
+            step="0.01"
+            required
+            dir="ltr"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          {!campaignSlug && (
+            <div className="flex flex-col gap-1.5 text-sm font-medium">
+              <label htmlFor="donate-category">
+                {categories("donateLabel")}
+              </label>
+              <FormSelect
+                id="donate-category"
+                name="category"
+                value={category}
+                onValueChange={setCategory}
+                className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
+                options={[
+                  { value: "", label: categories("donateAny") },
+                  ...ZAKAT_CATEGORIES.map((key) => ({
+                    value: key,
+                    label: categories(`items.${key}.name`),
+                  })),
+                ]}
+              />
+            </div>
+          )}
+        </>
+      )}
+      {total > 0 && (
+        <dl className="bg-brand-50 flex flex-col gap-1.5 rounded-none px-4 py-3 text-sm">
+          {giftType && (
+            <div className="flex justify-between gap-4">
+              <dt>{t("breakdown.gift")}</dt>
+              <dd>
+                <bdi>{formatUsd(cents, locale)}</bdi>
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-4 text-black/70">
+            <dt>{t("breakdown.card")}</dt>
+            <dd>
+              <bdi>{formatUsd(fees.stripeFeeCents, locale)}</bdi>
+            </dd>
+          </div>
+          {fees.platformFeeCents > 0 && (
+            <div className="flex justify-between gap-4 text-black/70">
+              <dt>{t("breakdown.platform")}</dt>
+              <dd>
+                <bdi>{formatUsd(fees.platformFeeCents, locale)}</bdi>
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-4 border-t border-black/10 pt-1.5 font-medium">
+            <dt>{t("breakdown.cause")}</dt>
+            <dd>
+              <bdi>{formatUsd(fees.netCents, locale)}</bdi>
+            </dd>
+          </div>
+          <p className="text-xs text-black/55">
+            {t(giftType ? "breakdown.addedNote" : "breakdown.takenNote")}
+          </p>
+        </dl>
+      )}
       {user ? (
         <p className="text-sm">{t("signedInAs", { email: user.email })}</p>
       ) : (

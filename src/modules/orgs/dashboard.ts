@@ -147,6 +147,15 @@ export async function orgDonations(filters: OrgDonationFilters) {
       donorName: d.donorName,
       campaign: d.campaign ? localized(d.campaign.title, "en") : "",
       amountCents: d.amountCents - d.refundedCents,
+      /** What the organization is paid: the gift less card and platform fees. */
+      receivesCents: Math.max(
+        0,
+        d.amountCents +
+          d.feeCoveredCents -
+          d.stripeFeeCents -
+          d.platformFeeCents -
+          d.refundedCents,
+      ),
       status: d.status,
     })),
   };

@@ -7,6 +7,7 @@ import {
   expirePendingDonations,
   handleStripeEvent,
   pruneProcessedEvents,
+  checkoutSchema,
   sendReceipt,
   startCheckout,
   unsentReceiptIds,
@@ -28,7 +29,6 @@ const gateway: PaymentGateway = {
 const input = (over: Partial<CheckoutInput> = {}): CheckoutInput => ({
   checkoutId: randomUUID(),
   amountCents: 20_000,
-  coverFee: false,
   language: "en",
   name: "Guest Giver",
   email: "guest@example.com",
@@ -134,6 +134,112 @@ describe("guest threshold", () => {
     });
     expect(await expirePendingDonations(gateway)).toBe(1);
     await expect(startCheckout(input(), null, gateway)).resolves.toBeTruthy();
+  });
+});
+
+describe("fees and fixed gifts", () => {
+  const setting = (key: string, value: number) =>
+    db().setting.upsert({
+      where: { key },
+      create: { key, value },
+      update: { value },
+    });
+
+  it("takes card and platform fees out of an ordinary gift", async () => {
+    await setting("platformFeeBps", 500);
+    const result = await startCheckout(
+      input({ amountCents: 10_000 }),
+      null,
+      gateway,
+    );
+    expect(result.totalCents).toBe(10_000);
+    const saved = await db().donation.findUniqueOrThrow({
+      where: { id: result.donationId },
+    });
+    expect(saved).toMatchObject({
+      amountCents: 10_000,
+      feeCoveredCents: 0,
+      stripeFeeCents: 320,
+      platformFeeCents: 500,
+      giftType: null,
+    });
+  });
+
+  it("adds the fees on top of Zakat al-Fitr", async () => {
+    await setting("platformFeeBps", 500);
+    await setting("fitrCents", 1200);
+    const result = await startCheckout(
+      input({ amountCents: 4800, giftType: "FITR", giftQuantity: 4 }),
+      null,
+      gateway,
+    );
+    const saved = await db().donation.findUniqueOrThrow({
+      where: { id: result.donationId },
+    });
+    expect(saved).toMatchObject({
+      giftType: "FITR",
+      giftQuantity: 4,
+      amountCents: 4800,
+      category: null,
+    });
+    const net =
+      saved.amountCents +
+      saved.feeCoveredCents -
+      saved.stripeFeeCents -
+      saved.platformFeeCents;
+    expect(net).toBeGreaterThanOrEqual(4800);
+    expect(result.totalCents).toBe(saved.amountCents + saved.feeCoveredCents);
+  });
+
+  it("refuses a fixed gift at an old price", async () => {
+    await setting("fidyaCents", 1500);
+    await expect(
+      startCheckout(
+        input({ amountCents: 2400, giftType: "FIDYA", giftQuantity: 2 }),
+        null,
+        gateway,
+      ),
+    ).rejects.toMatchObject({ code: "PRICE_CHANGED" });
+  });
+
+  it("prices Kaffarah at 60 meals a fast and 10 an oath", async () => {
+    await setting("kaffarahMealCents", 1000);
+    await setting("guestThresholdCents", 1_000_000);
+    for (const [giftType, cents] of [
+      ["KAFFARAH_FAST", 60_000],
+      ["KAFFARAH_OATH", 10_000],
+    ] as const) {
+      await expect(
+        startCheckout(
+          input({ amountCents: cents, giftType, giftQuantity: 1 }),
+          null,
+          gateway,
+        ),
+      ).resolves.toMatchObject({ donationId: expect.any(String) });
+    }
+  });
+
+  it("keeps fixed gifts out of campaigns and categories", () => {
+    const base = {
+      checkoutId: randomUUID(),
+      amountCents: 1200,
+      language: "en",
+      giftType: "FITR",
+      giftQuantity: 1,
+    };
+    expect(checkoutSchema.safeParse(base).success).toBe(true);
+    expect(
+      checkoutSchema.safeParse({ ...base, campaignSlug: "water" }).success,
+    ).toBe(false);
+    expect(
+      checkoutSchema.safeParse({ ...base, category: "FUQARA" }).success,
+    ).toBe(false);
+    expect(
+      checkoutSchema.safeParse({ ...base, giftQuantity: undefined }).success,
+    ).toBe(false);
+    expect(
+      checkoutSchema.safeParse({ ...base, giftType: undefined }).success,
+    ).toBe(false);
   });
 });
 

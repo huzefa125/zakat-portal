@@ -18,7 +18,7 @@ const en: LegalContent = {
           "We collect only what we need to take your donation, send your receipt and run your account:",
           [
             "Your name and email address, when you donate or create an account.",
-            "Your donation details: amount, date, campaign or zakat category, any processing fee you chose to cover, and the language you used.",
+            "Your donation details: amount, date, campaign or zakat category, the fees on it, and the language you used.",
             "Your password, stored only as a secure one-way hash. We cannot read it.",
             "Sign-in records: the time, your IP address and your browser type. We use them to protect accounts and delete them after 90 days.",
             "Messages you send through our contact form.",
@@ -127,9 +127,9 @@ const en: LegalContent = {
         ],
       },
       {
-        heading: "Processing fees",
+        heading: "Fees",
         body: [
-          "Card and bank payments carry a processing fee. You can choose to cover it so that your full gift reaches the cause. Any fee you cover is part of your donation and is also final.",
+          "Each gift carries a card processing fee charged by Stripe, and may carry a platform fee that helps run this site. For an ordinary gift, both fees are taken out of the amount you give, and the donate page shows how much reaches the cause before you pay. For Zakat al-Fitr, Fidya and Kaffarah, the fees are added on top, so the full amount reaches those in need. The card fee shown is an estimate; Stripe charges some cards a little more. Fees are part of your payment and are also final.",
         ],
       },
       {
