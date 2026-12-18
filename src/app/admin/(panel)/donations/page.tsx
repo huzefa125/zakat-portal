@@ -41,6 +41,24 @@ import {
   CATEGORY_LABELS,
   ZAKAT_CATEGORIES,
 } from "@/modules/campaigns/categories";
+import { GIFT_TYPES, type GiftType } from "@/modules/donations/gift-types";
+
+const GIFT_TYPE_LABELS: Record<GiftType, string> = {
+  FITR: "Zakat al-Fitr",
+  FIDYA: "Fidya",
+  KAFFARAH_FAST: "Kaffarah (fast)",
+  KAFFARAH_OATH: "Kaffarah (oath)",
+};
+
+const GIFT_UNITS: Record<GiftType, [string, string]> = {
+  FITR: ["person", "people"],
+  FIDYA: ["fast", "fasts"],
+  KAFFARAH_FAST: ["fast", "fasts"],
+  KAFFARAH_OATH: ["oath", "oaths"],
+};
+
+const giftTypeLabel = (type: GiftType, count: number) =>
+  `${GIFT_TYPE_LABELS[type]}, ${count} ${GIFT_UNITS[type][count === 1 ? 0 : 1]}`;
 
 export const metadata: Metadata = { title: "Donations" };
 
@@ -83,6 +101,15 @@ async function Donations({
           <span className="font-medium text-foreground tabular-nums">
             {usd(result.paidCents)}
           </span>
+          {result.platformFeesCents > 0 && (
+            <>
+              {" "}
+              · Platform fees:{" "}
+              <span className="font-medium text-foreground tabular-nums">
+                {usd(result.platformFeesCents)}
+              </span>
+            </>
+          )}
         </p>
       </ResultBar>
 
@@ -127,8 +154,14 @@ async function Donations({
                   </p>
                 </TableCell>
                 <TableCell className="px-4 align-top">
-                  {row.campaignTitle ?? (
-                    <span className="text-muted-foreground">General fund</span>
+                  {row.giftType && row.giftQuantity ? (
+                    <span>{giftTypeLabel(row.giftType, row.giftQuantity)}</span>
+                  ) : (
+                    (row.campaignTitle ?? (
+                      <span className="text-muted-foreground">
+                        General fund
+                      </span>
+                    ))
                   )}
                   {row.category && (
                     <p className="text-xs text-muted-foreground">
@@ -140,7 +173,21 @@ async function Donations({
                   <p className="font-medium">{usd(row.amountCents)}</p>
                   {row.feeCoveredCents > 0 && (
                     <p className="text-xs text-muted-foreground">
-                      + {usd(row.feeCoveredCents)} fee
+                      + {usd(row.feeCoveredCents)} fees added
+                    </p>
+                  )}
+                  {row.stripeFeeCents + row.platformFeeCents > 0 && (
+                    <p
+                      className="text-xs text-muted-foreground"
+                      title={`Card ${usd(row.stripeFeeCents)}, platform ${usd(row.platformFeeCents)}`}
+                    >
+                      Cause gets{" "}
+                      {usd(
+                        row.amountCents +
+                          row.feeCoveredCents -
+                          row.stripeFeeCents -
+                          row.platformFeeCents,
+                      )}
                     </p>
                   )}
                   {row.refundedCents > 0 && (
@@ -186,6 +233,7 @@ const FILTER_KEYS = [
   "from",
   "to",
   "type",
+  "gift",
 ] as const;
 
 /** A plain GET form: filters live in the URL, so a view can be bookmarked. */
@@ -252,6 +300,23 @@ function Filters({
       </FilterField>
       <FilterField label="To" htmlFor="to">
         <Input id="to" type="date" name="to" defaultValue={filters.to} />
+      </FilterField>
+      <FilterField label="Gift type">
+        <Select name="gift" defaultValue={filters.gift ?? "all"}>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All gifts</SelectItem>
+            <SelectItem value="none">Zakat or sadaqah</SelectItem>
+            <SelectItem value="fixed">Any fixed gift</SelectItem>
+            {GIFT_TYPES.map((g) => (
+              <SelectItem key={g} value={g}>
+                {GIFT_TYPE_LABELS[g]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </FilterField>
       <FilterField label="Donor type">
         <Select name="type" defaultValue={filters.type ?? "all"}>

@@ -46,9 +46,23 @@ export async function buildReceipt(
       [t("receiptNumber"), donation.id],
       [t("date"), date],
       [t("donor"), donation.donorName],
-      [t("campaign"), titles?.[locale] || titles?.en || t("general")],
+      donation.giftType && donation.giftQuantity
+        ? [
+            t("giftKind"),
+            t(`giftType.${donation.giftType}`, {
+              count: donation.giftQuantity,
+            }),
+          ]
+        : [t("campaign"), titles?.[locale] || titles?.en || t("general")],
       [t("gift"), formatUsd(donation.amountCents, locale)],
-      [t("fee"), formatUsd(donation.feeCoveredCents, locale)],
+      ...(donation.feeCoveredCents
+        ? [
+            [t("fee"), formatUsd(donation.feeCoveredCents, locale)] as [
+              string,
+              string,
+            ],
+          ]
+        : []),
       [t("total"), formatUsd(total, locale)],
     ],
     statement: t("statement"),

@@ -9,9 +9,9 @@ import type { AppLocale } from "@/i18n/routing";
 import { formatUsd } from "@/lib/money";
 import {
   CALENDARS,
-  campaignName,
   formatGiftDate,
   giftsInYear,
+  giftName,
   giftsOf,
   giftYears,
   toCalendar,
@@ -145,7 +145,11 @@ async function Gifts({
           >
             <div className="flex min-w-0 flex-col gap-1">
               <p className="font-medium">
-                {campaignName(gift.campaignTitle, locale, receipt("general"))}
+                {giftName(gift, locale, {
+                  general: receipt("general"),
+                  giftType: (type, count) =>
+                    receipt(`giftType.${type}`, { count }),
+                })}
               </p>
               <p className="text-sm text-black/60">
                 {formatGiftDate(gift.date, locale, calendar)}

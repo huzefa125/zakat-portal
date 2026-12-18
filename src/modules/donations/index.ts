@@ -6,12 +6,24 @@ export {
   startCheckout,
 } from "./checkout";
 export { expirePendingDonations } from "./expire";
-export { coverFeeCents } from "./fees";
+export { feesFrom, grossUp, type FeeRates } from "./fees";
+export {
+  GIFT_TYPES,
+  giftCents,
+  giftTypeFromSlug,
+  giftTypeSlug,
+  isGiftType,
+  KAFFARAH_MEALS,
+  MAX_GIFT_QUANTITY,
+  unitCents,
+  type GiftPrices,
+  type GiftType,
+} from "./gift-types";
 export { donorCount } from "./stats";
 export {
   annualStatement,
   CALENDARS,
-  campaignName,
+  giftName,
   formatGiftDate,
   giftsInYear,
   giftsOf,
@@ -22,6 +34,7 @@ export {
   yearLabel,
   type Calendar,
   type Gift,
+  type GiftWords,
 } from "./history";
 export {
   buildReceipt,
