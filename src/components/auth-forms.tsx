@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { buttonClass, Field } from "./form";
+import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
 
 export type AuthMode = "login" | "signup" | "forgot" | "reset";
@@ -134,6 +135,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       >
         {t(action)}
       </button>
+      {mode === "signup" && <LegalNotice kind="signup" />}
       {mode === "login" && (
         <p className="flex flex-wrap justify-between gap-3 text-sm">
           <Link

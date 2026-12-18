@@ -3,6 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 
 export const QUEUES = {
   sendReceipt: "send-receipt",
+  /** Another copy of a receipt, asked for from My Donations. */
+  sendReceiptCopy: "send-receipt-copy",
   expirePending: "expire-pending",
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
@@ -26,6 +28,11 @@ async function start(options: { worker: boolean }) {
   await boss.start();
   await boss.createQueue(QUEUES.sendReceipt, {
     retryLimit: 8,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
+  await boss.createQueue(QUEUES.sendReceiptCopy, {
+    retryLimit: 3,
     retryDelay: 60,
     retryBackoff: true,
   });
@@ -57,4 +64,10 @@ export async function enqueueReceipt(
     { donationId },
     tx ? { db: fromPrisma(tx) } : {},
   );
+}
+
+/** Queues another emailed copy of a paid donation's receipt. */
+export async function enqueueReceiptCopy(donationId: string) {
+  const boss = await queue();
+  await boss.send(QUEUES.sendReceiptCopy, { donationId });
 }

@@ -1,3 +1,5 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { directionOf } from "@/i18n/routing";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { formatUsd } from "@/lib/money";
@@ -7,12 +9,77 @@ import { escapeHtml, renderReceiptPdf } from "./receipt-pdf";
 
 const CLAIM_MS = 10 * 60 * 1000;
 
+/** Receipt dates are printed in the organisation's US time zone. */
+export const RECEIPT_TIME_ZONE = "America/New_York";
+
 /** The organisation's legal identity, required on a US donation receipt. */
-function organisation() {
+export function organisation() {
   const name = process.env.ORG_NAME;
   const ein = process.env.ORG_EIN;
   if (!name || !ein) throw new Error("ORG_NAME and ORG_EIN must be set");
   return { name, ein };
+}
+
+type ReceiptDonation = Prisma.DonationGetPayload<{
+  include: { donor: true; campaign: true };
+}>;
+
+/** The receipt PDF and email text for one donation, in its checkout language. */
+export async function buildReceipt(
+  donation: ReceiptDonation,
+  render: typeof renderReceiptPdf = renderReceiptPdf,
+) {
+  const locale = toLocale(donation.language);
+  const t = await translatorFor(locale, "Receipt");
+  const org = organisation();
+  const total = donation.amountCents + donation.feeCoveredCents;
+  const titles = donation.campaign?.title as Record<string, string> | undefined;
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "long",
+    timeZone: RECEIPT_TIME_ZONE,
+  }).format(donation.paidAt ?? donation.createdAt);
+
+  const pdf = await render(locale, {
+    title: t("title"),
+    organisation: `${org.name} · EIN ${org.ein}`,
+    rows: [
+      [t("receiptNumber"), donation.id],
+      [t("date"), date],
+      [t("donor"), donation.donorName],
+      [t("campaign"), titles?.[locale] || titles?.en || t("general")],
+      [t("gift"), formatUsd(donation.amountCents, locale)],
+      [t("fee"), formatUsd(donation.feeCoveredCents, locale)],
+      [t("total"), formatUsd(total, locale)],
+    ],
+    statement: t("statement"),
+  });
+
+  const greeting = t("greeting", { name: donation.donorName });
+  const body = t("body", { amount: formatUsd(total, locale) });
+  return {
+    pdf,
+    filename: `receipt-${donation.id}.pdf`,
+    mail: {
+      to: donation.donor.email,
+      subject: t("subject", { organisation: org.name }),
+      text: `${greeting}\n\n${body}\n\n${org.name}`,
+      html: `<div dir="${directionOf(locale)}"><p>${escapeHtml(greeting)}</p><p>${escapeHtml(body)}</p><p><bdi>${escapeHtml(org.name)}</bdi></p></div>`,
+    },
+  };
+}
+
+async function mailReceipt(
+  donation: ReceiptDonation,
+  deliver: typeof sendMail,
+  render: typeof renderReceiptPdf,
+) {
+  const receipt = await buildReceipt(donation, render);
+  await deliver({
+    ...receipt.mail,
+    attachments: [
+      { filename: receipt.filename, content: Buffer.from(receipt.pdf) },
+    ],
+  });
 }
 
 /**
@@ -43,43 +110,7 @@ export async function sendReceipt(
       where: { id: donationId },
       include: { donor: true, campaign: true },
     });
-    const locale = toLocale(donation.language);
-    const t = await translatorFor(locale, "Receipt");
-    const org = organisation();
-    const total = donation.amountCents + donation.feeCoveredCents;
-    const titles = donation.campaign?.title as
-      Record<string, string> | undefined;
-    const date = new Intl.DateTimeFormat(locale, {
-      dateStyle: "long",
-      timeZone: "America/New_York",
-    }).format(donation.paidAt ?? donation.createdAt);
-
-    const pdf = await render(locale, {
-      title: t("title"),
-      organisation: `${org.name} · EIN ${org.ein}`,
-      rows: [
-        [t("receiptNumber"), donation.id],
-        [t("date"), date],
-        [t("donor"), donation.donorName],
-        [t("campaign"), titles?.[locale] || titles?.en || t("general")],
-        [t("gift"), formatUsd(donation.amountCents, locale)],
-        [t("fee"), formatUsd(donation.feeCoveredCents, locale)],
-        [t("total"), formatUsd(total, locale)],
-      ],
-      statement: t("statement"),
-    });
-
-    const greeting = t("greeting", { name: donation.donorName });
-    const body = t("body", { amount: formatUsd(total, locale) });
-    await deliver({
-      to: donation.donor.email,
-      subject: t("subject", { organisation: org.name }),
-      text: `${greeting}\n\n${body}\n\n${org.name}`,
-      html: `<div dir="${locale === "en" ? "ltr" : "rtl"}"><p>${escapeHtml(greeting)}</p><p>${escapeHtml(body)}</p><p><bdi>${escapeHtml(org.name)}</bdi></p></div>`,
-      attachments: [
-        { filename: `receipt-${donation.id}.pdf`, content: Buffer.from(pdf) },
-      ],
-    });
+    await mailReceipt(donation, deliver, render);
   } catch (error) {
     await db().donation.update({
       where: { id: donationId },
@@ -92,6 +123,24 @@ export async function sendReceipt(
     where: { id: donationId },
     data: { receiptSentAt: new Date() },
   });
+  return "sent" as const;
+}
+
+/**
+ * Emails another copy of a paid donation's receipt, when the donor asks for
+ * one from My Donations. The first receipt's bookkeeping is left alone.
+ */
+export async function sendReceiptCopy(
+  donationId: string,
+  deliver: typeof sendMail = sendMail,
+  render: typeof renderReceiptPdf = renderReceiptPdf,
+) {
+  const donation = await db().donation.findFirst({
+    where: { id: donationId, status: "PAID" },
+    include: { donor: true, campaign: true },
+  });
+  if (!donation) return "skipped" as const;
+  await mailReceipt(donation, deliver, render);
   return "sent" as const;
 }
 

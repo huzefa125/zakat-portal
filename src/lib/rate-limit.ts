@@ -9,6 +9,10 @@ const rules = {
   // Stops the sign-up and reset forms being used to flood one inbox.
   authEmail: { points: 6, duration: 60 * 60 },
   contact: { points: 5, duration: 60 * 60 },
+  // Per account. Each receipt or statement download prints a PDF.
+  receiptPdf: { points: 30, duration: 10 * 60 },
+  // Per account. Stops "Email me this receipt" flooding the donor's inbox.
+  receiptEmail: { points: 5, duration: 60 * 60 },
 } as const;
 
 const globalForLimits = globalThis as unknown as {

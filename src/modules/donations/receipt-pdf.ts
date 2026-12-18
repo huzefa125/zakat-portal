@@ -22,6 +22,8 @@ export type ReceiptContent = {
   title: string;
   organisation: string;
   rows: [label: string, value: string][];
+  /** A list under the summary, such as every gift in an annual statement. */
+  table?: { head: string[]; rows: string[][] };
   statement: string;
 };
 
@@ -39,14 +41,26 @@ export async function renderReceiptPdf(
         `<tr><th>${escapeHtml(label)}</th><td><bdi>${escapeHtml(value)}</bdi></td></tr>`,
     )
     .join("");
+  const cells = (tag: "th" | "td", values: string[]) =>
+    values
+      .map((value) => `<${tag}><bdi>${escapeHtml(value)}</bdi></${tag}>`)
+      .join("");
+  const list = content.table
+    ? `<table class="list"><thead><tr>${cells("th", content.table.head)}</tr></thead><tbody>${content.table.rows
+        .map((row) => `<tr>${cells("td", row)}</tr>`)
+        .join("")}</tbody></table>`
+    : "";
   const html = `<!doctype html><html lang="${locale}" dir="${directionOf(locale)}"><meta charset="utf-8"><style>
     ${await fontCss(locale)}
     body { font-family: receipt, Arial, sans-serif; line-height: ${locale === "ur" ? 2.2 : 1.6}; color: #171717; }
     table { width: 100%; border-collapse: collapse; margin: 24px 0; }
     th, td { text-align: start; padding: 6px 0; border-bottom: 1px solid #ddd; }
     th { font-weight: normal; color: #555; width: 40%; }
+    .list th { width: auto; font-size: 0.85em; }
+    .list td { font-size: 0.9em; }
+    .list tr { break-inside: avoid; }
   </style><h1>${escapeHtml(content.title)}</h1><p><bdi>${escapeHtml(content.organisation)}</bdi></p>
-  <table>${rows}</table><p>${escapeHtml(content.statement)}</p></html>`;
+  <table>${rows}</table>${list}<p>${escapeHtml(content.statement)}</p></html>`;
 
   // Each receipt gets its own context: isolated, and cheap to open.
   const context = await (

@@ -16,6 +16,7 @@ import {
 } from "@/modules/campaigns/categories";
 import { coverFeeCents } from "@/modules/donations/fees";
 import { buttonClass, Field } from "./form";
+import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
 
 type Fee = { percentBps: number; fixedCents: number };
@@ -218,6 +219,7 @@ export function DonateForm({
       <button className={buttonClass} disabled={busy || !cents}>
         {busy ? t("working") : t("continue")}
       </button>
+      <LegalNotice kind="donate" />
       <p className="text-center text-sm text-balance text-black/60">
         <svg
           viewBox="0 0 24 24"

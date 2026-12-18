@@ -53,6 +53,11 @@ export function SiteFooter() {
                 {auth("signup")}
               </Link>
             </li>
+            <li>
+              <Link href="/my-donations" className="hover:text-lime">
+                {t("myDonations")}
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
@@ -73,7 +78,15 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-wrap justify-between gap-3 py-5 text-xs">
-          <p>{t("secure")}</p>
+          <p className="flex flex-wrap gap-x-5 gap-y-2">
+            <span>{t("secure")}</span>
+            <Link href="/privacy" className="hover:text-lime">
+              {t("privacy")}
+            </Link>
+            <Link href="/terms" className="hover:text-lime">
+              {t("terms")}
+            </Link>
+          </p>
           <p className="flex gap-3">
             {routing.locales.map((locale) => (
               <span key={locale} lang={locale}>

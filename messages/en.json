@@ -164,7 +164,9 @@
     "contact": "Contact",
     "menu": "Open menu",
     "close": "Close menu",
-    "registerOrg": "Register organization"
+    "registerOrg": "Register organization",
+    "account": "Account",
+    "myDonations": "My donations"
   },
   "Campaigns": {
     "heading": "Zakat campaigns",
@@ -246,7 +248,9 @@
         "title": "Your Zakat goes to work",
         "text": "Your gift goes to the campaign you chose, or to general Zakat."
       }
-    }
+    },
+    "agree": "By donating, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>. All donations are final.",
+    "seeAllGifts": "See all your gifts"
   },
   "Auth": {
     "login": "Log in",
@@ -272,7 +276,8 @@
     "panelTitle": "Your Zakat, given simply and securely.",
     "passwordLogin": "Password",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "agree": "By creating an account, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>."
   },
   "Email": {
     "verifySubject": "Verify your email",
@@ -302,7 +307,10 @@
     "account": "Account",
     "orgs": "Organizations",
     "registerOrg": "Register your organization",
-    "orgLogin": "Organization login"
+    "orgLogin": "Organization login",
+    "myDonations": "My donations",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use"
   },
   "Calculator": {
     "heading": "Zakat calculator",
@@ -442,5 +450,37 @@
         "text": "Travellers cut off from their money and unable to get home."
       }
     }
+  },
+  "Legal": {
+    "updated": "Last updated: {date}",
+    "questions": "Questions about this page?",
+    "contact": "Contact us"
+  },
+  "MyDonations": {
+    "heading": "My donations",
+    "intro": "Every gift you have made while signed in, with receipts you can download at any time.",
+    "loading": "Loading your gifts...",
+    "calendar": "Calendar",
+    "gregorian": "Calendar year",
+    "hijri": "Hijri year",
+    "year": "Year",
+    "hijriYear": "{year} AH",
+    "yearTotal": "Total given in {period}",
+    "giftsCounted": "{count, plural, one {# gift} other {# gifts}}",
+    "downloadStatement": "Download annual statement",
+    "downloadReceipt": "Download receipt",
+    "emailReceipt": "Email me this receipt",
+    "emailSending": "Sending...",
+    "emailSent": "Receipt sent. Check your inbox in a few minutes.",
+    "emailTooMany": "You have asked for many emails. Please try again in an hour.",
+    "emailFailed": "That did not work. Please try again.",
+    "feeIncluded": "Includes {fee} you added to cover the processing fee",
+    "empty": "You have not made any gifts while signed in yet.",
+    "emptyAction": "Make a donation",
+    "guestNote": "Gifts made as a guest, without signing in, are not listed here. Their receipts were sent by email.",
+    "statementTitle": "Giving statement for {period}",
+    "email": "Email",
+    "period": "Period",
+    "giftCount": "Number of gifts"
   }
 }
