@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SectionCard } from "@/components/admin/section-card";
 import { OrgCampaignForm } from "@/components/org/org-campaign-form";
-import { campaignTypeChoices } from "@/modules/admin/campaign-types";
+import { campaignTypeChoices } from "@/modules/admin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db";

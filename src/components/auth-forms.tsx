@@ -2,6 +2,7 @@
 
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -19,6 +20,7 @@ function destination() {
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const t = useTranslations("Auth");
+  const router = useRouter();
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -48,12 +50,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         if (error) setMessage(problem(error.status));
         else setDone(t("checkEmail"));
       } else if (mode === "login") {
-        const { error } = await authClient.signIn.email({
+        const { data, error } = await authClient.signIn.email({
           email: text("email"),
           password: text("password"),
           callbackURL: destination(),
           fetchOptions,
         });
+        if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+          // Only admin accounts have two-factor; the admin login asks for the code.
+          router.push("/admin/login");
+          return;
+        }
         if (error?.status === 403) setMessage(t("verifyFirst"));
         else if (error) setMessage(problem(error.status));
         else window.location.assign(destination());

@@ -9,9 +9,6 @@
     "donate": "Donate now",
     "campaigns": "See campaigns",
     "calculate": "Calculate your Zakat",
-    "quickTitle": "Give now",
-    "otherAmount": "Other amount (USD)",
-    "notSure": "Not sure how much? Use the calculator",
     "allCampaigns": "View all campaigns",
     "how": "Giving Zakat takes just a few minutes",
     "faqTitle": "Frequently asked questions",
@@ -73,11 +70,6 @@
         "a": "Yes. Tick the box on the donation form to add the fee to your payment. It is optional."
       }
     },
-    "heroAlt": "A smiling family lying on the grass",
-    "bandTitle": "Not sure how much to give?",
-    "bandText": "The calculator estimates what is due on your savings and assets. You can also pick an amount here.",
-    "ctaTitle": "Give your Zakat today",
-    "ctaText": "Your receipt arrives by email.",
     "faqIntro": "Answers to what donors ask most.",
     "marquee": "Let's help each other",
     "bento": {
@@ -172,7 +164,6 @@
     "heading": "Zakat campaigns",
     "empty": "There are no campaigns yet.",
     "loading": "Loading…",
-    "notFound": "This campaign is not available.",
     "intro": "Choose where your gift goes.",
     "give": "Give to this campaign",
     "progress": "Fundraising progress",

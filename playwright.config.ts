@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { BASE, PORT, serverEnv } from "./e2e/env";
 
 /**
- * End-to-end tests: `npm run test:e2e`. They start their own site on port
+ * End-to-end tests: `npx playwright test`. They start their own site on port
  * 3200 and worker, with their own database and email saved as files, so they
  * are safe to run while the normal dev server is up. Needs `npm run db:up`.
  */

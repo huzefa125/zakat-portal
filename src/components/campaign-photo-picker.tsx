@@ -4,7 +4,7 @@ import { Check, ImagePlus, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { campaignPhotos, isUploadedPhoto } from "@/lib/campaign-image";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 type Upload = (form: FormData) => Promise<{ url: string } | { error: string }>;
 

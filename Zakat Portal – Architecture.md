@@ -4,7 +4,7 @@ Dec 4, 2026 · @Huzef
 
 ## Overview
 
-The portal is one Next.js codebase serving the public donor site, the admin panel (on its own subdomain) and the API, for a US-based organization. The target is 1 lakh+ visitors a day, which averages only 1 to 2 requests per second.
+The portal is one Next.js codebase serving the public donor site, the admin panel, the organization portal (registered organizations apply and run their own campaigns) and the API, for a US-based organization. The target is 1 lakh+ visitors a day, which averages only 1 to 2 requests per second.
 
 The real load test is Ramadan, especially the last 10 nights, when most Zakat is given and traffic spikes far above the daily average. Static files and images are cached at Cloudflare. HTML pages are served by the app, because all languages share one URL, so the load test must cover that page traffic.
 
@@ -17,14 +17,14 @@ Every layer below is decided; only the monitoring tool is still open.
 | Framework | Next.js, modular monolith | One codebase for donor site, admin and API |
 | Database | PostgreSQL + Prisma, self-hosted (same VPS at launch, own VPS before Ramadan) | Relational data for money; cheapest option, \~$0 to $9/month |
 | Payments | Stripe Checkout, Stripe's hosted page (credit + debit) | Card data goes browser → Stripe, never through our server |
-| Background jobs | pg-boss + separate worker process | Queue lives in Postgres, so no Redis to run |
+| Background jobs | pg-boss + separate worker process, bundled with esbuild at deploy | Queue lives in Postgres, so no Redis to run; no TypeScript compiled at runtime |
 | Images | Cloudinary | Upload, resize and CDN handled for us |
-| Email | Nodemailer + Amazon SES (SMTP) | Mail sent straight from a VPS lands in spam |
+| Email | Brevo HTTPS API (Nodemailer SMTP as fallback) | Mail sent straight from a VPS lands in spam; HTTPS works where SMTP ports are blocked |
 | Edge | Cloudflare (free plan) | CDN, DDoS shield, edge rate limits, Turnstile captcha |
 | App rate limiting | rate-limiter-flexible, Postgres store | One shared counter across all PM2 processes |
 | Process manager | Nginx + PM2 (web in cluster mode, 1 worker) | Nginx: SSL and cheap early rate limits; PM2: crash restarts, multiple CPU cores |
-| Hosting | Hostinger KVM 4 at launch; KVM 2 added for the DB later | As chosen |
-| Login | Better Auth, email + password with email verification | Runs in our app and database; two-factor available for admins |
+| Hosting | Google Cloud Compute Engine e2-medium (Mumbai) at launch; DB on its own VM before Ramadan | Moved from the Hostinger plan; same Nginx + PM2 + Postgres layout |
+| Login | Better Auth, email + password with email verification; authenticator-app two-factor required for admins | Runs in our app and database |
 | Receipt PDFs | Headless Chromium (Playwright) in the worker | Renders Urdu and Arabic text correctly |
 | Monitoring | Self-hosted, tool not chosen yet | Not decided |
 
@@ -86,7 +86,7 @@ Security is layered: Cloudflare stops bulk abuse at the edge, the app guards sen
 - **Edge:** all traffic through Cloudflare; the VPS firewall accepts ports 80/443 only from Cloudflare IP ranges (origin lock), so the server IP cannot be hit directly and the cf-connecting-ip header can be trusted.
 - **Rate limits:** Cloudflare rules for bulk traffic; app-level limits on login, OTP, donate and guest checkout.
 - **Payments:** Stripe Checkout (hosted page); every webhook's signature is verified before it is trusted.
-- **Admin panel:** separate subdomain and session cookie, two-factor login for admins, role-based permissions, and an audit log of admin actions.
+- **Admin panel:** role-based permissions; two-factor sign-in (authenticator app, with backup codes) required for every admin account before the panel opens; an audit log of every admin change (who, what, which record, IP) that super admins can read and nobody can edit. A separate admin subdomain is still to do.
 - **Database:** at launch Postgres listens on localhost only; after the split, its port is open only to the app VPS IP, over SSL.
 - **Secrets:** in environment variables on the server, never committed to the repo.
 
@@ -102,14 +102,14 @@ A daily off-site database backup, tested by restoring it, is the one non-negotia
 
 ## Running cost
 
-Infrastructure costs about $15/month at launch and about $24/month after the database moves to its own VPS; Stripe fees are the real cost and grow with donations.
+These figures were worked out for the earlier Hostinger plan. Hosting has since moved to Google Cloud, so the server rows need recalculating; the other rows still hold. Stripe fees are the real cost and grow with donations.
 
 | Item | Launch | After DB split |
 | --- | --- | --- |
 | Hostinger KVM 4 (app, worker, DB at launch) | \~$13 | \~$13 |
 | Hostinger KVM 2 (DB) | Not needed | \~$9 |
 | Cloudflare, Cloudinary, monitoring | $0 (free plans) | $0 |
-| Amazon SES (receipts, OTP) | \~$1 to $2 | \~$1 to $2 |
+| Brevo (receipts, login emails) | $0 (free plan to start) | Paid plan once volume needs it |
 | Backblaze B2 backups | \~$0 (first 10 GB free) | \~$0 |
 | **Total per month** | **\~$15** | **\~$24** |
 
@@ -119,49 +119,53 @@ Hostinger prices are introductory and paid upfront; check the renewal price at c
 
 ## Build phases
 
+Ticked items are built and can be checked in the code (as of Dec 16, 2026). Server and account items (VPS, Cloudflare, backups, monitoring, Stripe live mode) are left unticked here: confirm them on the server.
+
 The build runs in six phases; each one starts only when the previous one meets its "done when" line. Phases 0 to 4 are the launch; phase 5 is after launch.
 
 ### Phase 0: Foundation
 
-- [ ] Repo: Next.js + TypeScript, ESLint/Prettier, shared folders for modules (`donations`, `campaigns`, `donors`, `admin`)
-- [ ] Prisma schema v1: Donor, Donation, Campaign, Setting, ProcessedStripeEvent
+- [x] Repo: Next.js + TypeScript, ESLint/Prettier, shared folders for modules (`donations`, `campaigns`, `donors`, `admin`)
+- [x] Prisma schema v1: Donor, Donation, Campaign, Setting, ProcessedStripeEvent
 - [ ] VPS setup: Nginx, PM2, Postgres on localhost, firewall with Cloudflare-only origin lock
 - [ ] Cloudflare: DNS, SSL, caching rules, Bot Fight Mode
 - [ ] Daily `pg_dump` to Backblaze B2
-- [ ] One-command deploy script
+- [x] One-command deploy script
 
-* [ ] i18n: next-intl, language menu in the nav (one URL, cookie), JSON message files, RTL layout and fonts
+* [x] i18n: next-intl, language menu in the nav (one URL, cookie), JSON message files, RTL layout and fonts
 
 Done when: a "hello world" page deploys to the live domain through Cloudflare, and a backup file lands in B2.
 
 ### Phase 1: Donation core (the money path)
 
-- [ ] Campaign / cause pages (read from DB)
-- [ ] Checkout with Stripe's hosted page: credit + debit, "cover the processing fee" checkbox
-- [ ] Guest vs login threshold, checked on the server
-- [ ] Donor signup / login
-- [ ] Stripe webhook: signature check, event dedupe, idempotency keys
-- [ ] pg-boss worker: receipt PDF + email through SES
-- [ ] Turnstile + rate limits on checkout, login, OTP
+- [x] Campaign / cause pages (read from DB)
+- [x] Checkout with Stripe's hosted page: credit + debit, "cover the processing fee" checkbox
+- [x] Guest vs login threshold, checked on the server
+- [x] Donor signup / login
+- [x] Stripe webhook: signature check, event dedupe, idempotency keys
+- [x] pg-boss worker: receipt PDF + email through Brevo
+- [x] Turnstile + rate limits on checkout, login, sign-up and password reset
 
 Done when: a test-mode donation goes from checkout to a PAID row and a receipt email, and a replayed webhook sends no second receipt.
 
 ### Phase 2: Admin panel
 
-- [ ] Admin subdomain, separate session, two-factor login, roles
-- [ ] Campaign and content forms, image upload to Cloudinary
-- [ ] Donations list with filters, CSV export as a worker job
+- [x] Two-factor login (authenticator app) and roles
+- [ ] Admin subdomain, separate session
+- [x] Campaign and content forms, image upload to Cloudinary
+- [x] Donations list with filters
+- [ ] CSV export as a worker job
 - [ ] Settings screen (guest threshold and similar)
-- [ ] Audit log of admin actions
+- [x] Audit log of admin actions
 
-* [ ] One input per language (EN / UR / AR) on campaign and content forms
+* [x] One input per language (EN / UR / AR) on campaign and content forms
 
 Done when: the client can create a campaign, see its donations and export them without developer help.
 
 ### Phase 3: Donor account and reports
 
 - [ ] Donor dashboard: donation history, receipt downloads
-- [ ] Guest donations attach to the account on signup (same email)
+- [x] Guest donations attach to the account on signup (same email)
 - [ ] Annual tax summary job
 - [ ] Nightly Stripe vs database reconciliation
 
@@ -181,7 +185,7 @@ Done when: the site is live on Stripe live mode, and the load test passes with C
 ### Phase 5: After launch
 
 - [ ] Recurring donations
-- [ ] Multiple organizations
+- [x] Multiple organizations
 - [ ] Mobile app
 - [ ] Languages beyond English, Urdu, Arabic
 
