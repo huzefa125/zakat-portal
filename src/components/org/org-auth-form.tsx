@@ -51,11 +51,16 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
               : "Could not create the account. Check the details and try again.",
       );
     } else {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email,
         password,
         fetchOptions,
       });
+      if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+        // Only admin accounts have two-factor; the admin login asks for the code.
+        router.push("/admin/login");
+        return;
+      }
       if (!error) {
         router.replace("/org");
         router.refresh();

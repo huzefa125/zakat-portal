@@ -31,7 +31,16 @@ export {
   parseDonationFilters,
   type DonationFilters,
 } from "./donations";
-export { LOGIN_LOG_DAYS } from "./login-events";
+export { LOGIN_LOG_DAYS, recordLogin } from "./login-events";
+export {
+  audit,
+  AUDIT_ACTIONS,
+  AUDIT_SORTS,
+  listAudit,
+  parseAuditFilters,
+  type AuditAction,
+  type AuditFilters,
+} from "./audit";
 export {
   ipSummary,
   USER_SORTS,

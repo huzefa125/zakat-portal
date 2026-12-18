@@ -37,10 +37,7 @@ import {
   parseDonationFilters,
   type DonationFilters,
 } from "@/modules/admin";
-import {
-  CATEGORY_LABELS,
-  ZAKAT_CATEGORIES,
-} from "@/modules/campaigns/categories";
+import { CATEGORY_LABELS, ZAKAT_CATEGORIES } from "@/modules/campaigns";
 
 export const metadata: Metadata = { title: "Donations" };
 

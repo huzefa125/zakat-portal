@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
-import { captcha } from "better-auth/plugins";
+import { captcha, twoFactor } from "better-auth/plugins";
 import { recordLogin } from "@/modules/admin/login-events";
 import { linkVerifiedDonor } from "@/modules/donors";
 import { db } from "./db";
@@ -108,6 +108,9 @@ function create() {
     },
     plugins: [
       captcha({ provider: "cloudflare-turnstile", secretKey: turnstile }),
+      // Authenticator-app codes. Required for admins (see requireAdmin);
+      // anyone else may turn it on but does not have to.
+      twoFactor({ issuer: "Zakat Portal" }),
     ],
   });
 }

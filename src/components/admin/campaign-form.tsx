@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { campaignImage } from "@/lib/campaign-image";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { AdminCampaign, CampaignFieldErrors } from "@/modules/admin";
 import {
   CATEGORY_LABELS,
