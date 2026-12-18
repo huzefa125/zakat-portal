@@ -1,12 +1,16 @@
 import "dotenv/config";
-import { queue, QUEUES, enqueueReceipt } from "@/lib/queue";
+import { enqueueReceipt, enqueueStripeFee, queue, QUEUES } from "@/lib/queue";
 import {
   closeReceiptBrowser,
   expirePendingDonations,
   pruneProcessedEvents,
   sendReceipt,
   sendReceiptCopy,
+  FeeNotSettled,
+  recordStripeFee,
+  stripeFeeLookup,
   stripeGateway,
+  unrecordedFeeIds,
   unsentReceiptIds,
 } from "@/modules/donations";
 import { pruneLoginEvents } from "@/modules/admin/login-events";
@@ -38,6 +42,30 @@ async function main() {
     },
   );
 
+  await boss.work<{ donationId: string }>(
+    QUEUES.recordStripeFee,
+    async (jobs) => {
+      for (const job of jobs) {
+        try {
+          const result = await recordStripeFee(
+            job.data.donationId,
+            stripeFeeLookup,
+          );
+          console.log(`stripe fee ${job.data.donationId}: ${result}`);
+        } catch (error) {
+          // Not settled yet is expected for a few minutes: retry quietly.
+          if (!(error instanceof FeeNotSettled)) console.error(error);
+          throw error;
+        }
+      }
+    },
+  );
+
+  // Safety net: re-queues paid gifts still on the estimated fee.
+  await boss.work(QUEUES.sweepStripeFees, async () => {
+    for (const id of await unrecordedFeeIds()) await enqueueStripeFee(id);
+  });
+
   await boss.work(QUEUES.expirePending, async () => {
     const expired = await expirePendingDonations(stripeGateway);
     if (expired) console.log(`expired ${expired} abandoned checkouts`);
@@ -61,6 +89,7 @@ async function main() {
 
   await boss.schedule(QUEUES.expirePending, "*/10 * * * *");
   await boss.schedule(QUEUES.sweepReceipts, "5-55/10 * * * *");
+  await boss.schedule(QUEUES.sweepStripeFees, "7-57/10 * * * *");
   await boss.schedule(QUEUES.pruneEvents, "30 3 * * *");
   await boss.schedule(QUEUES.pruneLogins, "45 3 * * *");
   console.log("worker ready");

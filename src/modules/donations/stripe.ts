@@ -44,6 +44,29 @@ export interface PaymentGateway {
   cancel(paymentIntentId: string): Promise<void>;
 }
 
+/**
+ * Stripe's actual fee on a paid PaymentIntent, in US cents, or null while
+ * Stripe has not settled it yet.
+ */
+export type FeeLookup = (paymentIntentId: string) => Promise<number | null>;
+
+export const stripeFeeLookup: FeeLookup = async (paymentIntentId) => {
+  const intent = await stripe().paymentIntents.retrieve(paymentIntentId, {
+    expand: ["latest_charge.balance_transaction"],
+  });
+  const charge = intent.latest_charge;
+  if (!charge || typeof charge === "string") return null;
+  const balance = charge.balance_transaction;
+  if (!balance || typeof balance === "string") return null;
+  if (balance.currency === "usd") return balance.fee;
+  // Settled in another currency: the fee is in that currency too. Gifts are
+  // charged in dollars, so convert back with the rate Stripe used.
+  if (!balance.exchange_rate) {
+    throw new Error(`No exchange rate on ${balance.id} (${balance.currency})`);
+  }
+  return Math.round(balance.fee / balance.exchange_rate);
+};
+
 export const stripeGateway: PaymentGateway = {
   async createPage(input) {
     const metadata = { donationId: input.donationId };

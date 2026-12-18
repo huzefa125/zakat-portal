@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { enqueueReceipt, queue } from "@/lib/queue";
+import { enqueueReceipt, enqueueStripeFee, queue } from "@/lib/queue";
 
 type Tx = Prisma.TransactionClient;
 
@@ -53,7 +53,10 @@ async function apply(tx: Tx, event: Stripe.Event) {
           stripePaymentIntentId: intent.id,
         },
       });
-      if (count) await enqueueReceipt(donation.id, tx);
+      if (count) {
+        await enqueueReceipt(donation.id, tx);
+        await enqueueStripeFee(donation.id, tx);
+      }
       return;
     }
     case "payment_intent.processing": {

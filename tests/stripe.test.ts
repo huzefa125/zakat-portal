@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { startCheckout } from "@/modules/donations";
-import { apiOverride, stripeGateway } from "@/modules/donations/stripe";
+import {
+  apiOverride,
+  stripeFeeLookup,
+  stripeGateway,
+} from "@/modules/donations/stripe";
 
 // Runs the real Stripe library against stripe-mock (`npm run db:up`). The mock
 // checks each request against Stripe's API description but moves no money.
@@ -56,6 +60,13 @@ describe("Stripe gateway", () => {
     expect(saved.stripeCheckoutSessionId).toMatch(/^cs_/);
     expect(result.url).toMatch(/^https:/);
     expect(saved.status).toBe("PENDING");
+  });
+
+  it("reads the fee from the charge's balance transaction", async () => {
+    // stripe-mock answers with fixture data, so only the call's shape is
+    // checked here: Stripe accepts the expand, and a number or null comes back.
+    const fee = await stripeFeeLookup("pi_123");
+    expect(fee === null || Number.isInteger(fee)).toBe(true);
   });
 
   it("refuses to point a live key anywhere but Stripe", () => {

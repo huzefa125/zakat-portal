@@ -282,8 +282,11 @@ model Donation {
   /// used a "cover the processing fee" box; now only fixed-price gifts
   /// (Zakat al-Fitr, Fidya, Kaffarah) have fees added on top.
   feeCoveredCents         Int            @default(0)
-  /// Card processing fee, estimated at checkout from the fee settings.
+  /// Card processing fee: estimated at checkout from the fee settings, then
+  /// replaced with Stripe's actual fee once the payment settles.
   stripeFeeCents          Int            @default(0)
+  /// When stripeFeeCents became Stripe's actual fee. Null: still the estimate.
+  stripeFeeRecordedAt     DateTime?
   /// The platform's share, from the platform fee setting at checkout.
   platformFeeCents        Int            @default(0)
   currency                String         @default("usd")
