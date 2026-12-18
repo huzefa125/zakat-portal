@@ -179,7 +179,7 @@ async function Donations({
                   {row.stripeFeeCents + row.platformFeeCents > 0 && (
                     <p
                       className="text-xs text-muted-foreground"
-                      title={`Card ${usd(row.stripeFeeCents)}, platform ${usd(row.platformFeeCents)}`}
+                      title={`Card ${usd(row.stripeFeeCents)}${row.stripeFeeRecordedAt ? "" : " (estimate)"}, platform ${usd(row.platformFeeCents)}`}
                     >
                       Cause gets{" "}
                       {usd(

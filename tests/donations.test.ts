@@ -8,8 +8,11 @@ import {
   handleStripeEvent,
   pruneProcessedEvents,
   checkoutSchema,
+  FeeNotSettled,
+  recordStripeFee,
   sendReceipt,
   startCheckout,
+  unrecordedFeeIds,
   unsentReceiptIds,
 } from "@/modules/donations";
 import type { CheckoutInput } from "@/modules/donations/checkout";
@@ -240,6 +243,71 @@ describe("fees and fixed gifts", () => {
     expect(
       checkoutSchema.safeParse({ ...base, giftType: undefined }).success,
     ).toBe(false);
+  });
+});
+
+describe("actual Stripe fee", () => {
+  async function paidDonation() {
+    const { donationId } = await startCheckout(
+      input({ amountCents: 10_000 }),
+      null,
+      gateway,
+    );
+    await handleStripeEvent(succeeded(donationId, 10_000));
+    return donationId;
+  }
+
+  it("queues the fee lookup when a payment succeeds", async () => {
+    const donationId = await paidDonation();
+    const rows = await db().$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM pgboss.job
+      WHERE name = ${QUEUES.recordStripeFee}
+        AND data->>'donationId' = ${donationId}`;
+    expect(Number(rows[0].n)).toBe(1);
+  });
+
+  it("replaces the estimate with Stripe's fee, once", async () => {
+    const donationId = await paidDonation();
+    const before = await db().donation.findUniqueOrThrow({
+      where: { id: donationId },
+    });
+    expect(before.stripeFeeCents).toBe(320);
+    expect(before.stripeFeeRecordedAt).toBeNull();
+
+    const lookup = vi.fn(async () => 359);
+    expect(await recordStripeFee(donationId, lookup)).toBe("recorded");
+    expect(await recordStripeFee(donationId, lookup)).toBe("skipped");
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith(`pi_${donationId}`);
+
+    const after = await db().donation.findUniqueOrThrow({
+      where: { id: donationId },
+    });
+    expect(after.stripeFeeCents).toBe(359);
+    expect(after.stripeFeeRecordedAt).not.toBeNull();
+  });
+
+  it("retries while Stripe has not settled the fee", async () => {
+    const donationId = await paidDonation();
+    await expect(
+      recordStripeFee(donationId, async () => null),
+    ).rejects.toBeInstanceOf(FeeNotSettled);
+    const after = await db().donation.findUniqueOrThrow({
+      where: { id: donationId },
+    });
+    expect(after.stripeFeeRecordedAt).toBeNull();
+  });
+
+  it("sweeps paid gifts still on the estimate after an hour", async () => {
+    const donationId = await paidDonation();
+    await db().$executeRaw`DELETE FROM pgboss.job
+      WHERE name = ${QUEUES.recordStripeFee}`;
+    expect(await unrecordedFeeIds()).toEqual([]);
+    await db().donation.update({
+      where: { id: donationId },
+      data: { paidAt: new Date(Date.now() - 2 * 3600 * 1000) },
+    });
+    expect(await unrecordedFeeIds()).toEqual([donationId]);
   });
 });
 

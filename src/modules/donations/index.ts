@@ -43,5 +43,6 @@ export {
   unsentReceiptIds,
 } from "./receipt";
 export { closeReceiptBrowser } from "./receipt-pdf";
-export { stripe, stripeGateway } from "./stripe";
+export { stripe, stripeFeeLookup, stripeGateway } from "./stripe";
+export { FeeNotSettled, recordStripeFee, unrecordedFeeIds } from "./stripe-fee";
 export { handleStripeEvent, pruneProcessedEvents } from "./webhook";

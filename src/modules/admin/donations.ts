@@ -141,6 +141,7 @@ export async function listDonations(filters: DonationFilters) {
         amountCents: true,
         feeCoveredCents: true,
         stripeFeeCents: true,
+        stripeFeeRecordedAt: true,
         platformFeeCents: true,
         giftType: true,
         giftQuantity: true,

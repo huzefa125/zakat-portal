@@ -5,6 +5,9 @@ export const QUEUES = {
   sendReceipt: "send-receipt",
   /** Another copy of a receipt, asked for from My Donations. */
   sendReceiptCopy: "send-receipt-copy",
+  /** Replaces a paid gift's estimated card fee with Stripe's actual fee. */
+  recordStripeFee: "record-stripe-fee",
+  sweepStripeFees: "sweep-stripe-fees",
   expirePending: "expire-pending",
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
@@ -36,6 +39,13 @@ async function start(options: { worker: boolean }) {
     retryDelay: 60,
     retryBackoff: true,
   });
+  // Stripe can take a little while to settle a fee: retry for about a day.
+  await boss.createQueue(QUEUES.recordStripeFee, {
+    retryLimit: 10,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
+  await boss.createQueue(QUEUES.sweepStripeFees);
   await boss.createQueue(QUEUES.expirePending);
   await boss.createQueue(QUEUES.sweepReceipts);
   await boss.createQueue(QUEUES.pruneEvents);
@@ -70,4 +80,17 @@ export async function enqueueReceipt(
 export async function enqueueReceiptCopy(donationId: string) {
   const boss = await queue();
   await boss.send(QUEUES.sendReceiptCopy, { donationId });
+}
+
+/** Queues the lookup of a paid donation's actual Stripe fee. */
+export async function enqueueStripeFee(
+  donationId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  const boss = await queue();
+  await boss.send(
+    QUEUES.recordStripeFee,
+    { donationId },
+    tx ? { db: fromPrisma(tx) } : {},
+  );
 }
