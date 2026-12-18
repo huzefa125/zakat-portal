@@ -15,6 +15,7 @@ const admin = (over: Partial<AdminUser>): AdminUser => ({
   roleName: "Reviewer",
   permissions: [],
   sessionId: "s1",
+  twoFactorEnabled: true,
   ...over,
 });
 

@@ -1,6 +1,6 @@
 import type { DonationStatus } from "@/generated/prisma/client";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // One status token per state, soft fill from the same colour (EP CRM rule).
 const styles: Record<DonationStatus, string> = {

@@ -21,7 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const dollars = (value: number, compact = false) =>
   new Intl.NumberFormat("en-US", {

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CampaignList } from "@/components/campaign-list";
 import { PageHeader } from "@/components/page-header";
 import { CategoryFilter } from "@/components/zakat-categories";
-import { categoryFromSlug } from "@/modules/campaigns/categories";
+import { categoryFromSlug } from "@/modules/campaigns";
 
 export default async function CampaignsPage({
   searchParams,

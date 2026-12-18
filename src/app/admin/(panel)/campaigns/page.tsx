@@ -40,10 +40,7 @@ import {
   listAdminCampaigns,
   parseCampaignFilters,
 } from "@/modules/admin";
-import {
-  CATEGORY_LABELS,
-  ZAKAT_CATEGORIES,
-} from "@/modules/campaigns/categories";
+import { CATEGORY_LABELS, ZAKAT_CATEGORIES } from "@/modules/campaigns";
 import { organizationChoices } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "Campaigns" };

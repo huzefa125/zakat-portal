@@ -37,11 +37,8 @@ import {
   parseDonationFilters,
   type DonationFilters,
 } from "@/modules/admin";
-import {
-  CATEGORY_LABELS,
-  ZAKAT_CATEGORIES,
-} from "@/modules/campaigns/categories";
-import { GIFT_TYPES, type GiftType } from "@/modules/donations/gift-types";
+import { CATEGORY_LABELS, ZAKAT_CATEGORIES } from "@/modules/campaigns";
+import { GIFT_TYPES, type GiftType } from "@/modules/donations";
 
 const GIFT_TYPE_LABELS: Record<GiftType, string> = {
   FITR: "Zakat al-Fitr",
