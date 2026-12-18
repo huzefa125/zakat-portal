@@ -5,6 +5,7 @@ import {
   expirePendingDonations,
   pruneProcessedEvents,
   sendReceipt,
+  sendReceiptCopy,
   stripeGateway,
   unsentReceiptIds,
 } from "@/modules/donations";
@@ -23,6 +24,16 @@ async function main() {
       for (const job of jobs) {
         const result = await sendReceipt(job.data.donationId);
         console.log(`receipt ${job.data.donationId}: ${result}`);
+      }
+    },
+  );
+
+  await boss.work<{ donationId: string }>(
+    QUEUES.sendReceiptCopy,
+    async (jobs) => {
+      for (const job of jobs) {
+        const result = await sendReceiptCopy(job.data.donationId);
+        console.log(`receipt copy ${job.data.donationId}: ${result}`);
       }
     },
   );

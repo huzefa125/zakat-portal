@@ -9,6 +9,14 @@ COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
 RUN npm ci
 
+# Donors download receipts and annual statements from My Donations, printed
+# here with Chromium. Noto covers Arabic and Urdu. Installed to a shared path
+# so the unprivileged "node" user can run it.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npx playwright-core install --with-deps chromium \
+  && apt-get install -y --no-install-recommends fonts-noto-core \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY . .
 # Inlined into the browser bundle at build time, so it must be a build arg.
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY

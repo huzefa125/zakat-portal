@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { AnimatedWords } from "@/components/animated-words";
+import { MyDonationsLink } from "@/components/my-donations-link";
 import { PaymentResult } from "@/components/payment-result";
 import { Link } from "@/i18n/navigation";
 
@@ -85,6 +86,7 @@ export default async function ThankYouPage() {
               <Link href="/campaigns" className="btn-primary">
                 {t("moreCampaigns")}
               </Link>
+              <MyDonationsLink />
               <Link href="/" className="btn-secondary">
                 {t("home")}
               </Link>
