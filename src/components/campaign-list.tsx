@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { locale as rootLocale } from "next/root-params";
 import { getTranslations } from "next-intl/server";
-import { listCampaigns } from "@/modules/campaigns";
+import { listCampaigns, type CampaignView } from "@/modules/campaigns";
 import type { ZakatCategory } from "@/modules/campaigns/categories";
 import { CampaignCard } from "./campaign-card";
 
@@ -10,7 +10,10 @@ export async function CampaignList({
   category,
   runBy,
   type,
+  lead = false,
 }: {
+  /** Show the first campaign large, as the page's lead story. */
+  lead?: boolean;
   limit?: number;
   /** Only this category's campaigns. */
   category?: ZakatCategory | null;
@@ -43,12 +46,37 @@ export async function CampaignList({
     );
   }
 
-  const single = campaigns.length === 1;
+  // With `lead`, the first campaign is the lead story, the rest a grid below.
+  // Otherwise a lone campaign is still shown wide, so it fills the row.
+  const [first, ...rest] = campaigns;
+  if (lead || !rest.length) {
+    return (
+      <div className="flex flex-col gap-16">
+        <CampaignCard campaign={first} locale={locale} wide />
+        {rest.length > 0 && <Grid campaigns={rest} locale={locale} divided />}
+      </div>
+    );
+  }
+  return <Grid campaigns={campaigns} locale={locale} />;
+}
+
+function Grid({
+  campaigns,
+  locale,
+  divided = false,
+}: {
+  campaigns: CampaignView[];
+  locale: string;
+  /** A hairline above, under a lead story. */
+  divided?: boolean;
+}) {
   return (
-    <ul className={single ? "" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3"}>
+    <ul
+      className={`grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 ${divided ? "border-t border-black/10 pt-12" : ""}`}
+    >
       {campaigns.map((campaign) => (
         <li key={campaign.slug}>
-          <CampaignCard campaign={campaign} locale={locale} wide={single} />
+          <CampaignCard campaign={campaign} locale={locale} />
         </li>
       ))}
     </ul>

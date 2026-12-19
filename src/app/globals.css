@@ -15,6 +15,8 @@
   --color-lime-deep: #e0a526;
   --color-stone: #d5d9d4;
   --color-cream: #efeee8;
+  /* A lighter, warmer cream: the page colour of the editorial pages. */
+  --color-paper: #f8f5ee;
   --color-sand: #ffffff;
   --color-ink: #1b1b1b;
   /* From the emblem: its green and gold. */
@@ -136,6 +138,64 @@ html:lang(ur) :is(h1, h2, h3) {
   }
 }
 
+/*
+ * Editorial pages (donate, campaigns): serif headings, a small kicker with a
+ * gold rule above them, and progress bars that grow in.
+ */
+/*
+ * Plain rules, not @utility: the heading rules above are outside any layer,
+ * so they would beat a utility on h1-h3 whatever its specificity.
+ */
+.font-display {
+  font-family: var(--font-display, var(--font-heading, inherit));
+}
+html:lang(en) .font-display {
+  font-weight: 460;
+  letter-spacing: -0.015em;
+}
+
+.kicker {
+  @apply text-forest inline-flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase;
+}
+.kicker::before {
+  content: "";
+  width: 2rem;
+  height: 2px;
+  background: var(--color-gold);
+}
+html:lang(en) .kicker {
+  letter-spacing: 0.16em;
+}
+/* Arabic script has no capitals, and letter spacing breaks its joins. */
+:is(:lang(ur), :lang(ar)) .kicker {
+  @apply text-sm tracking-normal normal-case;
+}
+
+@keyframes bar-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar-grow {
+    transform-origin: left;
+    animation: bar-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  }
+  .bar-grow:dir(rtl) {
+    transform-origin: right;
+  }
+}
+
+/* A large first letter on English stories. */
+html:lang(en) .drop-cap::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  font-family: var(--font-display);
+  font-size: 3.6em;
+  line-height: 0.8;
+  color: var(--color-forest);
+}
+
 @utility btn {
   @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-none px-6 py-3 text-[15px] leading-tight font-medium tracking-normal transition disabled:cursor-not-allowed disabled:opacity-50;
 }
@@ -143,6 +203,8 @@ html:lang(ur) :is(h1, h2, h3) {
 /*
  * Folder outline: a square card with a tab on the leading 40% of the top
  * edge, 16px tall, cut on a straight slant into the body. Sharp corners.
+ * .folder-down is the same folder turned upside down: the tab sits on the
+ * trailing 40% of the bottom edge.
  */
 .folder {
   clip-path: polygon(
@@ -159,6 +221,66 @@ html:lang(ur) :is(h1, h2, h3) {
     100% 0,
     60% 0,
     calc(60% - 16px) 16px,
+    0 16px,
+    0 100%,
+    100% 100%
+  );
+}
+.folder-down {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    60% 100%,
+    calc(60% - 16px) calc(100% - 16px),
+    0 calc(100% - 16px)
+  );
+}
+.folder-down:dir(rtl) {
+  clip-path: polygon(
+    100% 0,
+    0 0,
+    0 100%,
+    40% 100%,
+    calc(40% + 16px) calc(100% - 16px),
+    100% calc(100% - 16px)
+  );
+}
+/*
+ * A tab across the middle 40% of the top edge, slanted on both sides. Sits
+ * between folders whose tabs are on one side. The same in both directions.
+ */
+.folder-center {
+  clip-path: polygon(
+    0 16px,
+    calc(30% - 16px) 16px,
+    30% 0,
+    70% 0,
+    calc(70% + 16px) 16px,
+    100% 16px,
+    100% 100%,
+    0 100%
+  );
+}
+/*
+ * Fits under a .folder-down: a tab on the leading 60% of the top edge fills
+ * the space beside the upper folder's tab, with the slants running parallel.
+ */
+.folder-under {
+  clip-path: polygon(
+    0 0,
+    calc(60% - 16px) 0,
+    60% 16px,
+    100% 16px,
+    100% 100%,
+    0 100%
+  );
+}
+.folder-under:dir(rtl) {
+  clip-path: polygon(
+    100% 0,
+    calc(40% + 16px) 0,
+    40% 16px,
     0 16px,
     0 100%,
     100% 100%

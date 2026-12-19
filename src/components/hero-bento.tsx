@@ -45,8 +45,12 @@ export function HeroBento() {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 lg:items-end">
       <div className="flex flex-col gap-3">
-        <Folder tone="var(--color-forest)" className="h-72 lg:h-[19rem]">
-          <div className="relative flex flex-1 flex-col p-5 pt-3 text-white">
+        <Folder
+          shape="down"
+          tone="var(--color-forest)"
+          className="h-72 lg:h-[19rem]"
+        >
+          <div className="relative flex flex-1 flex-col p-5 text-white">
             <svg
               viewBox="0 0 200 120"
               aria-hidden="true"
@@ -71,7 +75,7 @@ export function HeroBento() {
             </Link>
           </div>
         </Folder>
-        <div className="bg-emerald-deep flex h-28 items-center gap-3 rounded-none px-5 text-white">
+        <div className="bg-emerald-deep folder-under flex h-28 items-center gap-3 rounded-none px-5 pt-4 text-white">
           <svg
             viewBox="0 0 48 32"
             aria-hidden="true"
@@ -92,7 +96,11 @@ export function HeroBento() {
         title={t("campaignsTitle")}
       />
 
-      <Folder tone="var(--color-stone)" className="h-60 lg:h-[12.5rem]">
+      <Folder
+        shape="center"
+        tone="var(--color-stone)"
+        className="h-60 lg:h-[12.5rem]"
+      >
         <div className="flex flex-1 flex-col p-4">
           <p className="mt-4 text-center text-xl leading-tight">
             {t("joinTitle")}
@@ -115,7 +123,11 @@ export function HeroBento() {
       />
 
       <div className="flex flex-col gap-3 max-lg:col-span-2">
-        <Folder tone="var(--color-lime)" className="h-60 lg:h-[19rem]">
+        <Folder
+          shape="down"
+          tone="var(--color-lime)"
+          className="h-60 lg:h-[19rem]"
+        >
           <Image
             src="/images/children.jpg"
             alt=""
@@ -140,7 +152,7 @@ export function HeroBento() {
             <ArrowDot className="bg-emerald-deep text-white" />
           </Link>
         </Folder>
-        <div className="bg-emerald-deep text-lime flex h-28 items-center gap-3 rounded-none px-5">
+        <div className="bg-emerald-deep text-lime folder-under flex h-28 items-center gap-3 rounded-none px-5 pt-4">
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { CampaignList } from "@/components/campaign-list";
-import { PageHeader } from "@/components/page-header";
+import { EditorialHeader } from "@/components/page-header";
 import { CategoryFilter } from "@/components/zakat-categories";
 import { categoryFromSlug } from "@/modules/campaigns";
 
@@ -10,9 +10,13 @@ export default async function CampaignsPage({
 }: PageProps<"/[locale]/campaigns">) {
   const t = await getTranslations("Campaigns");
   return (
-    <main>
-      <PageHeader title={t("heading")} intro={t("intro")} />
-      <div className="container-page pt-2 pb-20">
+    <main className="bg-paper">
+      <EditorialHeader
+        kicker={t("tag")}
+        title={t("heading")}
+        intro={t("intro")}
+      />
+      <div className="container-page pb-24">
         <Suspense fallback={<p>{t("loading")}</p>}>
           <Filtered searchParams={searchParams} />
         </Suspense>
@@ -29,7 +33,7 @@ async function Filtered({
   return (
     <>
       <CategoryFilter active={category} />
-      <CampaignList category={category} runBy="site" />
+      <CampaignList category={category} runBy="site" lead />
     </>
   );
 }

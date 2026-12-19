@@ -204,7 +204,6 @@
   "Donate": {
     "heading": "Make a donation",
     "amount": "Amount (USD)",
-    "total": "You pay: {total}",
     "name": "Full name",
     "email": "Email",
     "signedInAs": "Donating as {email}",
@@ -278,9 +277,22 @@
       "platform": "Platform fee",
       "cause": "Reaches the cause",
       "takenNote": "Fees are taken from your gift. The card fee can be a little higher for some cards.",
-      "addedNote": "Fees are added on top, so the full amount reaches those in need."
+      "addedNote": "Fees are added on top, so the full amount reaches those in need.",
+      "title": "Summary",
+      "total": "You pay"
     },
-    "priceChanged": "The amount has just been updated. Please check it and continue again."
+    "priceChanged": "The amount has just been updated. Please check it and continue again.",
+    "steps": {
+      "amount": "How much would you like to give?",
+      "count": "How many?",
+      "details": "Your details"
+    },
+    "kindHints": {
+      "GENERAL": "Any amount you choose",
+      "FITR": "{price} per person",
+      "FIDYA": "{price} per fast",
+      "KAFFARAH": "From {price}"
+    }
   },
   "Auth": {
     "login": "Log in",
