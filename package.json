@@ -16,6 +16,8 @@
     "build:worker": "esbuild src/worker/index.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:next/cache=next/cache.js --sourcemap --outfile=build/worker.mjs --log-level=warning",
     "db:seed": "tsx prisma/seed.ts",
     "admin:grant": "tsx scripts/grant-admin.ts",
+    "admin:seed": "tsx scripts/seed-admin.ts",
+    "campaigns:seed": "tsx scripts/seed-campaigns.ts",
     "db:up": "docker compose up -d --wait",
     "test": "vitest run"
   },

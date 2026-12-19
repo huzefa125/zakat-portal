@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Alexandria,
+  Fraunces,
   Gulzar,
   Noto_Nastaliq_Urdu,
   Poppins,
@@ -22,6 +23,14 @@ const latin = Poppins({
   subsets: ["latin"],
   preload: false,
 });
+// The serif for editorial headings (font-display). English only: Urdu and
+// Arabic headings keep their own fonts.
+const display = Fraunces({
+  variable: "--font-display",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  preload: false,
+});
 const urduHeading = Gulzar({
   variable: "--font-heading",
   weight: "400",
@@ -40,7 +49,7 @@ const arabic = Alexandria({
 });
 
 const fontClass: Record<AppLocale, string> = {
-  en: latin.variable,
+  en: `${latin.variable} ${display.variable}`,
   ur: `${urdu.variable} ${urduHeading.variable}`,
   ar: arabic.variable,
 };
