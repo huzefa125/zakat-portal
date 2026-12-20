@@ -13,6 +13,8 @@ const rules = {
   receiptPdf: { points: 30, duration: 10 * 60 },
   // Per account. Stops "Email me this receipt" flooding the donor's inbox.
   receiptEmail: { points: 5, duration: 60 * 60 },
+  // Per account. Changes to monthly gifts each call Stripe.
+  recurring: { points: 20, duration: 60 * 60 },
 } as const;
 
 const globalForLimits = globalThis as unknown as {

@@ -292,7 +292,16 @@
       "FITR": "{price} per person",
       "FIDYA": "{price} per fast",
       "KAFFARAH": "From {price}"
-    }
+    },
+    "frequency": {
+      "label": "How often",
+      "once": "One time",
+      "monthly": "Monthly"
+    },
+    "monthlyNote": "Charged today, then on the same date each month. Change, pause or stop it any time in My Donations.",
+    "monthlyLogin": "Monthly gifts need an account, so you can change or stop them at any time.",
+    "startMonthly": "Start monthly gift",
+    "monthlyTotal": "Each month"
   },
   "Auth": {
     "login": "Log in",
@@ -530,6 +539,70 @@
     "statementTitle": "Giving statement for {period}",
     "email": "Email",
     "period": "Period",
-    "giftCount": "Number of gifts"
+    "giftCount": "Number of gifts",
+    "monthly": {
+      "heading": "Monthly gifts",
+      "perMonth": "{amount} a month",
+      "next": "Next payment: {date}",
+      "since": "Started {date}",
+      "tag": "Monthly",
+      "status": {
+        "ACTIVE": "Active",
+        "PAUSED": "Paused",
+        "PAST_DUE": "Payment failed",
+        "CANCELED": "Stopped",
+        "INCOMPLETE": "Not started"
+      },
+      "pastDueNote": "Your last payment failed. Update your card and we will try again.",
+      "changeAmount": "Change amount",
+      "newAmount": "New monthly amount",
+      "save": "Save",
+      "back": "Cancel",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop gift",
+      "confirmStop": "Stop this monthly gift? No more payments will be taken.",
+      "updateCard": "Update card",
+      "working": "Working...",
+      "failed": "Something went wrong. Please try again.",
+      "tooMany": "Too many changes. Please try again later.",
+      "outOfRange": "That amount is outside the allowed range."
+    }
+  },
+  "Recurring": {
+    "lineName": "Monthly gift: {destination}",
+    "general": "General fund",
+    "email": {
+      "greeting": "Dear {name},",
+      "manage": "Manage your monthly gifts",
+      "started": {
+        "subject": "Your monthly gift has started",
+        "body": "Thank you. Your monthly gift of {amount} to {destination} has started. The next payment is on {date}. You can change, pause or stop it at any time."
+      },
+      "amount": {
+        "subject": "Your monthly gift has changed",
+        "body": "Your monthly gift to {destination} is now {amount}, starting with the payment on {date}."
+      },
+      "paused": {
+        "subject": "Your monthly gift is paused",
+        "body": "Your monthly gift of {amount} to {destination} is paused. No payments will be taken until you resume it."
+      },
+      "resumed": {
+        "subject": "Your monthly gift has resumed",
+        "body": "Your monthly gift of {amount} to {destination} has resumed. The next payment is on {date}."
+      },
+      "canceled": {
+        "subject": "Your monthly gift has stopped",
+        "body": "Your monthly gift of {amount} to {destination} has stopped, and no more payments will be taken. Thank you for your support."
+      },
+      "failed": {
+        "subject": "We could not take your monthly gift",
+        "body": "We could not take this month's gift of {amount} to {destination}. Please update your card in My Donations. We will try again over the next two weeks."
+      },
+      "upcoming": {
+        "subject": "Your monthly gift is coming up",
+        "body": "A reminder that your monthly gift of {amount} to {destination} will be taken on {date}."
+      }
+    }
   }
 }

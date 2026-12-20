@@ -5,8 +5,11 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import {
   CheckoutRejected,
   checkoutSchema,
+  recurringSchema,
   startCheckout,
+  startRecurring,
   stripeGateway,
+  stripeRecurringGateway,
 } from "@/modules/donations";
 
 const fail = (error: string, status: number) =>
@@ -21,7 +24,11 @@ export async function POST(request: Request) {
     return fail("INVALID_REQUEST", 400);
   }
   const body = await request.json().catch(() => null);
-  const parsed = checkoutSchema.safeParse(body);
+  // A monthly gift: general fund or a category, signed-in donors only.
+  const monthly = body?.recurring === true;
+  const parsed = monthly
+    ? recurringSchema.safeParse(body)
+    : checkoutSchema.safeParse(body);
   if (!parsed.success) return fail("INVALID_REQUEST", 400);
 
   const token =
@@ -42,9 +49,15 @@ export async function POST(request: Request) {
     : null;
 
   try {
-    return Response.json(
-      await startCheckout(parsed.data, donor, stripeGateway),
-    );
+    if (monthly) {
+      if (!donor) return fail("LOGIN_REQUIRED", 403);
+      const input = recurringSchema.parse(body);
+      return Response.json(
+        await startRecurring(input, donor, stripeRecurringGateway),
+      );
+    }
+    const input = checkoutSchema.parse(body);
+    return Response.json(await startCheckout(input, donor, stripeGateway));
   } catch (error) {
     if (error instanceof CheckoutRejected) {
       return fail(error.code, error.code === "LOGIN_REQUIRED" ? 403 : 400);

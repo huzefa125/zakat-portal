@@ -201,19 +201,64 @@ model OrgDocument {
 }
 
 model Donor {
-  id              String     @id @default(cuid())
+  id               String          @id @default(cuid())
   /// Stored lower-cased and trimmed, so one person maps to one row.
-  email           String     @unique
-  name            String
-  language        Language   @default(en)
+  email            String          @unique
+  name             String
+  language         Language        @default(en)
   /// Past guest donations may only be shown to an account once this is set.
-  emailVerifiedAt DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   /// The login account, once the donor has verified this email.
-  userId          String?    @unique
-  user            User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
-  donations       Donation[]
+  userId           String?         @unique
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Stripe's customer for this donor, made when they first give monthly.
+  stripeCustomerId String?         @unique
+  donations        Donation[]
+  recurringGifts   RecurringGift[]
+}
+
+enum RecurringStatus {
+  /// Waiting for the donor to finish Stripe's page.
+  INCOMPLETE
+  ACTIVE
+  /// The donor paused it; no payments are taken until they resume.
+  PAUSED
+  /// A payment failed and Stripe is retrying it.
+  PAST_DUE
+  CANCELED
+}
+
+/// A monthly gift run by a Stripe subscription. Each paid month becomes a
+/// Donation linked here.
+model RecurringGift {
+  id                      String          @id @default(cuid())
+  donorId                 String
+  donor                   Donor           @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  /// Random ID made by the browser, so a retried sign-up reuses one gift.
+  checkoutId              String          @unique
+  /// Charged each month. Fees come out of it, as with a one-time gift.
+  amountCents             Int
+  /// The Zakat category chosen, or null for the general fund.
+  category                ZakatCategory?
+  /// Language used at sign-up; receipts and emails use it.
+  language                Language
+  status                  RecurringStatus @default(INCOMPLETE)
+  stripeSubscriptionId    String?         @unique
+  stripeCheckoutSessionId String?         @unique
+  /// When Stripe will next charge, from the subscription.
+  nextPaymentAt           DateTime?
+  /// The nextPaymentAt a reminder email went out for, so it is sent once.
+  reminderSentFor         DateTime?
+  canceledAt              DateTime?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  donations               Donation[]
+
+  @@index([donorId])
+  /// Reminder sweep: active gifts by their next payment.
+  @@index([status, nextPaymentAt])
 }
 
 model Campaign {
@@ -307,11 +352,17 @@ model Donation {
   giftType                GiftType?
   /// People, fasts or oaths the gift covers. Set with giftType.
   giftQuantity            Int?
+  /// The monthly gift this payment belongs to; null for a one-time gift.
+  recurringGiftId         String?
+  recurringGift           RecurringGift? @relation(fields: [recurringGiftId], references: [id], onDelete: Restrict)
+  /// The Stripe invoice a monthly payment came from.
+  stripeInvoiceId         String?        @unique
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
   @@index([category])
   @@index([giftType])
+  @@index([recurringGiftId])
   /// Admin donations list: newest first, and its other sorts.
   @@index([createdAt])
   @@index([amountCents])
