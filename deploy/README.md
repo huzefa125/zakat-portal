@@ -55,7 +55,7 @@ First time only, as `deploy`, run `pm2 startup` and follow its instruction so pr
 
 ## 7. Payments, email and settings
 
-- Stripe: add a webhook endpoint `https://example.org/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- Stripe: add a webhook endpoint `https://example.org/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`, and for monthly gifts `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid` and `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Also save a customer portal configuration (Settings > Billing > Customer portal), which the "Update card" button on monthly gifts uses.
 - Turnstile: create a widget in Cloudflare and replace both test keys.
 - Email: in Brevo, verify the sending domain (SPF and DKIM records in Cloudflare DNS), create an API key and set `BREVO_API_KEY` and `MAIL_FROM`. SMTP (`SMTP_*`) still works as a fallback where outgoing SMTP ports are open.
 - Receipts: set `ORG_NAME` and `ORG_EIN` to the real legal values, and leave `CHROMIUM_CHANNEL` empty.

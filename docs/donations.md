@@ -55,10 +55,27 @@ Error codes the browser handles: `AMOUNT_OUT_OF_RANGE`, `DETAILS_REQUIRED`, `LOG
 | `charge.refunded`               | Raises `refundedCents`; a full refund sets `REFUNDED`                      |
 | `charge.dispute.created`        | → `DISPUTED`                                                               |
 | `charge.dispute.closed`         | Lost → `REFUNDED`; won → back to `PAID`                                    |
+| `checkout.session.completed`    | Monthly gift: links the subscription to its `RecurringGift`                |
+| `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed` | Syncs the monthly gift's status, amount and next payment date |
+| `invoice.paid`                  | Monthly gift: records the month as a `PAID` donation, queues the receipt   |
+| `invoice.payment_failed`        | Monthly gift: → `PAST_DUE`, emails the donor once per month                |
 
 Status updates use `updateMany` with a `status in (...)` guard, so events arriving out of order never overwrite a later state (a late `succeeded` cannot undo a refund).
 
+For subscription and invoice events the webhook first reads the subscription from Stripe, outside the transaction, so a late or out-of-order event always applies the current state. A canceled monthly gift is never revived.
+
 Register exactly these events on the Stripe webhook endpoint. See [deploy/README.md](../deploy/README.md#7-payments-email-and-settings-phase-1).
+
+## Monthly gifts
+
+Signed-in donors can give monthly to the general fund or a Zakat category (not to a campaign, and not Fitr, Fidya or Kaffarah). Logic in [recurring.ts](../src/modules/donations/recurring.ts), Stripe calls in [recurring-stripe.ts](../src/modules/donations/recurring-stripe.ts).
+
+- **Start:** the donate form posts `recurring: true` to the checkout route. `startRecurring` makes a `RecurringGift` (`INCOMPLETE`), the donor's Stripe customer (once, saved on `Donor.stripeCustomerId`) and a Stripe Checkout page in subscription mode. The first payment is taken on that page; later ones on the same date each month.
+- **Each month:** `invoice.paid` creates a `Donation` with `recurringGiftId` and `stripeInvoiceId` (unique, so a replayed invoice is recorded once). Fees come out of the amount at the rates in force that month, as for a one-time gift; the actual Stripe fee replaces the estimate later.
+- **Manage:** My Donations lists the donor's monthly gifts. `POST /api/recurring/[id]` changes the amount (from the next payment, no proration), pauses (months are skipped, not charged later), resumes or cancels. `POST /api/recurring/[id]/card` opens Stripe's page to replace the card.
+- **Emails** (`send-recurring-notice`): started, amount changed, paused, resumed, stopped, payment failed, and a reminder 3 days before each payment. A row lock in `applySubscription` makes sure the donor's own change and the matching webhook send one email between them.
+
+Stripe Dashboard setup: save a customer portal configuration (Settings > Billing > Customer portal) in test and live mode, or the "Update card" page cannot open.
 
 ## 3. Receipts
 
@@ -79,6 +96,8 @@ Defined in [src/lib/queue.ts](../src/lib/queue.ts), handled in [src/worker/index
 | `send-receipt`    | Queued by the webhook    | Prints and emails one receipt                                                                  |
 | `expire-pending`  | Every 10 minutes         | Expires Stripe pages for donations `PENDING` over an hour, sets them `FAILED`                  |
 | `sweep-receipts`  | Every 10 minutes (at :05) | Re-queues paid donations with no receipt after 10 minutes and no live job. A safety net        |
+| `send-recurring-notice` | Queued by the webhook or a donor's change | Emails the donor about their monthly gift                                         |
+| `remind-recurring` | Hourly (at :20)         | Queues a reminder for active monthly gifts charged in the next 3 days, once per payment        |
 | `prune-events`    | 03:30 daily              | Deletes Stripe event IDs older than 30 days                                                    |
 | `prune-logins`    | 03:45 daily              | Deletes sign-in attempts older than 90 days                                                    |
 

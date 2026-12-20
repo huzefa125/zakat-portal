@@ -94,6 +94,10 @@ export function DonateForm({
   const [category, setCategory] = useState<string>(
     () => categoryFromSlug(params.get("category")) ?? "",
   );
+  // Monthly is offered for a general or category gift, also ?monthly=1.
+  const [monthly, setMonthly] = useState(() => params.get("monthly") === "1");
+  const canMonthly = !campaignSlug && !giftType;
+  const isMonthly = monthly && canMonthly;
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -126,16 +130,24 @@ export function DonateForm({
     event.preventDefault();
     if (!token) return setError("CAPTCHA_FAILED");
     const form = new FormData(event.currentTarget);
-    const details = {
-      campaignSlug,
-      category: campaignSlug || giftType ? undefined : category || undefined,
-      amountCents: cents,
-      giftType: giftType ?? undefined,
-      giftQuantity: giftType ? quantity : undefined,
-      language: locale,
-      name: form.get("name") ?? undefined,
-      email: form.get("email") ?? undefined,
-    };
+    const details = isMonthly
+      ? {
+          recurring: true,
+          amountCents: cents,
+          category: category || undefined,
+          language: locale,
+        }
+      : {
+          campaignSlug,
+          category:
+            campaignSlug || giftType ? undefined : category || undefined,
+          amountCents: cents,
+          giftType: giftType ?? undefined,
+          giftQuantity: giftType ? quantity : undefined,
+          language: locale,
+          name: form.get("name") ?? undefined,
+          email: form.get("email") ?? undefined,
+        };
     // Reused while the details are unchanged, so coming back from Stripe and
     // continuing again is the same donation.
     const signature = JSON.stringify([details, user?.id]);
@@ -175,8 +187,10 @@ export function DonateForm({
   const back = giftType
     ? `${pathname}?gift=${giftTypeSlug(giftType)}&quantity=${quantity}`
     : cents
-      ? `${pathname}?amount=${amount}`
-      : pathname;
+      ? `${pathname}?amount=${amount}${isMonthly ? "&monthly=1" : ""}`
+      : isMonthly
+        ? `${pathname}?monthly=1`
+        : pathname;
   const next = `?next=${encodeURIComponent(back)}`;
 
   // The form reads as numbered steps; the first is only on the donate page.
@@ -299,6 +313,25 @@ export function DonateForm({
           </>
         ) : (
           <>
+            {canMonthly && (
+              <div
+                role="group"
+                aria-label={t("frequency.label")}
+                className="grid grid-cols-2 gap-2"
+              >
+                {([false, true] as const).map((option) => (
+                  <button
+                    key={String(option)}
+                    type="button"
+                    className="chip py-3"
+                    aria-pressed={monthly === option}
+                    onClick={() => setMonthly(option)}
+                  >
+                    {t(option ? "frequency.monthly" : "frequency.once")}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
               {presetAmounts.map((value) => (
                 <button
@@ -361,6 +394,16 @@ export function DonateForm({
       <Step number={nextStep()} title={t("steps.details")}>
         {user ? (
           <p className="text-sm">{t("signedInAs", { email: user.email })}</p>
+        ) : isMonthly ? (
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {t("monthlyLogin")}
+            <Link href={`/login${next}`} className="font-semibold underline">
+              <LoginLabel />
+            </Link>
+            <Link href={`/signup${next}`} className="font-semibold underline">
+              {t("createAccount")}
+            </Link>
+          </p>
         ) : (
           <div className="grid gap-4 @md:grid-cols-2">
             <Field label={t("name")} name="name" autoComplete="name" required />
@@ -402,7 +445,9 @@ export function DonateForm({
             </>
           )}
           <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-black/15 pt-3">
-            <dt className="text-base font-semibold">{t("breakdown.total")}</dt>
+            <dt className="text-base font-semibold">
+              {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
+            </dt>
             <dd className="font-display text-forest text-4xl tabular-nums">
               <bdi>{formatUsd(total, locale)}</bdi>
             </dd>
@@ -412,6 +457,9 @@ export function DonateForm({
           <p className="text-xs text-black/55">
             {t(giftType ? "breakdown.addedNote" : "breakdown.takenNote")}
           </p>
+        )}
+        {isMonthly && (
+          <p className="text-forest text-xs font-medium">{t("monthlyNote")}</p>
         )}
       </section>
 
@@ -435,8 +483,11 @@ export function DonateForm({
             {t(messageKeys[error] ?? "failed")}
           </p>
         ) : null}
-        <button className={buttonClass} disabled={busy || !cents}>
-          {busy ? t("working") : t("continue")}
+        <button
+          className={buttonClass}
+          disabled={busy || !cents || (isMonthly && !user)}
+        >
+          {busy ? t("working") : t(isMonthly ? "startMonthly" : "continue")}
         </button>
         <LegalNotice kind="donate" />
         <p className="text-center text-sm text-balance text-black/60">

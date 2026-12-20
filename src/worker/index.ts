@@ -1,11 +1,19 @@
 import "dotenv/config";
-import { enqueueReceipt, enqueueStripeFee, queue, QUEUES } from "@/lib/queue";
+import {
+  enqueueReceipt,
+  enqueueStripeFee,
+  queue,
+  QUEUES,
+  type RecurringNotice,
+} from "@/lib/queue";
 import {
   closeReceiptBrowser,
   expirePendingDonations,
   pruneProcessedEvents,
+  queueReminders,
   sendReceipt,
   sendReceiptCopy,
+  sendRecurringNotice,
   FeeNotSettled,
   recordStripeFee,
   stripeFeeLookup,
@@ -61,6 +69,19 @@ async function main() {
     },
   );
 
+  await boss.work<RecurringNotice>(QUEUES.sendRecurringNotice, async (jobs) => {
+    for (const job of jobs) {
+      const result = await sendRecurringNotice(job.data);
+      console.log(`monthly ${job.data.kind} ${job.data.giftId}: ${result}`);
+    }
+  });
+
+  // Emails donors a few days before each monthly payment.
+  await boss.work(QUEUES.remindRecurring, async () => {
+    const queued = await queueReminders();
+    if (queued) console.log(`queued ${queued} monthly gift reminders`);
+  });
+
   // Safety net: re-queues paid gifts still on the estimated fee.
   await boss.work(QUEUES.sweepStripeFees, async () => {
     for (const id of await unrecordedFeeIds()) await enqueueStripeFee(id);
@@ -90,6 +111,7 @@ async function main() {
   await boss.schedule(QUEUES.expirePending, "*/10 * * * *");
   await boss.schedule(QUEUES.sweepReceipts, "5-55/10 * * * *");
   await boss.schedule(QUEUES.sweepStripeFees, "7-57/10 * * * *");
+  await boss.schedule(QUEUES.remindRecurring, "20 * * * *");
   await boss.schedule(QUEUES.pruneEvents, "30 3 * * *");
   await boss.schedule(QUEUES.pruneLogins, "45 3 * * *");
   console.log("worker ready");

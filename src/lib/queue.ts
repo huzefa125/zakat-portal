@@ -8,6 +8,10 @@ export const QUEUES = {
   /** Replaces a paid gift's estimated card fee with Stripe's actual fee. */
   recordStripeFee: "record-stripe-fee",
   sweepStripeFees: "sweep-stripe-fees",
+  /** Emails about a monthly gift: started, changed, failed, reminder. */
+  sendRecurringNotice: "send-recurring-notice",
+  /** Queues reminders a few days before each monthly payment. */
+  remindRecurring: "remind-recurring",
   expirePending: "expire-pending",
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
@@ -46,6 +50,12 @@ async function start(options: { worker: boolean }) {
     retryBackoff: true,
   });
   await boss.createQueue(QUEUES.sweepStripeFees);
+  await boss.createQueue(QUEUES.sendRecurringNotice, {
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
+  await boss.createQueue(QUEUES.remindRecurring);
   await boss.createQueue(QUEUES.expirePending);
   await boss.createQueue(QUEUES.sweepReceipts);
   await boss.createQueue(QUEUES.pruneEvents);
@@ -91,6 +101,31 @@ export async function enqueueStripeFee(
   await boss.send(
     QUEUES.recordStripeFee,
     { donationId },
+    tx ? { db: fromPrisma(tx) } : {},
+  );
+}
+
+export type RecurringNotice = {
+  giftId: string;
+  kind:
+    | "started"
+    | "amount"
+    | "paused"
+    | "resumed"
+    | "canceled"
+    | "failed"
+    | "upcoming";
+};
+
+/** Queues an email about a monthly gift. Pass the transaction, as above. */
+export async function enqueueRecurringNotice(
+  notice: RecurringNotice,
+  tx?: Prisma.TransactionClient,
+) {
+  const boss = await queue();
+  await boss.send(
+    QUEUES.sendRecurringNotice,
+    notice,
     tx ? { db: fromPrisma(tx) } : {},
   );
 }

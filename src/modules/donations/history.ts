@@ -53,6 +53,8 @@ export type Gift = {
   amountCents: number;
   feeCoveredCents: number;
   totalCents: number;
+  /** One month of a monthly gift. */
+  monthly: boolean;
 };
 
 /** A donor never sees more than this many gifts, newest first. */
@@ -75,6 +77,7 @@ export async function giftsOf(userId: string): Promise<Gift[]> {
       feeCoveredCents: true,
       giftType: true,
       giftQuantity: true,
+      recurringGiftId: true,
       campaign: { select: { title: true } },
     },
   });
@@ -88,6 +91,7 @@ export async function giftsOf(userId: string): Promise<Gift[]> {
     amountCents: row.amountCents,
     feeCoveredCents: row.feeCoveredCents,
     totalCents: row.amountCents + row.feeCoveredCents,
+    monthly: row.recurringGiftId !== null,
   }));
 }
 
