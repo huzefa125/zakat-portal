@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { FormGuard } from "@/components/form-guard";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import en from "../../../messages/en.json";
 import "../admin/admin.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -28,6 +30,7 @@ export default function OrgRootLayout({ children }: LayoutProps<"/org">) {
     >
       <body className="min-h-full">
         <TooltipProvider>{children}</TooltipProvider>
+        <FormGuard messages={en.Errors} />
       </body>
     </html>
   );

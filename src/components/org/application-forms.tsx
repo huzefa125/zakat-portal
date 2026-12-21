@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import { NO_REPLY, orProblem } from "@/lib/or-problem";
 import { bankCodeLabel } from "@/modules/orgs/rules";
 import { keepValues } from "./keep-values";
 
@@ -58,6 +59,7 @@ function invalidProps(id: string, error?: string) {
 }
 
 const CHOOSE_FILE = "Choose a file.";
+const LOST: FormMessage = { ok: false, message: NO_REPLY };
 
 function Result({ state, okText }: { state: FormMessage; okText?: string }) {
   if (!state) return null;
@@ -77,7 +79,7 @@ function Result({ state, okText }: { state: FormMessage; okText?: string }) {
 /** First step after signing up: the legal name and country. */
 export function StartForm({ countries }: { countries: readonly Country[] }) {
   const [state, action, pending] = useActionState(
-    startOrganizationAction,
+    orProblem(startOrganizationAction, LOST),
     null,
   );
   const ref = useScrollToError(state);
@@ -171,7 +173,10 @@ export function DetailsForm({
   countries: readonly Country[];
   disabled: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveDetailsAction, null);
+  const [state, action, pending] = useActionState(
+    orProblem(saveDetailsAction, LOST),
+    null,
+  );
   const [country, setCountry] = useState(values.country);
   const { errors, stale, formProps } = useFieldErrors(state, DETAILS_MISSING);
   const ref = useScrollToError(state);
@@ -419,7 +424,10 @@ function useResetOnSuccess(state: FormMessage) {
 
 /** Adds an owner or trustee with an ID document. */
 export function AddPersonForm() {
-  const [state, action, pending] = useActionState(addPersonAction, null);
+  const [state, action, pending] = useActionState(
+    orProblem(addPersonAction, LOST),
+    null,
+  );
   const ref = useResetOnSuccess(state);
   const { errors, stale, formProps } = useFieldErrors(state, {
     name: "Enter the person's full name.",
@@ -458,6 +466,7 @@ export function AddPersonForm() {
           name="file"
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
+          data-max-mb={5}
           required
           {...invalidProps("person-file", errors.file)}
         />
@@ -487,7 +496,10 @@ export function AddDocumentForm({
   /** The first document still missing, picked for the next upload. */
   next?: string;
 }) {
-  const [state, action, pending] = useActionState(addDocumentAction, null);
+  const [state, action, pending] = useActionState(
+    orProblem(addDocumentAction, LOST),
+    null,
+  );
   const ref = useResetOnSuccess(state);
   const { errors, stale, formProps } = useFieldErrors(state, {
     file: CHOOSE_FILE,
@@ -519,6 +531,7 @@ export function AddDocumentForm({
           name="file"
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
+          data-max-mb={5}
           required
           {...invalidProps("doc-file", errors.file)}
         />
@@ -548,7 +561,7 @@ export function SubmitApplication({
   resubmit: boolean;
 }) {
   const [state, action, pending] = useActionState(
-    submitApplicationAction,
+    orProblem(submitApplicationAction, LOST),
     null,
   );
   const ref = useScrollToError(state?.ok ? null : state);

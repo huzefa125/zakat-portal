@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { authMessage, CAPTCHA } from "@/lib/auth-problem";
 import { Turnstile } from "../turnstile";
 
 /** Only a path inside the admin panel. */
@@ -29,6 +30,7 @@ export function AdminLoginForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return setMessage(CAPTCHA);
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
@@ -47,11 +49,10 @@ export function AdminLoginForm() {
       return;
     }
     setMessage(
-      error.status === 403
-        ? "Verify your email first: check your inbox for the link."
-        : error.status === 429
-          ? "Too many attempts. Wait a few minutes and try again."
-          : "That email and password don't match.",
+      authMessage(
+        error,
+        "That email and password don't match. Check both and try again.",
+      ),
     );
     // A Turnstile token works once, so get a fresh one.
     setAttempt((n) => n + 1);
@@ -94,7 +95,7 @@ export function AdminLoginForm() {
           {message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={busy || !token}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {busy ? "Signing in..." : "Sign in"}
       </Button>
     </form>
@@ -126,27 +127,33 @@ function CodeStep() {
       return;
     }
     setMessage(
-      error.status === 429
-        ? "Too many attempts. Wait a few minutes and try again."
-        : error.status === 401 && /expired|session/i.test(error.message ?? "")
+      authMessage(
+        error,
+        error.status === 401 && /expired|session/i.test(error.message ?? "")
           ? "This sign-in has expired. Reload the page and start again."
           : "That code is not right. Try again.",
+      ),
     );
     setBusy(false);
   }
 
   return (
     <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+      <div key={backup ? "backup" : "totp"} className="flex flex-col gap-2">
         <Label htmlFor="code">
           {backup ? "Backup code" : "Code from your authenticator app"}
         </Label>
         <Input
-          key={backup ? "backup" : "totp"}
           id="code"
           name="code"
           autoComplete="one-time-code"
           inputMode={backup ? "text" : "numeric"}
+          data-missing={
+            backup
+              ? "Enter one of your backup codes."
+              : "Enter the 6-digit code."
+          }
+          data-invalid="Enter the 6 numbers your app shows."
           pattern={backup ? undefined : "[0-9 ]{6,7}"}
           autoFocus
           required

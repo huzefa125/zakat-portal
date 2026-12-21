@@ -20,7 +20,13 @@ export function ShareCampaign({ title, url }: { title: string; url: string }) {
           type="button"
           className={button}
           onClick={async () => {
-            await navigator.clipboard.writeText(url);
+            try {
+              await navigator.clipboard.writeText(url);
+            } catch {
+              // Copying is blocked here: show the link to copy by hand.
+              window.prompt(t("copy"), url);
+              return;
+            }
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}

@@ -128,3 +128,12 @@ button:hover {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
+
+/* The message the form guard puts under a field (form-guard.tsx). */
+.field-problem {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--destructive);
+}

@@ -20,6 +20,7 @@ export function CampaignTypeForm({
           Name in English
           <Input
             name="nameEn"
+            data-missing="Enter the name in English."
             required
             minLength={2}
             maxLength={60}
@@ -54,6 +55,7 @@ export function CampaignTypeForm({
           <Input
             name="slug"
             maxLength={60}
+            data-invalid="Use small letters, numbers and dashes only, like help-a-child."
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             defaultValue={type?.slug}
             placeholder="Made from the English name"

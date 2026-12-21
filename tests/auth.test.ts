@@ -32,6 +32,7 @@ type Options = {
   captcha?: boolean;
   cookie?: string;
   ip?: string;
+  referer?: string;
 };
 const post = (path: string, body: Record<string, string>, o: Options = {}) =>
   POST(
@@ -45,6 +46,7 @@ const post = (path: string, body: Record<string, string>, o: Options = {}) =>
           : "application/json",
         ...(o.captcha === false ? {} : { "x-captcha-response": "ok" }),
         ...(o.cookie ? { cookie: o.cookie } : {}),
+        ...(o.referer ? { referer: o.referer } : {}),
       },
       body: o.form
         ? new URLSearchParams(body).toString()
@@ -153,6 +155,26 @@ describe("sign-in limits", () => {
     expect(mails).toHaveLength(7);
   });
 
+  it("emails the owner when their address signs up again", async () => {
+    await verifiedUser();
+    const again = (page: string) =>
+      post(
+        "/sign-up/email",
+        { name: "Test", email, password: "Another-pass-2", callbackURL: "/" },
+        { referer: `${SITE}${page}` },
+      );
+    // The page must not show that the account exists.
+    expect((await again("/org/signup")).status).toBe(200);
+    expect(mails).toHaveLength(1);
+    expect(mails[0].to).toBe(email);
+    expect(lastLink()).toBe(`${SITE}/org/login`);
+    await again("/signup");
+    expect(lastLink()).toBe(`${SITE}/login`);
+    // The password is still the owner's.
+    expect((await signIn("Another-pass-2")).status).toBe(401);
+    expect((await signIn()).status).toBe(200);
+  });
+
   it("tells a visitor who keeps asking for emails to stop", async () => {
     for (let i = 0; i < 5; i++) {
       const r = await post("/send-verification-email", { email });
@@ -198,12 +220,12 @@ describe("email verification", () => {
     const jar = cookies(await signUp());
     const r = await open(link, jar);
     const target = r.headers.get("location")!;
-    expect(target).toMatch(/^\/org\/reset-password\?token=\w+$/);
+    expect(target).toMatch(/^\/org\/reset-password\?token=[\w-]+$/);
     expect((await signIn("Attacker-pass-1")).status).toBe(401);
 
     // A mail scanner may have opened the link first: it works again.
     const again = (await open(link)).headers.get("location")!;
-    expect(again).toMatch(/^\/org\/reset-password\?token=\w+$/);
+    expect(again).toMatch(/^\/org\/reset-password\?token=[\w-]+$/);
 
     const token = new URL(target, SITE).searchParams.get("token")!;
     const set = await post("/reset-password", { token, newPassword: PASSWORD });

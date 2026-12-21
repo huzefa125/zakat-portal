@@ -30,6 +30,7 @@ export function MonthlyGiftCard({
   sinceDate: string;
 }) {
   const t = useTranslations("MyDonations.monthly");
+  const problems = useTranslations("Errors");
   const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ export function MonthlyGiftCard({
       }
       return result;
     } catch {
-      setError("failed");
+      setError("noReply");
       setBusy(false);
       return null;
     }
@@ -143,6 +144,7 @@ export function MonthlyGiftCard({
               <input
                 type="number"
                 inputMode="decimal"
+                name="amount"
                 min="1"
                 step="0.01"
                 required
@@ -225,7 +227,7 @@ export function MonthlyGiftCard({
       )}
       {error && (
         <p role="alert" className="text-sm text-red-600">
-          {t(error as "failed")}
+          {error === "noReply" ? problems("noReply") : t(error as "failed")}
         </p>
       )}
     </li>

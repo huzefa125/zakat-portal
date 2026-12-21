@@ -44,10 +44,12 @@ export async function setActiveAction(
   isActive: boolean,
   seenAt: Date,
 ) {
-  if (await setCampaignActive(id, isActive, seenAt)) {
+  const changed = await setCampaignActive(id, isActive, seenAt);
+  if (changed) {
     await audit(isActive ? "campaign.activate" : "campaign.deactivate", id);
   }
   updateTag(CAMPAIGNS_TAG);
+  return changed;
 }
 
 export async function deleteCampaignAction(id: string) {

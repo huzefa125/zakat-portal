@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { authMessage } from "@/lib/auth-problem";
 
 type Pending = { totpURI: string; backupCodes: string[] };
 
@@ -38,9 +39,7 @@ export function TwoFactorSetup() {
     setBusy(false);
     if (error || !data || data.method !== "totp") {
       setMessage(
-        error?.status === 429
-          ? "Too many attempts. Wait a few minutes and try again."
-          : "That password is not right.",
+        authMessage(error ?? { status: 400 }, "That password is not right."),
       );
       return;
     }
@@ -58,9 +57,10 @@ export function TwoFactorSetup() {
     setBusy(false);
     if (error) {
       setMessage(
-        error.status === 429
-          ? "Too many attempts. Wait a few minutes and try again."
-          : "That code is not right. Check the time on your phone and try again.",
+        authMessage(
+          error,
+          "That code is not right. Check the time on your phone and try again.",
+        ),
       );
       return;
     }
@@ -105,6 +105,8 @@ export function TwoFactorSetup() {
             name="code"
             autoComplete="one-time-code"
             inputMode="numeric"
+            data-missing="Enter the 6-digit code."
+            data-invalid="Enter the 6 numbers your app shows."
             pattern="[0-9 ]{6,7}"
             autoFocus
             required

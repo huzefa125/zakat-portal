@@ -13,6 +13,10 @@ async function priceSettings() {
       fixedCents: settings.feeFixedCents,
       platformBps: settings.platformFeeBps,
     },
+    limits: {
+      minCents: settings.minDonationCents,
+      maxCents: settings.maxDonationCents,
+    },
     prices: {
       fitrCents: settings.fitrCents,
       fidyaCents: settings.fidyaCents,
@@ -30,11 +34,12 @@ export async function DonateSection({
 }: {
   campaignSlug?: string;
 }) {
-  const { fee, prices } = await priceSettings();
+  const { fee, limits, prices } = await priceSettings();
   return (
     <DonateForm
       campaignSlug={campaignSlug}
       fee={fee}
+      limits={limits}
       prices={campaignSlug ? undefined : prices}
     />
   );

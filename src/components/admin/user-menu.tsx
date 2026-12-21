@@ -17,6 +17,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
+import { SIGN_OUT_FAILED } from "@/lib/auth-problem";
 
 function initials(name: string) {
   return (
@@ -45,7 +46,8 @@ export function UserMenu({
   const router = useRouter();
 
   async function signOut() {
-    await authClient.signOut();
+    const { error } = await authClient.signOut();
+    if (error) return window.alert(SIGN_OUT_FAILED);
     router.replace(signedOut);
     router.refresh();
   }

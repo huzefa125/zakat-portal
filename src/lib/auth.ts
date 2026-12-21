@@ -19,7 +19,7 @@ function languageOf(request?: Request) {
 }
 
 async function sendAuthMail(
-  kind: "verify" | "reset",
+  kind: "verify" | "reset" | "exists",
   to: string,
   url: string,
   request?: Request,
@@ -41,6 +41,18 @@ async function sendAuthMail(
       note: t(`${kind}Note`),
     }),
   });
+}
+
+/**
+ * Signing up with an email that has an account looks the same on the page as
+ * a new sign-up, so nobody can test which emails are registered. The owner of
+ * the address is told by email instead of waiting for a link.
+ */
+function sendExistsMail(to: string, request?: Request) {
+  const site = process.env.SITE_URL ?? "http://localhost:3000";
+  const from = request?.headers.get("referer") ?? "";
+  const page = from.startsWith(`${site}/org/`) ? "/org/login" : "/login";
+  return sendAuthMail("exists", to, `${site}${page}`, request);
 }
 
 /** Sent when an admin adds someone; the link sets their first password. */
@@ -87,6 +99,8 @@ function create() {
       minPasswordLength: 10,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+      onExistingUserSignUp: ({ user }, request) =>
+        sendExistsMail(user.email, request),
       // An invite from an admin is a reset link marked "invite=1".
       sendResetPassword: ({ user, url }, request) =>
         url.includes(encodeURIComponent("invite=1"))

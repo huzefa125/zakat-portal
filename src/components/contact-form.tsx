@@ -16,6 +16,7 @@ const errors: Record<string, string> = {
 
 export function ContactForm() {
   const t = useTranslations("Contact");
+  const problems = useTranslations("Errors");
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function ContactForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return setMessage(problems("captcha"));
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
@@ -46,7 +48,7 @@ export function ContactForm() {
       };
       setMessage(t(errors[error ?? ""] ?? "failed"));
     } catch {
-      setMessage(t("failed"));
+      setMessage(problems("noReply"));
     } finally {
       setBusy(false);
       setAttempt((n) => n + 1);
@@ -125,13 +127,17 @@ export function ContactForm() {
           className="input resize-y font-normal"
         />
       </label>
-      <Turnstile key={attempt} onToken={setToken} />
+      <Turnstile
+        key={attempt}
+        onToken={setToken}
+        failed={problems("captchaLoad")}
+      />
       {message && (
         <p role="alert" className="text-red-600">
           {message}
         </p>
       )}
-      <button className={buttonClass} disabled={busy || !token}>
+      <button className={buttonClass} disabled={busy}>
         {busy ? t("sending") : t("send")}
       </button>
     </form>

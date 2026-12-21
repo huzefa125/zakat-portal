@@ -24,6 +24,7 @@ export function RoleForm({
           Name
           <Input
             name="name"
+            data-missing="Enter a name for the role."
             required
             minLength={2}
             maxLength={40}

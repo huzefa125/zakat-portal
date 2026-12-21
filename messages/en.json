@@ -338,7 +338,11 @@
     "resetSubject": "Reset your password",
     "resetBody": "We received a request to set a new password for your account.",
     "resetButton": "Choose a new password",
-    "resetNote": "The button works for one hour. If you did not ask for this, ignore this email and your password stays the same."
+    "resetNote": "The button works for one hour. If you did not ask for this, ignore this email and your password stays the same.",
+    "existsSubject": "You already have an account",
+    "existsBody": "Someone, probably you, tried to sign up to Zakat Portal with this email address. You already have an account, so there is no need to make a new one.",
+    "existsButton": "Sign in",
+    "existsNote": "If you don't remember your password, use \"Forgot password\" on the sign-in page. If this was not you, ignore this email."
   },
   "Receipt": {
     "title": "Donation receipt",
@@ -430,6 +434,42 @@
       "jewellery": "Gold and silver coins and bars always count. Jewellery you wear counts in the Hanafi school; other schools differ.",
       "debts": "Take away debts and bills that are due now. Money owed to you counts only if you expect to get it back.",
       "scholar": "Business stock counts at its selling price today. Shares count at today's value."
+    }
+  },
+  "Errors": {
+    "required": "Fill in this field.",
+    "requiredName": "Enter your name.",
+    "requiredEmail": "Enter your email address.",
+    "requiredPassword": "Enter your password.",
+    "requiredMessage": "Write your message.",
+    "requiredAmount": "Enter an amount.",
+    "requiredNumber": "Enter a number.",
+    "choose": "Choose an option.",
+    "chooseFile": "Choose a file.",
+    "email": "Enter a full email address, like name@example.com.",
+    "url": "Enter the full web address, starting with https://.",
+    "tooShort": "Too short. Use at least {n} characters.",
+    "number": "Use numbers only.",
+    "min": "Enter {n} or more.",
+    "max": "Enter {n} or less.",
+    "decimals": "Use at most two decimal places.",
+    "invalid": "This is not in the right format. Check it and try again.",
+    "fileSize": "This file is too big. Choose one of {n} MB or less.",
+    "fileType": "This type of file can't be used. Choose a PDF, JPG or PNG.",
+    "offline": "You are offline. Check your internet connection. What you typed is still here.",
+    "linkExpired": "This link has expired or was already used. Log in, and we will email you a new one if you need it.",
+    "noReply": "We couldn't reach the server. Check your internet connection and try again.",
+    "captcha": "The security check above the button is not finished. Wait for it or complete it, then try again.",
+    "captchaLoad": "The security check could not load. Check your internet connection, turn off any ad blocker, then reload the page.",
+    "wrongLogin": "That email and password don't match. Check both and try again.",
+    "resetExpired": "This link has expired or was already used.",
+    "resetAgain": "Get a new link",
+    "amountRange": "Enter an amount between {min} and {max}.",
+    "page": {
+      "title": "This page could not load",
+      "text": "Something went wrong on our side, or the connection dropped. Try again. If it keeps happening, come back in a few minutes.",
+      "retry": "Try again",
+      "home": "Back to home"
     }
   },
   "NotFound": {
