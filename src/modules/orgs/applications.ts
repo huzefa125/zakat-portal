@@ -1,7 +1,12 @@
 import { z } from "zod";
-import type { OrgDocumentKind, OrgPersonRole } from "@/generated/prisma/client";
+import type {
+  OrgDocumentKind,
+  OrgPersonRole,
+  Prisma,
+} from "@/generated/prisma/client";
 import { checkFile, deletePrivate, uploadPrivate } from "@/lib/cloudinary";
 import { db } from "@/lib/db";
+import { allow } from "@/lib/rate-limit";
 import { seal } from "@/lib/secret-box";
 import { requireOrgMember, requireOrgUser } from "./access";
 import { notifyAdmins } from "./notify";
@@ -20,6 +25,19 @@ export async function startOrganization(input: {
 }) {
   const user = await requireOrgUser();
   if (user.organizationId) return { ok: true as const };
+  // An admin with an organization could approve it themselves. The other way
+  // round, setUserRole and admin:grant refuse organization logins.
+  const account = await db().user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { isSuperAdmin: true, roleId: true },
+  });
+  if (account.isSuperAdmin || account.roleId) {
+    return {
+      ok: false as const,
+      message:
+        "This login has admin access, so it can't run an organization. Use another email.",
+    };
+  }
   const name = input.name.trim();
   if (name.length < 2 || name.length > 200) {
     return {
@@ -180,6 +198,31 @@ export function detailsFromForm(form: FormData): DetailsInput {
   };
 }
 
+const LOCKED = "This application can't be changed now.";
+const TOO_MANY_UPLOADS = "Too many uploads. Try again in an hour.";
+/** Far more than an application needs; stops a login filling the storage. */
+export const MAX_DOCUMENTS = 20;
+export const MAX_PEOPLE = 20;
+
+/**
+ * Runs `change` only if the application can still be edited at that moment.
+ * The row is locked, so it can't be sent or approved halfway through, and two
+ * uploads at once can't both slip under a limit. Returns LOCKED otherwise.
+ */
+async function whileEditable<T>(
+  id: string,
+  change: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T | typeof LOCKED> {
+  return db().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${id} FOR UPDATE`;
+    const { status } = await tx.organization.findUniqueOrThrow({
+      where: { id },
+      select: { status: true },
+    });
+    return isEditable(status) ? change(tx) : LOCKED;
+  });
+}
+
 /** Saves the application details while it can still be changed. */
 export async function saveDetails(raw: DetailsInput) {
   const user = await requireOrgMember(["OWNER"]);
@@ -189,7 +232,7 @@ export async function saveDetails(raw: DetailsInput) {
   if (!isEditable(org.status))
     return {
       ok: false as const,
-      message: "This application can't be changed now.",
+      message: LOCKED,
     };
   const parsed = detailsSchema.safeParse(raw);
   if (!parsed.success) {
@@ -207,30 +250,32 @@ export async function saveDetails(raw: DetailsInput) {
       errors: { bankAccountNumber: "Enter the account number." },
     };
   }
-  await db().organization.update({
-    where: { id: org.id },
-    data: {
-      name: v.name,
-      country: v.country,
-      address: v.address,
-      registrationNumber: v.registrationNumber,
-      fcraNumber: v.country === "IN" ? v.fcraNumber.replace(/\s/g, "") : null,
-      charityNumber: v.country === "IN" ? null : v.charityNumber,
-      website: v.website || null,
-      phone: v.phone,
-      email: v.email.toLowerCase(),
-      bankAccountName: v.bankAccountName,
-      bankName: v.bankName,
-      bankCode: v.bankCode.toUpperCase(),
-      bankSwift: v.bankSwift || null,
-      ...(v.bankAccountNumber
-        ? {
-            bankAccountEnc: seal(v.bankAccountNumber),
-            bankAccountLast4: v.bankAccountNumber.slice(-4),
-          }
-        : {}),
-    },
+  const data = {
+    name: v.name,
+    country: v.country,
+    address: v.address,
+    registrationNumber: v.registrationNumber,
+    fcraNumber: v.country === "IN" ? v.fcraNumber.replace(/\s/g, "") : null,
+    charityNumber: v.country === "IN" ? null : v.charityNumber,
+    website: v.website || null,
+    phone: v.phone,
+    email: v.email.toLowerCase(),
+    bankAccountName: v.bankAccountName,
+    bankName: v.bankName,
+    bankCode: v.bankCode.toUpperCase(),
+    bankSwift: v.bankSwift || null,
+    ...(v.bankAccountNumber
+      ? {
+          bankAccountEnc: seal(v.bankAccountNumber),
+          bankAccountLast4: v.bankAccountNumber.slice(-4),
+        }
+      : {}),
+  };
+  const refused = await whileEditable(org.id, async (tx) => {
+    await tx.organization.update({ where: { id: org.id }, data });
+    return null;
   });
+  if (refused) return { ok: false as const, message: refused };
   return { ok: true as const };
 }
 
@@ -248,33 +293,63 @@ const cleanName = (name: string) =>
 /** Uploads one document privately. Returns an error message or null. */
 export async function addDocument(kind: string, file: File) {
   const org = await editableOrg();
-  if (!org) return "This application can't be changed now.";
+  if (!org) return LOCKED;
   if (!documentChoices(org.country).includes(kind as OrgDocumentKind))
     return "Choose the document type.";
-  // One of each kind; only "other" documents can be added more than once.
-  if (
-    kind !== "OTHER" &&
-    (await db().orgDocument.count({
-      where: { organizationId: org.id, kind: kind as OrgDocumentKind },
-    }))
-  )
-    return "This document is already uploaded. Remove it first to replace it.";
+  const problem = async (tx: Prisma.TransactionClient) => {
+    const where = { organizationId: org.id };
+    // One of each kind; only "other" documents can be added more than once.
+    if (
+      kind !== "OTHER" &&
+      (await tx.orgDocument.count({
+        where: { ...where, kind: kind as OrgDocumentKind },
+      }))
+    )
+      return "This document is already uploaded. Remove it first to replace it.";
+    if ((await tx.orgDocument.count({ where })) >= MAX_DOCUMENTS)
+      return `You can upload ${MAX_DOCUMENTS} documents at most.`;
+    return null;
+  };
+  const early = await problem(db());
+  if (early) return early;
   const checked = await checkFile(file);
   if ("error" in checked) return checked.error;
+  if (!(await allow("orgUpload", org.id))) return TOO_MANY_UPLOADS;
   const fileId = await uploadPrivate(
     file,
     `orgs/${org.id}/documents`,
     checked.ext,
   );
-  await db().orgDocument.create({
-    data: {
-      organizationId: org.id,
-      kind: kind as OrgDocumentKind,
-      fileId,
-      fileName: cleanName(file.name),
-    },
+  return keepUpload(org.id, fileId, async (tx) => {
+    // Checked again: the upload took a while.
+    const late = await problem(tx);
+    if (late) return late;
+    await tx.orgDocument.create({
+      data: {
+        organizationId: org.id,
+        kind: kind as OrgDocumentKind,
+        fileId,
+        fileName: cleanName(file.name),
+      },
+    });
+    return null;
   });
-  return null;
+}
+
+/** Saves an uploaded file's record, or deletes the file if it isn't saved. */
+async function keepUpload(
+  organizationId: string,
+  fileId: string,
+  save: (tx: Prisma.TransactionClient) => Promise<string | null>,
+) {
+  let saved = false;
+  try {
+    const error = await whileEditable(organizationId, save);
+    saved = error === null;
+    return error;
+  } finally {
+    if (!saved) await deletePrivate(fileId);
+  }
 }
 
 export async function removeDocument(id: string) {
@@ -284,35 +359,49 @@ export async function removeDocument(id: string) {
     where: { id, organizationId: org.id },
   });
   if (!doc) return;
-  await db().orgDocument.delete({ where: { id } });
-  await deletePrivate(doc.fileId);
+  const removed = await whileEditable(org.id, (tx) =>
+    tx.orgDocument.deleteMany({ where: { id } }),
+  );
+  if (removed !== LOCKED && removed.count) await deletePrivate(doc.fileId);
 }
 
 /** Adds an owner or trustee with an ID document. Returns an error message or null. */
 export async function addPerson(name: string, role: string, file: File) {
   const org = await editableOrg();
-  if (!org) return "This application can't be changed now.";
+  if (!org) return LOCKED;
   const clean = name.trim();
   if (clean.length < 2 || clean.length > 120)
     return "Enter the person's full name.";
   if (role !== "OWNER" && role !== "TRUSTEE") return "Choose owner or trustee.";
+  const problem = async (tx: Prisma.TransactionClient) =>
+    (await tx.orgPerson.count({ where: { organizationId: org.id } })) >=
+    MAX_PEOPLE
+      ? `You can add ${MAX_PEOPLE} people at most.`
+      : null;
+  const early = await problem(db());
+  if (early) return early;
   const checked = await checkFile(file);
   if ("error" in checked) return checked.error;
+  if (!(await allow("orgUpload", org.id))) return TOO_MANY_UPLOADS;
   const fileId = await uploadPrivate(
     file,
     `orgs/${org.id}/people`,
     checked.ext,
   );
-  await db().orgPerson.create({
-    data: {
-      organizationId: org.id,
-      name: clean,
-      role: role as OrgPersonRole,
-      idFileId: fileId,
-      idFileName: cleanName(file.name),
-    },
+  return keepUpload(org.id, fileId, async (tx) => {
+    const late = await problem(tx);
+    if (late) return late;
+    await tx.orgPerson.create({
+      data: {
+        organizationId: org.id,
+        name: clean,
+        role: role as OrgPersonRole,
+        idFileId: fileId,
+        idFileName: cleanName(file.name),
+      },
+    });
+    return null;
   });
-  return null;
 }
 
 export async function removePerson(id: string) {
@@ -322,16 +411,16 @@ export async function removePerson(id: string) {
     where: { id, organizationId: org.id },
   });
   if (!person) return;
-  await db().orgPerson.delete({ where: { id } });
-  await deletePrivate(person.idFileId);
+  const removed = await whileEditable(org.id, (tx) =>
+    tx.orgPerson.deleteMany({ where: { id } }),
+  );
+  if (removed !== LOCKED && removed.count) await deletePrivate(person.idFileId);
 }
 
-/** Sends the application for review. Returns an error message or null. */
-export async function submitApplication() {
-  const org = await editableOrg();
-  if (!org) return "This application can't be changed now.";
-  const full = await db().organization.findUniqueOrThrow({
-    where: { id: org.id },
+/** The sent application, or what is missing. */
+async function submit(tx: Prisma.TransactionClient, id: string) {
+  const full = await tx.organization.findUniqueOrThrow({
+    where: { id },
     include: { people: true, documents: true },
   });
   if (
@@ -353,10 +442,20 @@ export async function submitApplication() {
   const missing = requiredDocuments(full.country).filter((k) => !have.has(k));
   if (missing.length) return "Upload all the required documents first.";
 
-  await db().organization.update({
-    where: { id: full.id },
+  await tx.organization.update({
+    where: { id },
     data: { status: "SUBMITTED", submittedAt: new Date() },
   });
+  return full;
+}
+
+/** Sends the application for review. Returns an error message or null. */
+export async function submitApplication() {
+  const org = await editableOrg();
+  if (!org) return LOCKED;
+  // Checked and sent in one step, so nothing can be removed in between.
+  const full = await whileEditable(org.id, (tx) => submit(tx, org.id));
+  if (typeof full === "string") return full;
   await notifyAdmins(
     `New application: ${full.name}`,
     `${full.name} (${countryName(full.country)}) sent its application. It is ready for review.`,

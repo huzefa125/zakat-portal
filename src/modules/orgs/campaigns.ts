@@ -3,6 +3,7 @@ import { isOwnImageUrl, uploadPublicImage } from "@/lib/cloudinary";
 import { z } from "zod";
 import { isCampaignPhoto } from "@/lib/campaign-image";
 import { db } from "@/lib/db";
+import { allow } from "@/lib/rate-limit";
 import {
   pageCountFor,
   pageWindow,
@@ -221,13 +222,18 @@ export async function saveOrgCampaign(
       where: { id, organizationId: org.id },
     });
     if (!existing) return { ok: false, message: "Campaign not found." };
-    if (existing.review === "APPROVED") {
+    // Checked in the update itself: an admin may approve it at this moment,
+    // and what went live must stay what they read.
+    const { count } = await db().campaign.updateMany({
+      where: { id, organizationId: org.id, review: { not: "APPROVED" } },
+      data: { ...data, isActive: false },
+    });
+    if (!count) {
       return {
         ok: false,
         message: "This campaign is approved. Contact us to change it.",
       };
     }
-    await db().campaign.update({ where: { id }, data });
     campaignId = id;
   } else {
     const row = await db().campaign.create({
@@ -257,5 +263,7 @@ export async function uploadOrgCampaignPhoto(file: File) {
   });
   if (org.status !== "APPROVED")
     return { error: "Photos can be added once your organization is approved." };
+  if (!(await allow("orgUpload", org.id)))
+    return { error: "Too many uploads. Try again in an hour." };
   return uploadPublicImage(file, `orgs/${org.id}/campaigns`);
 }

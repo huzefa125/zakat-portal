@@ -83,7 +83,14 @@ async function User({
       label: "Last login",
       value: lastLogin ? when(lastLogin.createdAt) : "Never",
     },
-    { label: "Given", value: `${usd(user.givenCents)} in ${user.gifts} gifts` },
+    ...(user.showGiving
+      ? [
+          {
+            label: "Given",
+            value: `${usd(user.givenCents)} in ${user.gifts} gifts`,
+          },
+        ]
+      : []),
     { label: "IPs used", value: user.distinctIps.toLocaleString("en-US") },
     {
       label: "Failed logins, 30 days",
@@ -143,7 +150,7 @@ async function User({
 
       {roles && <Access user={user} roles={roles} admin={admin} />}
 
-      <Devices user={user} manage={can(admin, "users.manage")} />
+      <Devices user={user} manage={user.canSignOut} />
 
       <SectionCard icon={History} title="Login history" bodyClassName="p-0">
         {user.loginEvents.length ? (
@@ -182,33 +189,35 @@ async function User({
         )}
       </SectionCard>
 
-      <SectionCard
-        icon={HandCoins}
-        title="Latest donations"
-        bodyClassName="p-0"
-      >
-        {user.donations.length ? (
-          <ul>
-            {user.donations.map((d) => (
-              <li
-                key={d.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-3 text-sm last:border-0"
-              >
-                <span className="flex-1 truncate">{d.campaignTitle}</span>
-                <span className="text-xs text-muted-foreground">
-                  {when(d.createdAt)}
-                </span>
-                <StatusBadge status={d.status} />
-                <span className="w-24 text-right font-medium tabular-nums">
-                  {usd(d.amountCents)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="p-4 text-sm text-muted-foreground">No donations.</p>
-        )}
-      </SectionCard>
+      {user.showGiving && (
+        <SectionCard
+          icon={HandCoins}
+          title="Latest donations"
+          bodyClassName="p-0"
+        >
+          {user.donations.length ? (
+            <ul>
+              {user.donations.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-3 text-sm last:border-0"
+                >
+                  <span className="flex-1 truncate">{d.campaignTitle}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {when(d.createdAt)}
+                  </span>
+                  <StatusBadge status={d.status} />
+                  <span className="w-24 text-right font-medium tabular-nums">
+                    {usd(d.amountCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="p-4 text-sm text-muted-foreground">No donations.</p>
+          )}
+        </SectionCard>
+      )}
     </>
   );
 }
@@ -321,8 +330,7 @@ function Devices({ user, manage }: { user: UserDetail; manage: boolean }) {
         </p>
       )}
       <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-        A signed-out device can keep working for up to 5 minutes, until its
-        session cookie is checked again.
+        A signed-out device stops working at once.
       </p>
     </SectionCard>
   );

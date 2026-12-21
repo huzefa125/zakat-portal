@@ -1,8 +1,10 @@
 // Creates the main super admin login, or repairs it, on any database.
 // Safe to run again: it never makes a second account.
 //
-//   SEED_ADMIN_PASSWORD='a long password' npm run admin:seed
-//   npm run admin:seed -- other@example.org      (a different email)
+//   SEED_ADMIN_PASSWORD='a long password' npm run admin:seed -- you@example.org
+//
+// SEED_ADMIN_EMAIL can be set instead of the argument, and SEED_ADMIN_NAME
+// names a new account.
 //
 // - No account yet: creates it with SEED_ADMIN_PASSWORD (required then),
 //   already verified and a super admin.
@@ -19,20 +21,19 @@ import { hashPassword } from "better-auth/crypto";
 import { db } from "../src/lib/db";
 import { linkVerifiedDonor } from "../src/modules/donors";
 
-const DEFAULT_EMAIL = "huzafahuzafa63@gmail.com";
-const DEFAULT_NAME = "Huzefa Shaikh";
 // Same minimum as sign-up (src/lib/auth.ts).
 const MIN_PASSWORD = 10;
 
 async function main() {
-  const email = (
-    process.argv[2] ??
-    process.env.SEED_ADMIN_EMAIL ??
-    DEFAULT_EMAIL
-  )
+  // No default: whoever owns this email gets full access.
+  const email = (process.argv[2] ?? process.env.SEED_ADMIN_EMAIL ?? "")
     .trim()
     .toLowerCase();
-  const name = process.env.SEED_ADMIN_NAME?.trim() || DEFAULT_NAME;
+  if (!email.includes("@")) {
+    console.error("Usage: npm run admin:seed -- <email>");
+    process.exit(1);
+  }
+  const name = process.env.SEED_ADMIN_NAME?.trim() || "Admin";
   const password = process.env.SEED_ADMIN_PASSWORD;
 
   if (password !== undefined && password.length < MIN_PASSWORD) {
@@ -48,9 +49,18 @@ async function main() {
       id: true,
       emailVerified: true,
       twoFactorEnabled: true,
+      orgMember: { select: { id: true } },
       accounts: { where: { providerId: "credential" }, select: { id: true } },
     },
   });
+
+  // An admin with an organization could approve it themselves.
+  if (existing?.orgMember) {
+    console.error(
+      `${email} belongs to an organization, so it can't be an admin.`,
+    );
+    process.exit(1);
+  }
 
   if (!existing && !password) {
     console.error(

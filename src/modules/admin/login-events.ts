@@ -10,6 +10,12 @@ const REASONS: Record<number, string> = {
 };
 
 /**
+ * The password was right, but the authenticator code has not been given yet.
+ * Not a sign-in, and not counted as a failed one either.
+ */
+export const CODE_NEEDED = "Password correct, code needed";
+
+/**
  * Saves one sign-in attempt. Called from the auth hook, so it never throws:
  * a logging problem must not block a login.
  */
@@ -18,6 +24,8 @@ export async function recordLogin(attempt: {
   userId?: string;
   success: boolean;
   status?: number;
+  /** Replaces the reason worked out from the status. */
+  reason?: string;
   ipAddress: string | null;
   userAgent: string | null;
 }) {
@@ -40,7 +48,8 @@ export async function recordLogin(attempt: {
         success: attempt.success,
         reason: attempt.success
           ? null
-          : (REASONS[attempt.status ?? 0] ??
+          : (attempt.reason ??
+            REASONS[attempt.status ?? 0] ??
             (attempt.status ? `Error ${attempt.status}` : "Failed")),
         ipAddress: attempt.ipAddress?.slice(0, 64),
         userAgent: attempt.userAgent?.slice(0, 400),

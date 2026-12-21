@@ -15,7 +15,7 @@ import {
   type ZakatCategory,
 } from "@/modules/campaigns/categories";
 import { notifyOrg } from "@/modules/orgs/notify";
-import { requireAdmin } from "./access";
+import { isOwnOrganization, OWN_ORGANIZATION, requireAdmin } from "./access";
 
 /** Reading needs campaigns.view; every change needs campaigns.manage. */
 
@@ -263,7 +263,12 @@ export type CampaignFieldErrors = Partial<
 >;
 
 export type SaveCampaignResult =
-  | { ok: true; id: string }
+  | {
+      ok: true;
+      id: string;
+      /** For the audit log, when the campaign changed organization. */
+      moved?: { from: string | null; to: string | null };
+    }
   | { ok: false; errors: CampaignFieldErrors; message?: string };
 
 /** Reads the form fields into the shape campaignInput checks. */
@@ -313,7 +318,7 @@ export async function saveCampaign(
   id: string | null,
   raw: ReturnType<typeof campaignFromForm>,
 ): Promise<SaveCampaignResult> {
-  await requireAdmin("campaigns.manage");
+  const admin = await requireAdmin("campaigns.manage");
   const parsed = campaignInput.safeParse(raw);
   if (!parsed.success) {
     const errors: CampaignFieldErrors = {};
@@ -350,6 +355,26 @@ export async function saveCampaign(
       })
     : null;
   const organizationId = input.organizationId || null;
+  // Past gifts count for whoever the campaign belongs to now, so moving it
+  // would hand them to another organization.
+  const moving = current !== null && current.organizationId !== organizationId;
+  const hasGifts: SaveCampaignResult = {
+    ok: false,
+    errors: {
+      organizationId:
+        "This campaign has donations, so its organization can't change.",
+    },
+  };
+  if (moving && (await db().donation.count({ where: { campaignId: id } }))) {
+    return hasGifts;
+  }
+  if (
+    input.isActive &&
+    !(current?.isActive && !moving) &&
+    (await isOwnOrganization(admin, organizationId))
+  ) {
+    return { ok: false, errors: {}, message: OWN_ORGANIZATION };
+  }
   if (organizationId) {
     const org = await db().organization.findUnique({
       where: { id: organizationId },
@@ -398,7 +423,8 @@ export async function saveCampaign(
   try {
     const row = id
       ? await db().campaign.update({
-          where: { id },
+          // A gift may have started since the check above.
+          where: { id, ...(moving ? { donations: { none: {} } } : {}) },
           data: saved,
           select: { id: true },
         })
@@ -406,8 +432,21 @@ export async function saveCampaign(
     if (current && current.organizationId === saved.organizationId) {
       await tellOrgIfLiveChanged(current, saved.isActive);
     }
-    return { ok: true, id: row.id };
+    return {
+      ok: true,
+      id: row.id,
+      ...(moving
+        ? { moved: { from: current.organizationId, to: organizationId } }
+        : {}),
+    };
   } catch (error) {
+    if (
+      moving &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return hasGifts;
+    }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
@@ -421,28 +460,45 @@ export async function saveCampaign(
   }
 }
 
-/** Shows or hides a campaign on the site. */
-export async function setCampaignActive(id: string, isActive: boolean) {
-  await requireAdmin("campaigns.manage");
+/**
+ * Shows or hides a campaign on the site. Showing an organization's request
+ * also approves it, so that needs `seenAt`, the `updatedAt` of the version in
+ * the admin's list. Returns whether anything was changed.
+ */
+export async function setCampaignActive(
+  id: string,
+  isActive: boolean,
+  seenAt?: Date,
+) {
+  const admin = await requireAdmin("campaigns.manage");
   const row = await db().campaign.findUnique({
     where: { id },
     select: {
       isActive: true,
       organizationId: true,
       title: true,
+      review: true,
       organization: { select: { status: true } },
     },
   });
-  if (!row) return;
+  if (!row) return false;
   if (isActive && row.organization && row.organization.status !== "APPROVED")
-    return;
-  await db().campaign.update({
-    where: { id },
+    return false;
+  if (isActive && (await isOwnOrganization(admin, row.organizationId)))
+    return false;
+  if (isActive && row.review !== "APPROVED" && !seenAt) return false;
+  const { count } = await db().campaign.updateMany({
+    where: {
+      id,
+      ...(isActive && row.review !== "APPROVED" ? { updatedAt: seenAt } : {}),
+    },
     data: isActive
       ? { isActive, review: "APPROVED", reviewNote: null }
       : { isActive },
   });
+  if (!count) return false;
   await tellOrgIfLiveChanged(row, isActive);
+  return true;
 }
 
 /**

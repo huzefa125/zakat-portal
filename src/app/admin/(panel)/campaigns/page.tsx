@@ -275,7 +275,11 @@ async function Campaigns({
                         </Button>
                       )}
                       {manage ? (
-                        <PublishSwitch id={c.id} isActive={c.isActive} />
+                        <PublishSwitch
+                          id={c.id}
+                          isActive={c.isActive}
+                          seenAt={c.updatedAt}
+                        />
                       ) : (
                         <span className="text-xs text-muted-foreground">
                           {c.isActive ? "Yes" : "No"}

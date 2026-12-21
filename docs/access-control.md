@@ -16,10 +16,11 @@ Better Auth is configured in [src/lib/auth.ts](../src/lib/auth.ts) and served at
 
 - Passwords of at least 10 characters. Verification email on sign-up and on sign-in while unverified.
 - Password reset signs out every session.
-- A signed cookie caches the session for 5 minutes, so a revoked session can live that long.
+- A signed cookie caches the session for 5 minutes, for the site header only. `requireAdmin`, `requireOrgUser` and `currentDonor` pass `disableCookieCache`, so a revoked session stops working at once.
+- Opening a verification link proves who owns the email, not who chose the password. A browser that did not sign up (or enter the right password) is asked to set a new password, and the old one is dropped ([auth-hooks.ts](../src/lib/auth-hooks.ts)).
 - Turnstile is required on auth forms (captcha plugin).
-- Better Auth's own rate limiter is off; the route applies the shared Postgres limits (`auth` per IP, `authEmail` per address for anything that sends email).
-- Every email sign-in attempt is written to `LoginEvent` (by an auth hook, or by the route when the rate limit blocks it).
+- Better Auth's own rate limiter is off; the shared Postgres limits apply instead: `auth` per IP in the route; `signIn` per account and IP, `signInAll` per account and `emailRequest` in a hook that runs after the captcha; `authEmail` when an email is really sent.
+- Every email sign-in attempt is written to `LoginEvent`: the password step, the authenticator code step, and the first blocked attempt per IP in 10 minutes.
 
 ## Admins
 

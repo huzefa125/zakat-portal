@@ -258,6 +258,11 @@ async function Detail({
                 className="flex flex-col gap-3"
               >
                 <input type="hidden" name="id" value={org.id} />
+                <input
+                  type="hidden"
+                  name="seenAt"
+                  value={org.updatedAt.toISOString()}
+                />
                 <Textarea
                   name="note"
                   rows={3}

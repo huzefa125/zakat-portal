@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { safePath } from "@/lib/safe-path";
 import { buttonClass, Field } from "./form";
 import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
@@ -15,7 +16,7 @@ export type AuthMode = "login" | "signup" | "forgot" | "reset";
 /** Where to go afterwards: only a path on this site. */
 function destination() {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && /^\/(?![/\\])/.test(next) ? next : "/";
+  return safePath(next, window.location.origin);
 }
 
 export function AuthForm({ mode }: { mode: AuthMode }) {

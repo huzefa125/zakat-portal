@@ -2,6 +2,8 @@
 export {
   can,
   currentAdmin,
+  isOwnOrganization,
+  OWN_ORGANIZATION,
   requireAdmin,
   type AdminUser,
   type Need,

@@ -112,7 +112,7 @@ src/generated/prisma/     Prisma client output (generated, git-ignored)
 | Cloudflare  | DDoS shield, bot rules, Turnstile. The VPS firewall only accepts 80/443 from Cloudflare IPs                     |
 | Nginx       | SSL, sets `X-Real-IP` from `CF-Connecting-IP`. The app never trusts `X-Forwarded-For`                           |
 | Headers     | CSP, `X-Frame-Options: DENY`, HSTS on HTTPS, set in `next.config.ts`                                           |
-| Rate limits | `checkout` 10 per 10 min per IP; `auth` 60 per 10 min per IP; `authEmail` 6 per hour per address; `contact` 5 per hour |
+| Rate limits | `checkout` 10 per 10 min per IP; `auth` 60 per 10 min per IP; `signIn` 10 per hour per account and IP; `signInAll` 100 per hour per account; `emailRequest` 5 per hour per address and IP; `authEmail` 6 emails per hour per address and kind; `contact` 5 per hour; `orgUpload` 30 per hour per organization |
 | Captcha     | Turnstile on guest checkout, sign-in, sign-up and password reset                                               |
 | Payments    | Card data goes from the browser to Stripe's hosted page. Webhook signatures are verified                       |
 | Access      | Session and permissions checked on the server in every admin and portal read and action                        |

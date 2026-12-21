@@ -163,5 +163,11 @@ export async function uploadPublicImage(
 export function isOwnImageUrl(url: string) {
   if (!process.env.CLOUDINARY_URL) return false;
   const prefix = `https://res.cloudinary.com/${config().cloud}/image/upload/`;
-  return url.startsWith(prefix) && /^[\w./:,-]+$/.test(url);
+  // Uploads come back as <prefix>v<number>/<folder>/<id>.<ext>. Anything else
+  // after the prefix, such as "l_fetch:", is a change to the picture, and ".."
+  // leaves this account.
+  return (
+    url.startsWith(prefix) &&
+    /^v\d+\/[\w-]+(\/[\w-]+)*\.\w+$/.test(url.slice(prefix.length))
+  );
 }

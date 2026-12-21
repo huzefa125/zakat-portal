@@ -12,15 +12,15 @@ import {
 
 /** Signs one of the user's devices out. Needs users.manage (checked in the module). */
 export async function signOutDevice(userId: string, sessionId: string) {
-  await revokeUserSession(userId, sessionId);
-  await audit("user.signOutDevice", userId);
+  if (await revokeUserSession(userId, sessionId))
+    await audit("user.signOutDevice", userId);
   refresh();
 }
 
 /** Signs the user out on every device. */
 export async function signOutEverywhere(userId: string) {
-  await revokeAllUserSessions(userId);
-  await audit("user.signOutAll", userId);
+  if (await revokeAllUserSessions(userId))
+    await audit("user.signOutAll", userId);
   refresh();
 }
 

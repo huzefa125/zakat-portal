@@ -8,7 +8,8 @@ import {
   type ListParams,
 } from "@/lib/list-params";
 import { localized } from "@/modules/campaigns";
-import { requireAdmin } from "./access";
+import { can, requireAdmin, type AdminUser } from "./access";
+import { CODE_NEEDED } from "./login-events";
 
 // Users, devices and sign-in history hold personal data (IPs), so each
 // read and action checks its own permission.
@@ -93,7 +94,7 @@ const ADMIN_WHERE: Prisma.UserWhereInput = {
 };
 
 export async function listUsers(filters: UserFilters) {
-  await requireAdmin("users.view");
+  const admin = await requireAdmin("users.view");
   const where: Prisma.UserWhereInput = {};
   const and: Prisma.UserWhereInput[] = [];
   if (filters.role === "admins") and.push(ADMIN_WHERE);
@@ -141,11 +142,14 @@ export async function listUsers(filters: UserFilters) {
     db().user.count({ where }),
   ]);
 
+  // What people gave needs the donations permission as well.
+  const showGiving = can(admin, "donations.view");
   const giving = await givingByDonor(
-    users.flatMap((u) => (u.donor ? [u.donor.id] : [])),
+    showGiving ? users.flatMap((u) => (u.donor ? [u.donor.id] : [])) : [],
   );
 
   return {
+    showGiving,
     total,
     pageCount: pageCountFor(total, filters.size),
     rows: users.map((u) => ({
@@ -223,15 +227,22 @@ export async function userDetail(id: string) {
   });
   if (!user) return null;
 
-  const giving = user.donor
-    ? (await givingByDonor([user.donor.id])).get(user.donor.id)
-    : undefined;
+  const showGiving = can(admin, "donations.view");
+  const giving =
+    showGiving && user.donor
+      ? (await givingByDonor([user.donor.id])).get(user.donor.id)
+      : undefined;
   const ips = new Set(
     user.loginEvents.flatMap((e) => (e.ipAddress ? [e.ipAddress] : [])),
   );
 
+  const { donor, ...account } = user;
   return {
-    ...user,
+    ...account,
+    /** Donations are left out unless the viewer may see donations. */
+    showGiving,
+    /** Whether the viewer may sign this account's devices out. */
+    canSignOut: maySignOut(admin, user),
     /** The session the viewing owner is using, so it can be labelled. */
     viewerSessionId: admin.sessionId,
     /** False for an invited person who has not set a password yet. */
@@ -240,9 +251,12 @@ export async function userDetail(id: string) {
     gifts: giving?.gifts ?? 0,
     distinctIps: ips.size,
     failed30: user.loginEvents.filter(
-      (e) => !e.success && e.createdAt.getTime() > Date.now() - 30 * DAY,
+      (e) =>
+        !e.success &&
+        e.reason !== CODE_NEEDED &&
+        e.createdAt.getTime() > Date.now() - 30 * DAY,
     ).length,
-    donations: (user.donor?.donations ?? []).map((d) => ({
+    donations: (showGiving ? (donor?.donations ?? []) : []).map((d) => ({
       id: d.id,
       amountCents: d.amountCents,
       status: d.status,
@@ -256,9 +270,28 @@ export async function userDetail(id: string) {
 
 export type UserDetail = NonNullable<Awaited<ReturnType<typeof userDetail>>>;
 
+/** Only super admins sign another admin out; anyone may sign themselves out. */
+const maySignOut = (
+  admin: AdminUser,
+  target: { id: string; isSuperAdmin: boolean; roleId: string | null },
+) =>
+  can(admin, "users.manage") &&
+  (admin.superAdmin ||
+    target.id === admin.id ||
+    (!target.isSuperAdmin && !target.roleId));
+
+async function requireSignOut(userId: string) {
+  const admin = await requireAdmin("users.manage");
+  const target = await db().user.findUnique({
+    where: { id: userId },
+    select: { id: true, isSuperAdmin: true, roleId: true },
+  });
+  return target !== null && maySignOut(admin, target);
+}
+
 /** Signs one device out. Returns how many sessions were removed. */
 export async function revokeUserSession(userId: string, sessionId: string) {
-  await requireAdmin("users.manage");
+  if (!(await requireSignOut(userId))) return 0;
   const { count } = await db().session.deleteMany({
     where: { id: sessionId, userId },
   });
@@ -267,7 +300,7 @@ export async function revokeUserSession(userId: string, sessionId: string) {
 
 /** Signs an account out everywhere. */
 export async function revokeAllUserSessions(userId: string) {
-  await requireAdmin("users.manage");
+  if (!(await requireSignOut(userId))) return 0;
   const { count } = await db().session.deleteMany({ where: { userId } });
   return count;
 }
@@ -280,7 +313,7 @@ export async function loginStats() {
     [{ attempts: bigint; failed: bigint; ips: bigint; accounts: bigint }]
   >`
     SELECT COUNT(*) AS attempts,
-           COUNT(*) FILTER (WHERE NOT success) AS failed,
+           COUNT(*) FILTER (WHERE NOT success AND reason IS DISTINCT FROM ${CODE_NEEDED}) AS failed,
            COUNT(DISTINCT "ipAddress") AS ips,
            COUNT(DISTINCT "userId") FILTER (WHERE success) AS accounts
     FROM "LoginEvent" WHERE "createdAt" >= ${since}
@@ -298,6 +331,8 @@ export async function listLogins(filters: LoginFilters) {
   await requireAdmin("logins.view");
   const where: Prisma.LoginEventWhereInput = {};
   if (filters.result) where.success = filters.result === "success";
+  // A password step still waiting for its code is neither.
+  if (filters.result === "failed") where.NOT = { reason: CODE_NEEDED };
   if (filters.q) {
     where.OR = [
       { email: { contains: filters.q.toLowerCase() } },
@@ -358,7 +393,7 @@ export async function ipSummary(
   >`
     SELECT "ipAddress" AS ip,
            COUNT(*) AS attempts,
-           COUNT(*) FILTER (WHERE NOT success) AS failures,
+           COUNT(*) FILTER (WHERE NOT success AND reason IS DISTINCT FROM ${CODE_NEEDED}) AS failures,
            COUNT(DISTINCT email) AS accounts,
            MIN("createdAt") AS "firstSeen",
            MAX("createdAt") AS "lastSeen"

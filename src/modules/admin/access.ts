@@ -40,6 +40,25 @@ export function can(admin: AdminUser | null, need: Need) {
 }
 
 /**
+ * True when the admin also belongs to this organization. Nobody approves
+ * their own organization or puts its campaigns live.
+ */
+export async function isOwnOrganization(
+  admin: AdminUser,
+  organizationId: string | null | undefined,
+) {
+  if (!organizationId) return false;
+  return (
+    (await db().orgMember.count({
+      where: { organizationId, userId: admin.id },
+    })) > 0
+  );
+}
+
+export const OWN_ORGANIZATION =
+  "You belong to this organization, so another admin has to do this.";
+
+/**
  * The signed-in admin, or null. Access is read from the database on every
  * request (not from the session cookie), so a changed role takes effect at
  * once. Cached per request, so a page can call it from several components.
@@ -49,7 +68,11 @@ const currentSession = cache(async () => {
   // Read the headers before calling auth(): it marks this render as dynamic,
   // so `next build` never runs auth(), whose secrets exist only at runtime.
   const requestHeaders = await headers();
-  return auth().api.getSession({ headers: requestHeaders });
+  // Not from the cookie cache: signing a device out must work at once.
+  return auth().api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
 });
 
 export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
