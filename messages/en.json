@@ -332,9 +332,13 @@
   },
   "Email": {
     "verifySubject": "Verify your email",
-    "verifyBody": "Open this link to verify your email address:",
+    "verifyBody": "Welcome to Zakat Portal. Confirm that this email address is yours to finish setting up your account.",
+    "verifyButton": "Verify my email",
+    "verifyNote": "The button works for one hour. If you did not create an account, ignore this email.",
     "resetSubject": "Reset your password",
-    "resetBody": "Open this link to set a new password. If you did not ask for this, ignore this email."
+    "resetBody": "We received a request to set a new password for your account.",
+    "resetButton": "Choose a new password",
+    "resetNote": "The button works for one hour. If you did not ask for this, ignore this email and your password stays the same."
   },
   "Receipt": {
     "title": "Donation receipt",

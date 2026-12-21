@@ -2,14 +2,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { directionOf, type AppLocale } from "@/i18n/routing";
+import { escapeHtml } from "@/lib/mail-layout";
 
 const fonts: Partial<Record<AppLocale, string>> = {
   ur: "@fontsource/noto-nastaliq-urdu/files/noto-nastaliq-urdu-arabic-400-normal.woff2",
   ar: "@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2",
 };
-
-export const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function fontCss(locale: AppLocale) {
   const file = fonts[locale];

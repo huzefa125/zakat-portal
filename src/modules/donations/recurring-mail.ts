@@ -1,11 +1,10 @@
-import { directionOf } from "@/i18n/routing";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
+import { mailLayout } from "@/lib/mail-layout";
 import { formatUsd } from "@/lib/money";
 import type { RecurringNotice } from "@/lib/queue";
 import { toLocale, translatorFor } from "@/lib/translate";
 import { organisation, RECEIPT_TIME_ZONE } from "./receipt";
-import { escapeHtml } from "./receipt-pdf";
 
 /** Notices that no longer make sense once the gift has moved on. */
 function stale(kind: RecurringNotice["kind"], status: string) {
@@ -33,7 +32,6 @@ export async function sendRecurringNotice(
   const categories = await translatorFor(locale, "Categories");
   const org = organisation();
   const site = process.env.SITE_URL || "http://localhost:3000";
-  const link = `${site}/my-donations`;
   const values = {
     amount: formatUsd(gift.amountCents, locale),
     destination: gift.category
@@ -47,20 +45,20 @@ export async function sendRecurringNotice(
       : "",
   };
 
-  const greeting = t("email.greeting", { name: gift.donor.name });
-  const body = t(`email.${notice.kind}.body`, values);
-  const manage = t("email.manage");
-  const html = [
-    `<p>${escapeHtml(greeting)}</p>`,
-    `<p>${escapeHtml(body)}</p>`,
-    `<p><a href="${escapeHtml(link)}">${escapeHtml(manage)}</a></p>`,
-    `<p><bdi>${escapeHtml(org.name)}</bdi></p>`,
-  ].join("");
+  const subject = t(`email.${notice.kind}.subject`);
   await deliver({
     to: gift.donor.email,
-    subject: t(`email.${notice.kind}.subject`),
-    text: `${greeting}\n\n${body}\n\n${manage}: ${link}\n\n${org.name}`,
-    html: `<div dir="${directionOf(locale)}">${html}</div>`,
+    subject,
+    ...mailLayout({
+      locale,
+      heading: subject,
+      paragraphs: [
+        t("email.greeting", { name: gift.donor.name }),
+        t(`email.${notice.kind}.body`, values),
+      ],
+      button: { label: t("email.manage"), url: `${site}/my-donations` },
+      footer: org.name,
+    }),
   });
   return "sent" as const;
 }

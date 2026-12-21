@@ -5,6 +5,7 @@ import { linkVerifiedDonor } from "@/modules/donors";
 import { afterAuth, beforeAuth, loginLog } from "./auth-hooks";
 import { db } from "./db";
 import { sendMail } from "./mail";
+import { mailLayout } from "./mail-layout";
 import { requireSafeSettings } from "./production-check";
 import { allow } from "./rate-limit";
 import { ipHeader } from "./request";
@@ -27,11 +28,18 @@ async function sendAuthMail(
   // sent work, and an error would show that the account exists.
   if (request && !(await allow("authEmail", `${kind}:${to.toLowerCase()}`)))
     return;
-  const t = await translatorFor(languageOf(request), "Email");
+  const locale = languageOf(request);
+  const t = await translatorFor(locale, "Email");
   await sendMail({
     to,
     subject: t(`${kind}Subject`),
-    text: `${t(`${kind}Body`)}\n\n${url}`,
+    ...mailLayout({
+      locale,
+      heading: t(`${kind}Subject`),
+      paragraphs: [t(`${kind}Body`)],
+      button: { label: t(`${kind}Button`), url },
+      note: t(`${kind}Note`),
+    }),
   });
 }
 
@@ -44,20 +52,18 @@ async function sendInviteMail(
   // Admins send invites from the server, without a request. Anything else is a
   // visitor who put the invite mark on a reset link.
   if (request && !(await allow("authEmail", `reset:${user.email}`))) return;
-  const site = process.env.SITE_URL ?? "http://localhost:3000";
   await sendMail({
     to: user.email,
     subject: "You have been invited to Zakat Portal",
-    text: [
-      `Assalamu alaikum ${user.name},`,
-      "",
-      "An account has been made for you on Zakat Portal. Open this link to choose your password:",
-      "",
-      url,
-      "",
-      'The link works for one hour. If it has expired, use "Forgot password" with this email address:',
-      `${site}/forgot-password`,
-    ].join("\n"),
+    ...mailLayout({
+      heading: "You have been invited",
+      paragraphs: [
+        `Assalamu alaikum ${user.name},`,
+        "An account has been made for you on Zakat Portal. Choose a password to start using it.",
+      ],
+      button: { label: "Choose your password", url },
+      note: 'The button works for one hour. If it has expired, use "Forgot password" on the login page with this email address.',
+    }),
   });
 }
 
