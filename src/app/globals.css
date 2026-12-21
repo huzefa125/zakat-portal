@@ -355,7 +355,7 @@ html:lang(en) .drop-cap::first-letter {
     }
   }
   .input {
-    @apply focus:border-forest focus:ring-lime/60 w-full rounded-none border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4;
+    @apply focus:border-forest focus:ring-lime/60 w-full rounded-none border border-black/15 bg-white px-4 py-3 text-base outline-none focus:ring-4 aria-invalid:border-red-600 aria-invalid:ring-4 aria-invalid:ring-red-600/15;
   }
   .chip {
     @apply hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest cursor-pointer rounded-none border border-black/15 bg-white px-3 py-2.5 text-center font-medium transition aria-pressed:text-white;
@@ -402,4 +402,13 @@ html:lang(en) .drop-cap::first-letter {
         calc(30% + var(--i, 0) * 4%);
     }
   }
+}
+
+/* The message the form guard puts under a field (form-guard.tsx). */
+.field-problem {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #dc2626;
 }

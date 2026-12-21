@@ -12,6 +12,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { directionOf, routing, type AppLocale } from "@/i18n/routing";
 import { SiteFooter } from "@/components/site-footer";
+import { SiteFormGuard } from "@/components/site-form-guard";
 import { SiteNav } from "@/components/site-nav";
 import "../globals.css";
 
@@ -86,6 +87,7 @@ export default async function RootLayout({
           <SiteNav />
           {children}
           <SiteFooter />
+          <SiteFormGuard />
         </NextIntlClientProvider>
       </body>
     </html>

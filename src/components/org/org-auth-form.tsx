@@ -1,6 +1,5 @@
 "use client";
 
-import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { authMessage, CAPTCHA } from "@/lib/auth-problem";
 
 /** Sign in, or create a login for a new organization (email must be verified). */
 export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -18,17 +18,13 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const formRef = useScrollToError(message);
-  const { errors, formProps } = useFieldErrors(null, {
-    name: "Enter your name.",
-    email: "Enter your email.",
-    password: "Enter your password.",
-  });
   const [sent, setSent] = useState("");
   const onToken = useCallback((value: string) => setToken(value), []);
   const router = useRouter();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return setMessage(CAPTCHA);
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
@@ -48,13 +44,14 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       setMessage(
-        error.status === 422 || error.code === "USER_ALREADY_EXISTS"
-          ? "An account with this email already exists. Sign in instead."
-          : error.code === "PASSWORD_TOO_SHORT"
-            ? "Use at least 10 characters for the password."
-            : error.status === 429
-              ? "Too many attempts. Wait a few minutes and try again."
+        authMessage(
+          error,
+          error.status === 422 || error.code === "USER_ALREADY_EXISTS"
+            ? "An account with this email already exists. Sign in instead."
+            : error.code === "PASSWORD_TOO_SHORT"
+              ? "Use at least 10 characters for the password."
               : "Could not create the account. Check the details and try again.",
+        ),
       );
     } else {
       const { data, error } = await authClient.signIn.email({
@@ -73,11 +70,10 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       setMessage(
-        error.status === 403
-          ? "Verify your email first: we just sent you a new link."
-          : error.status === 429
-            ? "Too many attempts. Wait a few minutes and try again."
-            : "That email and password don't match.",
+        authMessage(
+          error,
+          "That email and password don't match. Check both and try again.",
+        ),
       );
     }
     // A Turnstile token works once, so get a fresh one.
@@ -88,12 +84,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
   if (sent) return <CheckInbox email={sent} />;
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={submit}
-      {...formProps}
-      className="flex flex-col gap-4"
-    >
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       {mode === "signup" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Your name</Label>
@@ -103,14 +94,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
             autoComplete="name"
             required
             maxLength={120}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name && "name-error"}
           />
-          {errors.name && (
-            <p id="name-error" className="text-xs text-destructive">
-              {errors.name}
-            </p>
-          )}
         </div>
       )}
       <div className="flex flex-col gap-2">
@@ -121,14 +105,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           type="email"
           autoComplete="username"
           required
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errors.email && "email-error"}
         />
-        {errors.email && (
-          <p id="email-error" className="text-xs text-destructive">
-            {errors.email}
-          </p>
-        )}
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -149,15 +126,8 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           minLength={mode === "signup" ? 10 : undefined}
           required
-          aria-invalid={Boolean(errors.password)}
-          aria-describedby={errors.password && "password-error"}
         />
-        {errors.password && (
-          <p id="password-error" className="text-xs text-destructive">
-            {errors.password}
-          </p>
-        )}
-        {mode === "signup" && !errors.password && (
+        {mode === "signup" && (
           <p className="text-xs text-muted-foreground">
             At least 10 characters.
           </p>
@@ -169,7 +139,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           {message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={busy || !token}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {busy
           ? "Please wait..."
           : mode === "signup"
@@ -208,7 +178,10 @@ function CheckInbox({ email }: { email: string }) {
         ? "Sent again. It can take a minute to arrive."
         : error.status === 429
           ? "Too many emails sent to this address. Try again in an hour."
-          : "Could not send the email. Try again in a moment.",
+          : authMessage(
+              error,
+              "Could not send the email. Try again in a moment.",
+            ),
     );
   }
 
@@ -219,7 +192,15 @@ function CheckInbox({ email }: { email: string }) {
         Open it to continue with your organization&apos;s application.
       </p>
       <p className="text-sm text-muted-foreground">
-        Not there? Look in your spam folder, or send it again.
+        Not there? Look in your spam folder, or send it again. If you already
+        have an account,{" "}
+        <Link
+          href="/org/login"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          sign in
+        </Link>{" "}
+        instead.
       </p>
       <Button
         type="button"

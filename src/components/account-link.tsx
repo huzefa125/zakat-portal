@@ -34,13 +34,16 @@ function PersonIcon() {
  */
 export function AccountLink({ asPill = false }: { asPill?: boolean }) {
   const t = useTranslations("Nav");
+  const problems = useTranslations("Errors");
   const { data: session } = authClient.useSession();
   const router = useRouter();
   const dir = directionOf(useLocale() as AppLocale);
   const plain = "cursor-pointer text-black/70 hover:text-black";
 
   async function logOut() {
-    await authClient.signOut();
+    const { error } = await authClient.signOut();
+    // Still signed in: never look as if it worked, on a shared computer.
+    if (error) return window.alert(problems("noReply"));
     router.push("/");
   }
 

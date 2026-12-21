@@ -22,6 +22,7 @@ import type { OrgCampaign } from "@/modules/orgs";
 import { FormSelect } from "@/components/form-select";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import { NO_REPLY, orProblem } from "@/lib/or-problem";
 import { keepValues } from "./keep-values";
 
 /** The request form: title, story, type, category, goal and a photo. */
@@ -34,7 +35,10 @@ export function OrgCampaignForm({
   types: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
-    saveCampaignAction.bind(null, campaign?.id ?? null),
+    orProblem(saveCampaignAction.bind(null, campaign?.id ?? null), {
+      ok: false,
+      message: NO_REPLY,
+    }),
     null,
   );
   const { errors, stale, formProps } = useFieldErrors(state, {

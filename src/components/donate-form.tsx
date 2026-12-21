@@ -44,8 +44,6 @@ const kindOf = (type: GiftType | null): Kind =>
 
 const messageKeys: Record<string, string> = {
   PRICE_CHANGED: "priceChanged",
-  AMOUNT_OUT_OF_RANGE: "outOfRange",
-  CAPTCHA_FAILED: "captcha",
   TOO_MANY_REQUESTS: "tooMany",
   PAYMENTS_NOT_CONFIGURED: "unavailable",
 };
@@ -53,14 +51,18 @@ const messageKeys: Record<string, string> = {
 export function DonateForm({
   campaignSlug,
   fee,
+  limits,
   prices,
 }: {
   campaignSlug?: string;
   fee: FeeRates;
+  /** The smallest and largest gift taken. */
+  limits: { minCents: number; maxCents: number };
   /** Shown only on the general donate page: Fitr, Fidya and Kaffarah. */
   prices?: GiftPrices;
 }) {
   const t = useTranslations("Donate");
+  const problems = useTranslations("Errors");
   const locale = useLocale();
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
@@ -175,9 +177,9 @@ export function DonateForm({
         return;
       }
       if (result.error === "CHECKOUT_CONFLICT") saveCheckout(null);
-      setError(result.error);
+      setError(result.error ?? "SERVER_ERROR");
     } catch {
-      setError("SERVER_ERROR");
+      setError("NO_REPLY");
     }
     setBusy(false);
     setAttempt((n) => n + 1);
@@ -357,7 +359,9 @@ export function DonateForm({
                 <input
                   type="number"
                   inputMode="decimal"
-                  min="1"
+                  name="amount"
+                  min={limits.minCents / 100}
+                  max={limits.maxCents / 100}
                   step="0.01"
                   required
                   value={amount}
@@ -464,7 +468,11 @@ export function DonateForm({
       </section>
 
       <div className="flex flex-col gap-4">
-        <Turnstile key={attempt} onToken={setToken} />
+        <Turnstile
+          key={attempt}
+          onToken={setToken}
+          failed={problems("captchaLoad")}
+        />
         {error === "LOGIN_REQUIRED" ? (
           <p
             role="alert"
@@ -480,13 +488,19 @@ export function DonateForm({
           </p>
         ) : error ? (
           <p role="alert" className="text-red-600">
-            {t(messageKeys[error] ?? "failed")}
+            {error === "CAPTCHA_FAILED"
+              ? problems("captcha")
+              : error === "NO_REPLY"
+                ? problems("noReply")
+                : error === "AMOUNT_OUT_OF_RANGE"
+                  ? problems("amountRange", {
+                      min: formatUsd(limits.minCents, locale),
+                      max: formatUsd(limits.maxCents, locale),
+                    })
+                  : t(messageKeys[error] ?? "failed")}
           </p>
         ) : null}
-        <button
-          className={buttonClass}
-          disabled={busy || !cents || (isMonthly && !user)}
-        >
+        <button className={buttonClass} disabled={busy || (isMonthly && !user)}>
           {busy ? t("working") : t(isMonthly ? "startMonthly" : "continue")}
         </button>
         <LegalNotice kind="donate" />
