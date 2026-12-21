@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
+import { mailLayout } from "@/lib/mail-layout";
 
 const site = () => process.env.SITE_URL || "http://localhost:3000";
 
@@ -29,7 +30,14 @@ export async function notifyAdmins(subject: string, text: string) {
     await sendMail({
       to: admins.map((a) => a.email),
       subject: `[Zakat Portal] ${subject}`,
-      text: `${text}\n\n${site()}/admin/organizations`,
+      ...mailLayout({
+        heading: subject,
+        paragraphs: text.split(/\n{2,}/),
+        button: {
+          label: "Review in the admin panel",
+          url: `${site()}/admin/organizations`,
+        },
+      }),
     });
   } catch (error) {
     console.error(`Admin email "${subject}" failed`, error);
@@ -57,7 +65,11 @@ export async function notifyOrg(
     await sendMail({
       to,
       subject: `Zakat Portal: ${subject}`,
-      text: `${text}\n\nOpen your portal: ${site()}/org`,
+      ...mailLayout({
+        heading: subject,
+        paragraphs: text.split(/\n{2,}/),
+        button: { label: "Open your portal", url: `${site()}/org` },
+      }),
     });
   } catch (error) {
     console.error(`Organization email "${subject}" failed`, error);

@@ -1,11 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { directionOf } from "@/i18n/routing";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
+import { mailLayout } from "@/lib/mail-layout";
 import { formatUsd } from "@/lib/money";
 import { QUEUES } from "@/lib/queue";
 import { toLocale, translatorFor } from "@/lib/translate";
-import { escapeHtml, renderReceiptPdf } from "./receipt-pdf";
+import { renderReceiptPdf } from "./receipt-pdf";
 
 const CLAIM_MS = 10 * 60 * 1000;
 
@@ -39,32 +39,33 @@ export async function buildReceipt(
     timeZone: RECEIPT_TIME_ZONE,
   }).format(donation.paidAt ?? donation.createdAt);
 
+  const rows: [string, string][] = [
+    [t("receiptNumber"), donation.id],
+    [t("date"), date],
+    [t("donor"), donation.donorName],
+    donation.giftType && donation.giftQuantity
+      ? [
+          t("giftKind"),
+          t(`giftType.${donation.giftType}`, {
+            count: donation.giftQuantity,
+          }),
+        ]
+      : [t("campaign"), titles?.[locale] || titles?.en || t("general")],
+    [t("gift"), formatUsd(donation.amountCents, locale)],
+    ...(donation.feeCoveredCents
+      ? [
+          [t("fee"), formatUsd(donation.feeCoveredCents, locale)] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
+    [t("total"), formatUsd(total, locale)],
+  ];
   const pdf = await render(locale, {
     title: t("title"),
     organisation: `${org.name} · EIN ${org.ein}`,
-    rows: [
-      [t("receiptNumber"), donation.id],
-      [t("date"), date],
-      [t("donor"), donation.donorName],
-      donation.giftType && donation.giftQuantity
-        ? [
-            t("giftKind"),
-            t(`giftType.${donation.giftType}`, {
-              count: donation.giftQuantity,
-            }),
-          ]
-        : [t("campaign"), titles?.[locale] || titles?.en || t("general")],
-      [t("gift"), formatUsd(donation.amountCents, locale)],
-      ...(donation.feeCoveredCents
-        ? [
-            [t("fee"), formatUsd(donation.feeCoveredCents, locale)] as [
-              string,
-              string,
-            ],
-          ]
-        : []),
-      [t("total"), formatUsd(total, locale)],
-    ],
+    rows,
     statement: t("statement"),
   });
 
@@ -76,8 +77,13 @@ export async function buildReceipt(
     mail: {
       to: donation.donor.email,
       subject: t("subject", { organisation: org.name }),
-      text: `${greeting}\n\n${body}\n\n${org.name}`,
-      html: `<div dir="${directionOf(locale)}"><p>${escapeHtml(greeting)}</p><p>${escapeHtml(body)}</p><p><bdi>${escapeHtml(org.name)}</bdi></p></div>`,
+      ...mailLayout({
+        locale,
+        heading: t("title"),
+        paragraphs: [greeting, body],
+        rows,
+        footer: org.name,
+      }),
     },
   };
 }
