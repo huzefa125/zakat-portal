@@ -37,6 +37,7 @@ export function FormSelect({
   invalid,
   className,
   "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
 }: {
   id?: string;
   name: string;
@@ -51,6 +52,7 @@ export function FormSelect({
   invalid?: boolean;
   className?: string;
   "aria-label"?: string;
+  "aria-describedby"?: string;
 }) {
   const [inner, setInner] = useState(defaultValue);
   const [missing, setMissing] = useState(false);
@@ -101,6 +103,7 @@ export function FormSelect({
         <SelectTrigger
           id={id}
           aria-label={ariaLabel}
+          aria-describedby={describedBy}
           aria-invalid={invalid || missing || undefined}
           className={cn("w-full", className)}
         >
@@ -108,7 +111,9 @@ export function FormSelect({
         </SelectTrigger>
         <SelectContent
           position="popper"
-          className="max-h-72 w-(--radix-select-trigger-width)"
+          // Room for the sticky header, so the list never opens over it.
+          collisionPadding={{ top: 72, bottom: 8 }}
+          className="max-h-[min(18rem,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width)"
         >
           {options.map((o) => (
             <SelectItem

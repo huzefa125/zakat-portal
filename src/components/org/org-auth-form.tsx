@@ -1,5 +1,6 @@
 "use client";
 
+import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,11 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const formRef = useScrollToError(message);
+  const { errors, formProps } = useFieldErrors(null, {
+    name: "Enter your name.",
+    email: "Enter your email.",
+    password: "Enter your password.",
+  });
   const [sent, setSent] = useState("");
   const onToken = useCallback((value: string) => setToken(value), []);
   const router = useRouter();
@@ -82,7 +88,12 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
   if (sent) return <CheckInbox email={sent} />;
 
   return (
-    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      {...formProps}
+      className="flex flex-col gap-4"
+    >
       {mode === "signup" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Your name</Label>
@@ -92,7 +103,14 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
             autoComplete="name"
             required
             maxLength={120}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name && "name-error"}
           />
+          {errors.name && (
+            <p id="name-error" className="text-xs text-destructive">
+              {errors.name}
+            </p>
+          )}
         </div>
       )}
       <div className="flex flex-col gap-2">
@@ -103,7 +121,14 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           type="email"
           autoComplete="username"
           required
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email && "email-error"}
         />
+        {errors.email && (
+          <p id="email-error" className="text-xs text-destructive">
+            {errors.email}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -124,8 +149,15 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           minLength={mode === "signup" ? 10 : undefined}
           required
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password && "password-error"}
         />
-        {mode === "signup" && (
+        {errors.password && (
+          <p id="password-error" className="text-xs text-destructive">
+            {errors.password}
+          </p>
+        )}
+        {mode === "signup" && !errors.password && (
           <p className="text-xs text-muted-foreground">
             At least 10 characters.
           </p>
