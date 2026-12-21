@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { bankCodeLabel } from "@/modules/orgs/rules";
 import { keepValues } from "./keep-values";
@@ -39,13 +40,24 @@ function Field({
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
+        <p id={`${htmlFor}-error`} className="text-xs text-destructive">
+          {error}
+        </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   );
 }
+
+/** Marks a field red and ties it to its message in `Field`. */
+function invalidProps(id: string, error?: string) {
+  return error
+    ? { "aria-invalid": true, "aria-describedby": `${id}-error` }
+    : {};
+}
+
+const CHOOSE_FILE = "Choose a file.";
 
 function Result({ state, okText }: { state: FormMessage; okText?: string }) {
   if (!state) return null;
@@ -69,25 +81,47 @@ export function StartForm({ countries }: { countries: readonly Country[] }) {
     null,
   );
   const ref = useScrollToError(state);
+  const { errors, stale, formProps } = useFieldErrors(state, {
+    name: "Enter your organization's legal name.",
+    country: "Choose the country your organization is registered in.",
+  });
   return (
-    <form ref={ref} action={action} className="flex max-w-md flex-col gap-4">
-      <Field label="Legal name of the organization" htmlFor="name">
-        <Input id="name" name="name" required maxLength={200} />
+    <form
+      ref={ref}
+      onSubmit={keepValues(action)}
+      {...formProps}
+      className="flex max-w-md flex-col gap-4"
+    >
+      <Field
+        label="Legal name of the organization"
+        htmlFor="name"
+        error={errors.name}
+      >
+        <Input
+          id="name"
+          name="name"
+          required
+          maxLength={200}
+          {...invalidProps("name", errors.name)}
+        />
       </Field>
       <Field
         label="Country of registration"
         htmlFor="country"
+        error={errors.country}
         hint="This decides how your organization is paid and which documents we need. It can't be changed later."
       >
         <FormSelect
           id="country"
           name="country"
           required
+          invalid={Boolean(errors.country)}
+          aria-describedby={errors.country && "country-error"}
           placeholder="Choose a country"
           options={countries.map((c) => ({ value: c.code, label: c.name }))}
         />
       </Field>
-      <Result state={state} />
+      {!stale && <Result state={state} />}
       <Button type="submit" className="w-fit" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} Start application
       </Button>
@@ -113,6 +147,20 @@ export type DetailsValues = {
   bankSwift: string | null;
 };
 
+const DETAILS_MISSING = {
+  name: "Enter the legal name.",
+  address: "Enter the full registered address.",
+  registrationNumber: "Enter the registration number.",
+  fcraNumber: "Enter your 9-digit FCRA registration number.",
+  charityNumber: "Enter your charity or tax registration number.",
+  email: "Enter a valid email.",
+  phone: "Enter a phone number.",
+  bankAccountName: "Enter the name on the bank account.",
+  bankName: "Enter the bank's name.",
+  bankAccountNumber: "Enter the account number.",
+  bankCode: "Enter the bank code.",
+};
+
 /** Legal details. India asks for the FCRA number, other countries a charity number. */
 export function DetailsForm({
   values,
@@ -125,12 +173,13 @@ export function DetailsForm({
 }) {
   const [state, action, pending] = useActionState(saveDetailsAction, null);
   const [country, setCountry] = useState(values.country);
-  const errors = state?.errors ?? {};
+  const { errors, stale, formProps } = useFieldErrors(state, DETAILS_MISSING);
   const ref = useScrollToError(state);
   return (
     <form
       ref={ref}
       onSubmit={keepValues(action)}
+      {...formProps}
       className="flex flex-col gap-4"
     >
       <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
@@ -141,6 +190,7 @@ export function DetailsForm({
             defaultValue={values.name}
             maxLength={200}
             required
+            {...invalidProps("name", errors.name)}
           />
         </Field>
         <Field label="Country" htmlFor="country" error={errors.country}>
@@ -149,6 +199,7 @@ export function DetailsForm({
             name="country"
             disabled={disabled}
             invalid={Boolean(errors.country)}
+            aria-describedby={errors.country && "country-error"}
             value={country}
             onValueChange={setCountry}
             options={countries.map((c) => ({ value: c.code, label: c.name }))}
@@ -167,6 +218,7 @@ export function DetailsForm({
               defaultValue={values.address}
               maxLength={500}
               required
+              {...invalidProps("address", errors.address)}
             />
           </Field>
         </div>
@@ -182,6 +234,7 @@ export function DetailsForm({
             defaultValue={values.registrationNumber}
             maxLength={100}
             required
+            {...invalidProps("registrationNumber", errors.registrationNumber)}
           />
         </Field>
         {country === "IN" ? (
@@ -198,6 +251,7 @@ export function DetailsForm({
               defaultValue={values.fcraNumber ?? ""}
               maxLength={12}
               required
+              {...invalidProps("fcraNumber", errors.fcraNumber)}
             />
           </Field>
         ) : (
@@ -212,6 +266,7 @@ export function DetailsForm({
               defaultValue={values.charityNumber ?? ""}
               maxLength={100}
               required
+              {...invalidProps("charityNumber", errors.charityNumber)}
             />
           </Field>
         )}
@@ -227,6 +282,7 @@ export function DetailsForm({
             type="email"
             defaultValue={values.email}
             required
+            {...invalidProps("email", errors.email)}
           />
         </Field>
         <Field label="Phone" htmlFor="phone" error={errors.phone}>
@@ -237,6 +293,7 @@ export function DetailsForm({
             defaultValue={values.phone}
             maxLength={30}
             required
+            {...invalidProps("phone", errors.phone)}
           />
         </Field>
         <Field
@@ -251,6 +308,7 @@ export function DetailsForm({
             placeholder="https://"
             defaultValue={values.website ?? ""}
             maxLength={200}
+            {...invalidProps("website", errors.website)}
           />
         </Field>
       </fieldset>
@@ -277,6 +335,7 @@ export function DetailsForm({
             defaultValue={values.bankAccountName}
             maxLength={200}
             required
+            {...invalidProps("bankAccountName", errors.bankAccountName)}
           />
         </Field>
         <Field label="Bank name" htmlFor="bankName" error={errors.bankName}>
@@ -286,6 +345,7 @@ export function DetailsForm({
             defaultValue={values.bankName}
             maxLength={200}
             required
+            {...invalidProps("bankName", errors.bankName)}
           />
         </Field>
         <Field
@@ -305,6 +365,7 @@ export function DetailsForm({
             inputMode="text"
             maxLength={40}
             required={!values.bankAccountLast4}
+            {...invalidProps("bankAccountNumber", errors.bankAccountNumber)}
           />
         </Field>
         <Field
@@ -318,6 +379,7 @@ export function DetailsForm({
             defaultValue={values.bankCode}
             maxLength={40}
             required
+            {...invalidProps("bankCode", errors.bankCode)}
           />
         </Field>
         <Field
@@ -331,6 +393,7 @@ export function DetailsForm({
             name="bankSwift"
             defaultValue={values.bankSwift ?? ""}
             maxLength={11}
+            {...invalidProps("bankSwift", errors.bankSwift)}
           />
         </Field>
       </fieldset>
@@ -339,7 +402,7 @@ export function DetailsForm({
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="animate-spin" />} Save details
           </Button>
-          <Result state={state} okText="Saved." />
+          {!stale && <Result state={state} okText="Saved." />}
         </div>
       )}
     </form>
@@ -358,14 +421,25 @@ function useResetOnSuccess(state: FormMessage) {
 export function AddPersonForm() {
   const [state, action, pending] = useActionState(addPersonAction, null);
   const ref = useResetOnSuccess(state);
+  const { errors, stale, formProps } = useFieldErrors(state, {
+    name: "Enter the person's full name.",
+    file: CHOOSE_FILE,
+  });
   return (
     <form
       ref={ref}
-      action={action}
-      className="grid gap-3 sm:grid-cols-[1fr_9rem_1fr_auto] sm:items-end"
+      onSubmit={keepValues(action)}
+      {...formProps}
+      className="grid gap-3 sm:grid-cols-[1fr_9rem_1fr_auto] sm:items-start"
     >
-      <Field label="Full name" htmlFor="person-name">
-        <Input id="person-name" name="name" required maxLength={120} />
+      <Field label="Full name" htmlFor="person-name" error={errors.name}>
+        <Input
+          id="person-name"
+          name="name"
+          required
+          maxLength={120}
+          {...invalidProps("person-name", errors.name)}
+        />
       </Field>
       <Field label="Role" htmlFor="person-role">
         <FormSelect
@@ -378,20 +452,27 @@ export function AddPersonForm() {
           ]}
         />
       </Field>
-      <Field label="ID document" htmlFor="person-file">
+      <Field label="ID document" htmlFor="person-file" error={errors.file}>
         <Input
           id="person-file"
           name="file"
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           required
+          {...invalidProps("person-file", errors.file)}
         />
       </Field>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button
+        type="submit"
+        variant="outline"
+        // Level with the inputs, below the label line.
+        className="sm:mt-5"
+        disabled={pending}
+      >
         {pending && <Loader2 className="animate-spin" />} Add
       </Button>
       <div className="sm:col-span-4">
-        <Result state={state} okText="Added." />
+        {!stale && <Result state={state} okText="Added." />}
       </div>
     </form>
   );
@@ -408,11 +489,15 @@ export function AddDocumentForm({
 }) {
   const [state, action, pending] = useActionState(addDocumentAction, null);
   const ref = useResetOnSuccess(state);
+  const { errors, stale, formProps } = useFieldErrors(state, {
+    file: CHOOSE_FILE,
+  });
   return (
     <form
       ref={ref}
-      action={action}
-      className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      onSubmit={keepValues(action)}
+      {...formProps}
+      className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
     >
       <Field label="Document" htmlFor="doc-kind">
         <FormSelect
@@ -424,20 +509,31 @@ export function AddDocumentForm({
           options={choices}
         />
       </Field>
-      <Field label="File (PDF, JPG or PNG, up to 5 MB)" htmlFor="doc-file">
+      <Field
+        label="File (PDF, JPG or PNG, up to 5 MB)"
+        htmlFor="doc-file"
+        error={errors.file}
+      >
         <Input
           id="doc-file"
           name="file"
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           required
+          {...invalidProps("doc-file", errors.file)}
         />
       </Field>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button
+        type="submit"
+        variant="outline"
+        // Level with the inputs, below the label line.
+        className="sm:mt-5"
+        disabled={pending}
+      >
         {pending && <Loader2 className="animate-spin" />} Upload
       </Button>
       <div className="sm:col-span-3">
-        <Result state={state} okText="Uploaded." />
+        {!stale && <Result state={state} okText="Uploaded." />}
       </div>
     </form>
   );
