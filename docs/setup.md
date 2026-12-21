@@ -111,7 +111,8 @@ The seed sets the guest threshold to $500. Give more than that as a guest and th
 
 | Variable         | Used for                                                                                                           |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `CLOUDINARY_URL` | `cloudinary://<key>:<secret>@<cloud>`. Campaign photos and private organization documents. Also read at build time |
+| `CLOUDINARY_URL` | `cloudinary://<key>:<secret>@<cloud>`. Campaign photos and private organization documents. Also read at build time, unless `CLOUDINARY_CLOUD_NAME` is set |
+| `CLOUDINARY_CLOUD_NAME` | Just the cloud name, for Docker builds, so the API secret is not left in the image |
 | `ORG_BANK_KEY`   | 32 random bytes, base64. Encrypts organizations' bank account numbers. **Losing it makes stored numbers unreadable** |
 
 ### Infrastructure

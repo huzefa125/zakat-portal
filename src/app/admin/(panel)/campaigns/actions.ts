@@ -24,15 +24,29 @@ export async function saveCampaignAction(
 ): Promise<CampaignFormState> {
   const result = await saveCampaign(id, campaignFromForm(form));
   if (!result.ok) return result;
-  await audit(id ? "campaign.update" : "campaign.create", result.id);
+  await audit(
+    id ? "campaign.update" : "campaign.create",
+    result.id,
+    result.moved
+      ? {
+          organizationFrom: result.moved.from,
+          organizationTo: result.moved.to,
+        }
+      : undefined,
+  );
   updateTag(CAMPAIGNS_TAG);
   if (!id) redirect(`/admin/campaigns/${result.id}?created=1`);
   return { ...result, savedAt: Date.now() };
 }
 
-export async function setActiveAction(id: string, isActive: boolean) {
-  await setCampaignActive(id, isActive);
-  await audit(isActive ? "campaign.activate" : "campaign.deactivate", id);
+export async function setActiveAction(
+  id: string,
+  isActive: boolean,
+  seenAt: Date,
+) {
+  if (await setCampaignActive(id, isActive, seenAt)) {
+    await audit(isActive ? "campaign.activate" : "campaign.deactivate", id);
+  }
   updateTag(CAMPAIGNS_TAG);
 }
 

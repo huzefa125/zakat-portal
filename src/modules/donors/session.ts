@@ -13,7 +13,11 @@ export async function currentDonor(
   // Reading the headers first marks a page dynamic, so `next build` never
   // runs auth(), whose secrets exist only at runtime.
   const source = requestHeaders ?? (await headers());
-  const session = await auth().api.getSession({ headers: source });
+  // Not from the cookie cache: signing a device out must work at once.
+  const session = await auth().api.getSession({
+    headers: source,
+    query: { disableCookieCache: true },
+  });
   if (!session?.user.emailVerified) return null;
   const { id, name, email } = session.user;
   return { id, name, email };

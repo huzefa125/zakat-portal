@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { requireSafeSettings } from "@/lib/production-check";
 import {
   enqueueReceipt,
   enqueueStripeFee,
@@ -27,6 +28,7 @@ import { pruneLoginEvents } from "@/modules/admin/login-events";
 const RECEIPT_CONCURRENCY = Number(process.env.RECEIPT_CONCURRENCY) || 4;
 
 async function main() {
+  requireSafeSettings();
   const boss = await queue({ worker: true });
 
   await boss.work<{ donationId: string }>(

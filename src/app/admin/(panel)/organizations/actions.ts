@@ -32,7 +32,7 @@ export async function decideOrganizationAction(form: FormData) {
   let error: string | null = null;
   switch (decision) {
     case "approve":
-      error = await approveOrganization(id);
+      error = await approveOrganization(id, text(form, "seenAt"));
       break;
     case "info":
       error = await requestOrganizationInfo(id, note);
@@ -61,7 +61,7 @@ export async function reviewCampaignAction(form: FormData) {
   const decision = text(form, "decision");
   const error =
     decision === "approve"
-      ? await approveCampaign(id)
+      ? await approveCampaign(id, text(form, "seenAt"))
       : decision === "reject"
         ? await rejectCampaign(id, text(form, "note"))
         : await requestCampaignChanges(id, text(form, "note"));

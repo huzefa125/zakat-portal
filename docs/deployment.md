@@ -39,7 +39,7 @@ If the build fails, the running site is untouched. To roll back, point `current`
 
 Notes:
 
-- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `CLOUDINARY_URL` must be set as **build arguments**: the first is inlined into the browser bundle, the second allows Cloudinary images in `next.config.ts`.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `CLOUDINARY_CLOUD_NAME` must be set as **build arguments**: the first is inlined into the browser bundle, the second allows Cloudinary images in `next.config.ts`. Set `CLOUDINARY_URL` as a normal runtime variable only. It holds the API secret, and build arguments stay readable in the image.
 - Railway blocks outgoing SMTP, so set `BREVO_API_KEY`.
 - Without our Nginx, set `CLIENT_IP_HEADER` to a header Railway's proxy sets and visitors cannot forge (for example `cf-connecting-ip` behind Cloudflare). Otherwise every visitor shares one rate limit.
 - Keep the Playwright image tag in `Dockerfile.worker` equal to the `playwright-core` version in `package-lock.json`.
@@ -47,7 +47,7 @@ Notes:
 ## Production checklist
 
 - [ ] All required variables from [setup.md](setup.md#environment-variables) are set, with real values for `ORG_NAME`, `ORG_EIN`, Turnstile keys and `MAIL_FROM`.
-- [ ] `ADMIN_2FA_OPTIONAL` is **not** set.
+- [ ] `ADMIN_2FA_OPTIONAL` and `MAIL_TO_FILES` are **not** set, and the Turnstile keys are real. On an `https://` site, sign-in and the worker refuse to run otherwise.
 - [ ] `ORG_BANK_KEY` and `BETTER_AUTH_SECRET` are stored safely outside the server too. Losing `ORG_BANK_KEY` loses every bank number.
 - [ ] Stripe webhook registered at `https://<domain>/api/stripe/webhook` with the events listed in [donations.md](donations.md#2-the-stripe-webhook).
 - [ ] The worker is running (`pm2 ls`, or the Railway worker service). Without it, no receipts go out.

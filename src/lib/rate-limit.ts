@@ -4,10 +4,19 @@ import { RateLimiterPostgres } from "rate-limiter-flexible";
 const rules = {
   checkout: { points: 10, duration: 10 * 60 },
   // Per IP. Room for many donors behind one shared address (mosque, office,
-  // mobile carrier); guessing at one account is capped by authEmail instead.
+  // mobile carrier); guessing at one account is capped by signIn instead.
   auth: { points: 60, duration: 10 * 60 },
-  // Stops the sign-up and reset forms being used to flood one inbox.
+  // Per account and IP, so nobody can use up the owner's own tries.
+  signIn: { points: 10, duration: 60 * 60 },
+  // Per account from everywhere: caps guessing spread over many addresses.
+  signInAll: { points: 100, duration: 60 * 60 },
+  // Per address and IP: how often one visitor can ask for an email.
+  emailRequest: { points: 5, duration: 60 * 60 },
+  // Per address and kind of email, counted when one is really sent. Stops the
+  // sign-up, sign-in and reset forms being used to flood one inbox.
   authEmail: { points: 6, duration: 60 * 60 },
+  // Per IP. Only the first blocked sign-in goes in the login log.
+  blockedLog: { points: 1, duration: 10 * 60 },
   contact: { points: 5, duration: 60 * 60 },
   // Per account. Each receipt or statement download prints a PDF.
   receiptPdf: { points: 30, duration: 10 * 60 },
@@ -15,6 +24,8 @@ const rules = {
   receiptEmail: { points: 5, duration: 60 * 60 },
   // Per account. Changes to monthly gifts each call Stripe.
   recurring: { points: 20, duration: 60 * 60 },
+  // Per organization. Every document, ID and photo is stored on Cloudinary.
+  orgUpload: { points: 30, duration: 60 * 60 },
 } as const;
 
 const globalForLimits = globalThis as unknown as {

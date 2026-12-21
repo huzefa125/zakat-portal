@@ -13,9 +13,12 @@ import { Switch } from "@/components/ui/switch";
 export function PublishSwitch({
   id,
   isActive,
+  seenAt,
 }: {
   id: string;
   isActive: boolean;
+  /** When the version in the list was saved. */
+  seenAt: Date;
 }) {
   const [pending, start] = useTransition();
   return (
@@ -23,7 +26,7 @@ export function PublishSwitch({
       checked={isActive}
       disabled={pending}
       aria-label={isActive ? "Unpublish" : "Publish"}
-      onCheckedChange={(next) => start(() => setActiveAction(id, next))}
+      onCheckedChange={(next) => start(() => setActiveAction(id, next, seenAt))}
     />
   );
 }

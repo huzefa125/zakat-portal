@@ -22,7 +22,11 @@ export const currentOrgUser = cache(async (): Promise<OrgUser | null> => {
   // Read the headers first: it marks the render dynamic, so `next build`
   // never runs auth(), whose secrets exist only at runtime.
   const requestHeaders = await headers();
-  const session = await auth().api.getSession({ headers: requestHeaders });
+  // Not from the cookie cache: signing a device out must work at once.
+  const session = await auth().api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },

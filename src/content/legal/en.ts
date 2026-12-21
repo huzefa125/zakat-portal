@@ -47,15 +47,17 @@ const en: LegalContent = {
             "Stripe, which processes payments. Stripe's own privacy policy applies to the payment details you give it.",
             "Our email provider, which delivers receipts, account emails and replies.",
             "Cloudflare Turnstile, which checks that forms are filled in by a person and not a bot.",
+            "Cloudinary, which stores campaign photos and the documents organizations send us when they apply.",
             "Our hosting and database providers, which store the site's data.",
           ],
+          "If you give to a campaign run by an organization, that organization can see your name, the amount and the date of your gift. It does not see your email address or payment details.",
           "We may also share information when the law requires it, or to protect our rights, our donors or the public.",
         ],
       },
       {
         heading: "Cookies",
         body: [
-          "We use a small number of cookies that the site needs to work: one keeps you signed in, and one remembers your language. We do not use advertising or tracking cookies. Cloudflare Turnstile may set its own cookies to tell people from bots.",
+          "We use a small number of cookies that the site needs to work: one keeps you signed in, one remembers your language, and one remembers that you signed up here until you verify your email. We do not use advertising or tracking cookies. Cloudflare Turnstile may set its own cookies to tell people from bots.",
         ],
       },
       {
