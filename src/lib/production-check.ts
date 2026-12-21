@@ -10,7 +10,9 @@ export function unsafeSettings(env: Record<string, string | undefined>) {
   if (env.ADMIN_2FA_OPTIONAL === "1") found.push("ADMIN_2FA_OPTIONAL is on");
   if (env.MAIL_TO_FILES) found.push("MAIL_TO_FILES is on");
   // Cloudflare's published test secrets: always passes, fails, already used.
-  if (/^[123]x0{10}/.test(env.TURNSTILE_SECRET_KEY ?? ""))
+  // Allowed on a staging site, where Stripe is in test mode and takes no money.
+  const staging = /^[sr]k_test_/.test(env.STRIPE_SECRET_KEY ?? "");
+  if (!staging && /^[123]x0{10}/.test(env.TURNSTILE_SECRET_KEY ?? ""))
     found.push("TURNSTILE_SECRET_KEY is a test key");
   return found;
 }

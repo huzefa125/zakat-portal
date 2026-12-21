@@ -47,7 +47,7 @@ Notes:
 ## Production checklist
 
 - [ ] All required variables from [setup.md](setup.md#environment-variables) are set, with real values for `ORG_NAME`, `ORG_EIN`, Turnstile keys and `MAIL_FROM`.
-- [ ] `ADMIN_2FA_OPTIONAL` and `MAIL_TO_FILES` are **not** set, and the Turnstile keys are real. On an `https://` site, sign-in and the worker refuse to run otherwise.
+- [ ] `ADMIN_2FA_OPTIONAL` and `MAIL_TO_FILES` are **not** set, and the Turnstile keys are real. On an `https://` site, sign-in and the worker refuse to run otherwise. Turnstile test keys are allowed only while Stripe uses a test key (a staging site).
 - [ ] `ORG_BANK_KEY` and `BETTER_AUTH_SECRET` are stored safely outside the server too. Losing `ORG_BANK_KEY` loses every bank number.
 - [ ] Stripe webhook registered at `https://<domain>/api/stripe/webhook` with the events listed in [donations.md](donations.md#2-the-stripe-webhook).
 - [ ] The worker is running (`pm2 ls`, or the Railway worker service). Without it, no receipts go out.

@@ -52,6 +52,7 @@ describe("settings on a live site", () => {
     NODE_ENV: "production",
     SITE_URL: "https://zakat.example",
     TURNSTILE_SECRET_KEY: "0x4AAAAAAA-real",
+    STRIPE_SECRET_KEY: "sk_live_x",
   };
   const test = {
     ADMIN_2FA_OPTIONAL: "1",
@@ -66,6 +67,14 @@ describe("settings on a live site", () => {
     expect(
       unsafeSettings({ ...live, ...test, NODE_ENV: "development" }),
     ).toEqual([]);
+  });
+
+  it("allows only the test captcha while Stripe is in test mode", () => {
+    const staging = { ...live, ...test, STRIPE_SECRET_KEY: "sk_test_x" };
+    expect(unsafeSettings(staging)).toEqual([
+      "ADMIN_2FA_OPTIONAL is on",
+      "MAIL_TO_FILES is on",
+    ]);
   });
 });
 
