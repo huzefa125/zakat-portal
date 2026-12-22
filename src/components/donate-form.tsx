@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -30,6 +31,8 @@ import {
   type GiftPrices,
   type GiftType,
 } from "@/modules/donations/gift-types";
+import { AnimatedNumber } from "./animated-number";
+import { BottomBar } from "./bottom-bar";
 import { buttonClass, Field } from "./form";
 import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
@@ -105,6 +108,21 @@ export function DonateForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const formRef = useScrollToError(error);
+
+  // On phones the total and the pay button sit far down the form; a bar
+  // pinned to the bottom shows the total until the button is on screen.
+  const payRef = useRef<HTMLButtonElement>(null);
+  const [payInView, setPayInView] = useState(true);
+  useEffect(() => {
+    const button = payRef.current;
+    if (!button) return;
+    const watch = new IntersectionObserver(([entry]) =>
+      // Hidden once the button is on screen or scrolled past.
+      setPayInView(entry.isIntersecting || entry.boundingClientRect.top < 0),
+    );
+    watch.observe(button);
+    return () => watch.disconnect();
+  }, []);
 
   // Next keeps this form alive after you leave the page. Forget the amount
   // then, so an amount from the next link is not ignored.
@@ -242,157 +260,187 @@ export function DonateForm({
         number={nextStep()}
         title={t(giftType ? "steps.count" : "steps.amount")}
       >
-        {giftType && prices ? (
-          <>
-            {kind === "KAFFARAH" && (
-              <div className="grid gap-2 @md:grid-cols-2">
-                {(["KAFFARAH_FAST", "KAFFARAH_OATH"] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className="chip flex flex-col gap-0.5 px-4 py-3.5 text-start"
-                    aria-pressed={kaffarah === option}
-                    onClick={() => setKaffarah(option)}
-                  >
-                    <span>{t(`kaffarah.${option}.title`)}</span>
-                    <span className="text-xs font-normal opacity-75">
-                      {t(`kaffarah.${option}.text`, {
-                        price: formatUsd(unitCents(option, prices), locale),
-                      })}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-col gap-1.5 text-sm font-medium">
-              <span id="gift-quantity">{t(`quantity.${giftType}`)}</span>
-              <div className="flex items-stretch" dir="ltr">
-                <button
-                  type="button"
-                  className="chip w-14 text-xl"
-                  aria-label={t("less")}
-                  disabled={quantity <= 1}
-                  onClick={() => setQuantity((n) => Math.max(1, n - 1))}
-                >
-                  −
-                </button>
-                <input
-                  aria-labelledby="gift-quantity"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={MAX_GIFT_QUANTITY}
-                  required
-                  value={quantity}
-                  onChange={(e) =>
-                    setQuantity(
-                      Math.min(
-                        MAX_GIFT_QUANTITY,
-                        Math.max(1, Math.floor(Number(e.target.value)) || 1),
-                      ),
-                    )
-                  }
-                  className="input font-display w-24 text-center text-2xl"
-                />
-                <button
-                  type="button"
-                  className="chip w-14 text-xl"
-                  aria-label={t("more")}
-                  disabled={quantity >= MAX_GIFT_QUANTITY}
-                  onClick={() =>
-                    setQuantity((n) => Math.min(MAX_GIFT_QUANTITY, n + 1))
-                  }
-                >
-                  +
-                </button>
-              </div>
-              <span className="text-xs font-normal text-black/60">
-                {t(`unit.${giftType}`, {
-                  price: formatUsd(unitCents(giftType, prices), locale),
-                })}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            {canMonthly && (
-              <div
-                role="group"
-                aria-label={t("frequency.label")}
-                className="grid grid-cols-2 gap-2"
-              >
-                {([false, true] as const).map((option) => (
-                  <button
-                    key={String(option)}
-                    type="button"
-                    className="chip py-3"
-                    aria-pressed={monthly === option}
-                    onClick={() => setMonthly(option)}
-                  >
-                    {t(option ? "frequency.monthly" : "frequency.once")}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
-              {presetAmounts.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="chip font-display py-3 text-xl"
-                  aria-pressed={amount === String(value)}
-                  onClick={() => setAmount(String(value))}
-                >
-                  {formatUsd(value * 100, locale, { whole: true })}
-                </button>
-              ))}
-            </div>
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t("amount")}
-              <span className="relative" dir="ltr">
-                <span
-                  aria-hidden="true"
-                  className="font-display pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-2xl text-black/35"
-                >
-                  $
-                </span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  name="amount"
-                  min={limits.minCents / 100}
-                  max={limits.maxCents / 100}
-                  step="0.01"
-                  required
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="input font-display ps-10 text-2xl"
-                />
-              </span>
-            </label>
-            {!campaignSlug && (
+        {/* Keyed so switching between amount and count eases in. */}
+        <div key={giftType ?? "amount"} className="pop-in flex flex-col gap-4">
+          {giftType && prices ? (
+            <>
+              {kind === "KAFFARAH" && (
+                <div className="grid gap-2 @md:grid-cols-2">
+                  {(["KAFFARAH_FAST", "KAFFARAH_OATH"] as const).map(
+                    (option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className="chip flex flex-col gap-0.5 px-4 py-3.5 text-start"
+                        aria-pressed={kaffarah === option}
+                        onClick={() => setKaffarah(option)}
+                      >
+                        <span>{t(`kaffarah.${option}.title`)}</span>
+                        <span className="text-xs font-normal opacity-75">
+                          {t(`kaffarah.${option}.text`, {
+                            price: formatUsd(unitCents(option, prices), locale),
+                          })}
+                        </span>
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
               <div className="flex flex-col gap-1.5 text-sm font-medium">
-                <label htmlFor="donate-category">
-                  {categories("donateLabel")}
-                </label>
-                <FormSelect
-                  id="donate-category"
-                  name="category"
-                  value={category}
-                  onValueChange={setCategory}
-                  className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
-                  options={[
-                    { value: "", label: categories("donateAny") },
-                    ...ZAKAT_CATEGORIES.map((key) => ({
-                      value: key,
-                      label: categories(`items.${key}.name`),
-                    })),
-                  ]}
-                />
+                <span id="gift-quantity">{t(`quantity.${giftType}`)}</span>
+                <div className="flex items-stretch" dir="ltr">
+                  <button
+                    type="button"
+                    className="chip w-14 text-xl"
+                    aria-label={t("less")}
+                    disabled={quantity <= 1}
+                    onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+                  >
+                    −
+                  </button>
+                  <input
+                    aria-labelledby="gift-quantity"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_GIFT_QUANTITY}
+                    required
+                    value={quantity}
+                    onChange={(e) =>
+                      setQuantity(
+                        Math.min(
+                          MAX_GIFT_QUANTITY,
+                          Math.max(1, Math.floor(Number(e.target.value)) || 1),
+                        ),
+                      )
+                    }
+                    className="input font-display w-24 text-center text-2xl"
+                  />
+                  <button
+                    type="button"
+                    className="chip w-14 text-xl"
+                    aria-label={t("more")}
+                    disabled={quantity >= MAX_GIFT_QUANTITY}
+                    onClick={() =>
+                      setQuantity((n) => Math.min(MAX_GIFT_QUANTITY, n + 1))
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="text-xs font-normal text-black/60">
+                  {t(`unit.${giftType}`, {
+                    price: formatUsd(unitCents(giftType, prices), locale),
+                  })}
+                </span>
               </div>
-            )}
-          </>
-        )}
+            </>
+          ) : (
+            <>
+              {canMonthly && (
+                <div
+                  role="group"
+                  aria-label={t("frequency.label")}
+                  className="relative grid grid-cols-2 border border-black/15 bg-white p-1"
+                >
+                  {/* The green block slides under the chosen option. */}
+                  <span
+                    aria-hidden="true"
+                    className="toggle-thumb bg-forest absolute inset-y-1 w-[calc(50%-0.25rem)]"
+                    style={{ insetInlineStart: monthly ? "50%" : "0.25rem" }}
+                  />
+                  {([false, true] as const).map((option) => (
+                    <button
+                      key={String(option)}
+                      type="button"
+                      className="relative cursor-pointer py-2.5 font-medium transition-colors duration-300 aria-pressed:text-white"
+                      aria-pressed={monthly === option}
+                      onClick={() => setMonthly(option)}
+                    >
+                      {t(option ? "frequency.monthly" : "frequency.once")}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+                {presetAmounts.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chip font-display py-3 text-xl"
+                    aria-pressed={amount === String(value)}
+                    onClick={() => setAmount(String(value))}
+                  >
+                    {formatUsd(value * 100, locale, { whole: true })}
+                  </button>
+                ))}
+              </div>
+              <label className="flex flex-col gap-1.5 text-sm font-medium">
+                {t("amount")}
+                <span className="relative" dir="ltr">
+                  <span
+                    aria-hidden="true"
+                    className="font-display pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-2xl text-black/35"
+                  >
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    name="amount"
+                    min={limits.minCents / 100}
+                    max={limits.maxCents / 100}
+                    step="0.01"
+                    required
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="input font-display ps-10 text-2xl"
+                  />
+                </span>
+              </label>
+              {total > 0 && (
+                <p className="pop-in text-forest -mt-2 flex items-center gap-2 text-sm font-medium">
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="size-4 fill-none stroke-current"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                  <span>
+                    {t(isMonthly ? "reachesCauseMonthly" : "reachesCause", {
+                      amount: formatUsd(fees.netCents, locale),
+                    })}
+                  </span>
+                </p>
+              )}
+              {!campaignSlug && (
+                <div className="flex flex-col gap-1.5 text-sm font-medium">
+                  <label htmlFor="donate-category">
+                    {categories("donateLabel")}
+                  </label>
+                  <FormSelect
+                    id="donate-category"
+                    name="category"
+                    value={category}
+                    onValueChange={setCategory}
+                    className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
+                    options={[
+                      { value: "", label: categories("donateAny") },
+                      ...ZAKAT_CATEGORIES.map((key) => ({
+                        value: key,
+                        label: categories(`items.${key}.name`),
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </Step>
 
       <Step number={nextStep()} title={t("steps.details")}>
@@ -453,7 +501,12 @@ export function DonateForm({
               {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
             </dt>
             <dd className="font-display text-forest text-4xl tabular-nums">
-              <bdi>{formatUsd(total, locale)}</bdi>
+              <bdi>
+                <AnimatedNumber
+                  value={total}
+                  format={(c) => formatUsd(c, locale)}
+                />
+              </bdi>
             </dd>
           </div>
         </dl>
@@ -475,8 +528,9 @@ export function DonateForm({
         />
         {error === "LOGIN_REQUIRED" ? (
           <p
+            key={attempt}
             role="alert"
-            className="flex flex-wrap gap-3 text-ink font-semibold"
+            className="shake flex flex-wrap gap-3 text-ink font-semibold"
           >
             {t("loginRequired")}
             <Link href={`/login${next}`} className="underline">
@@ -487,7 +541,7 @@ export function DonateForm({
             </Link>
           </p>
         ) : error ? (
-          <p role="alert" className="text-red-600">
+          <p key={attempt} role="alert" className="shake text-red-600">
             {error === "CAPTCHA_FAILED"
               ? problems("captcha")
               : error === "NO_REPLY"
@@ -500,8 +554,19 @@ export function DonateForm({
                   : t(messageKeys[error] ?? "failed")}
           </p>
         ) : null}
-        <button className={buttonClass} disabled={busy || (isMonthly && !user)}>
-          {busy ? t("working") : t(isMonthly ? "startMonthly" : "continue")}
+        <button
+          ref={payRef}
+          className={buttonClass}
+          disabled={busy || (isMonthly && !user)}
+        >
+          {busy ? (
+            <>
+              <Spinner />
+              {t("working")}
+            </>
+          ) : (
+            t(isMonthly ? "startMonthly" : "continue")
+          )}
         </button>
         <LegalNotice kind="donate" />
         <p className="text-center text-sm text-balance text-black/60">
@@ -516,7 +581,52 @@ export function DonateForm({
           {t("stripeNote")}
         </p>
       </div>
+
+      {total > 0 && !payInView && (
+        <BottomBar>
+          <div className="flex flex-col">
+            <span className="text-xs text-black/60">
+              {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
+            </span>
+            <span className="font-display text-forest text-2xl tabular-nums">
+              <bdi>
+                <AnimatedNumber
+                  value={total}
+                  format={(c) => formatUsd(c, locale)}
+                />
+              </bdi>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn-primary ms-auto px-5 py-3"
+            onClick={() =>
+              payRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              })
+            }
+          >
+            {t("reviewPay")}
+          </button>
+        </BottomBar>
+      )}
     </form>
+  );
+}
+
+/** A small turning ring for buttons that are waiting. */
+export function Spinner() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5 animate-spin fill-none stroke-current motion-reduce:animate-none"
+      strokeWidth="2.5"
+    >
+      <circle cx="12" cy="12" r="9" className="opacity-25" />
+      <path d="M21 12a9 9 0 0 0-9-9" strokeLinecap="round" />
+    </svg>
   );
 }
 
