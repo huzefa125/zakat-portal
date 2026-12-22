@@ -209,7 +209,7 @@ describe("reading a document with Gemini", () => {
         mimeType: "application/pdf",
         kind: "REGISTRATION",
         country: "IN",
-        apiKey: "test-key",
+        access: { apiKey: "test-key" },
       });
       expect(result).toEqual(answer);
       expect(sent!.url).toContain("gemini-3.5-flash-lite:generateContent");
@@ -252,11 +252,26 @@ describe("reading a document with Gemini", () => {
           mimeType: "image/png",
           kind: "PAN",
           country: "IN",
-          apiKey: "test-key",
+          access: { apiKey: "test-key" },
         }),
       ).rejects.toThrow();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("choosing how to reach Gemini", () => {
+  it("uses Vertex AI when a project is set, even with a key", async () => {
+    const { geminiAccess } = await import("@/modules/orgs/document-check");
+    expect(
+      geminiAccess({ GEMINI_VERTEX_PROJECT: "p1", GEMINI_API_KEY: "k" }),
+    ).toEqual({ vertexProject: "p1" });
+  });
+
+  it("falls back to the AI Studio key, then to nothing", async () => {
+    const { geminiAccess } = await import("@/modules/orgs/document-check");
+    expect(geminiAccess({ GEMINI_API_KEY: "k" })).toEqual({ apiKey: "k" });
+    expect(geminiAccess({})).toBeNull();
   });
 });
