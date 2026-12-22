@@ -108,6 +108,16 @@ enum OrgDocumentKind {
   OTHER
 }
 
+/// Where the AI reading of an uploaded document stands.
+enum DocCheckStatus {
+  PENDING
+  DONE
+  /// The reading failed; it is retried, and an admin can start it again.
+  FAILED
+  /// No GEMINI_API_KEY was set when it ran.
+  SKIPPED
+}
+
 enum CampaignReview {
   /// Made by staff, or approved: nothing to review.
   APPROVED
@@ -182,9 +192,12 @@ model OrgPerson {
   /// Private Cloudinary file of the ID document.
   idFileId       String
   idFileName     String
+  /// SHA-256 of the file, to spot the same file used elsewhere.
+  sha256         String        @default("")
   createdAt      DateTime      @default(now())
 
   @@index([organizationId])
+  @@index([sha256])
 }
 
 model OrgDocument {
@@ -195,9 +208,17 @@ model OrgDocument {
   /// Private Cloudinary file; opened only through short-lived signed links.
   fileId         String
   fileName       String
+  /// SHA-256 of the file, to spot the same file used elsewhere.
+  sha256         String          @default("")
+  checkStatus    DocCheckStatus  @default(PENDING)
+  /// What the AI read from the document (see modules/orgs/document-check.ts).
+  extracted      Json?
+  checkError     String?
+  checkedAt      DateTime?
   uploadedAt     DateTime        @default(now())
 
   @@index([organizationId])
+  @@index([sha256])
 }
 
 model Donor {

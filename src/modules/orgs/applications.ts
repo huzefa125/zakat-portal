@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type {
   OrgDocumentKind,
@@ -6,9 +7,12 @@ import type {
 } from "@/generated/prisma/client";
 import { checkFile, deletePrivate, uploadPrivate } from "@/lib/cloudinary";
 import { db } from "@/lib/db";
+import { enqueueDocumentCheck } from "@/lib/queue";
 import { allow } from "@/lib/rate-limit";
 import { seal } from "@/lib/secret-box";
 import { requireOrgMember, requireOrgUser } from "./access";
+import { organizationFlags } from "./document-flags";
+import { reviewFiles } from "./document-review";
 import { notifyAdmins } from "./notify";
 import {
   countryName,
@@ -73,9 +77,17 @@ export async function myApplication() {
     },
   });
   const have = new Set(org.documents.map((d) => d.kind));
+  const flags = await reviewFiles(org);
   return {
     user,
     org,
+    /** Problems the organization can fix itself, by document id. */
+    documentFlags: Object.fromEntries(
+      org.documents.map((d) => [
+        d.id,
+        organizationFlags(flags.documents.get(d.id) ?? []),
+      ]),
+    ),
     editable: isEditable(org.status),
     documentChoices: documentChoices(org.country),
     missingDocuments: requiredDocuments(org.country).filter(
@@ -88,7 +100,15 @@ const optionalText = (max: number) => z.string().trim().max(max).default("");
 
 const detailsSchema = z
   .object({
-    name: z.string().trim().min(2, "Enter the legal name.").max(200),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Enter the legal name.")
+      .max(200)
+      .refine(
+        (v) => /\p{L}.*\p{L}/u.test(v),
+        "Enter the legal name in letters, as it is on your registration certificate.",
+      ),
     country: z.string().refine(isCountry, "Choose a country."),
     address: z
       .string()
@@ -99,7 +119,11 @@ const detailsSchema = z
       .string()
       .trim()
       .min(2, "Enter the registration number.")
-      .max(100),
+      .max(100)
+      .refine(
+        (v) => /^[\p{L}\p{N}][\p{L}\p{N} ./()-]*$/u.test(v) && /\d/.test(v),
+        "Enter the registration number as printed on the certificate, using letters, digits, spaces and / - . only.",
+      ),
     fcraNumber: optionalText(50),
     charityNumber: optionalText(100),
     website: z
@@ -111,7 +135,16 @@ const detailsSchema = z
         (v) => v === "" || /^https?:\/\/\S+\.\S+/.test(v),
         "Start the website with https://",
       ),
-    phone: z.string().trim().min(6, "Enter a phone number.").max(30),
+    phone: z
+      .string()
+      .trim()
+      .min(1, "Enter a phone number.")
+      .max(30)
+      .refine(
+        (v) =>
+          /^\+?[\d\s().-]+$/.test(v) && /^\d{7,15}$/.test(v.replace(/\D/g, "")),
+        "Enter a phone number of 7 to 15 digits, such as +91 98765 43210.",
+      ),
     email: z.email("Enter a valid email.").max(254),
     bankAccountName: z
       .string()
@@ -287,6 +320,13 @@ async function editableOrg() {
   return isEditable(org.status) ? org : null;
 }
 
+/** SHA-256 of a file, to spot the same file used by another organization. */
+async function fingerprint(file: File) {
+  return createHash("sha256")
+    .update(new Uint8Array(await file.arrayBuffer()))
+    .digest("hex");
+}
+
 const cleanName = (name: string) =>
   name.replace(/[^\w .()-]/g, "_").slice(0, 120) || "file";
 
@@ -315,6 +355,7 @@ export async function addDocument(kind: string, file: File) {
   const checked = await checkFile(file);
   if ("error" in checked) return checked.error;
   if (!(await allow("orgUpload", org.id))) return TOO_MANY_UPLOADS;
+  const sha256 = await fingerprint(file);
   const fileId = await uploadPrivate(
     file,
     `orgs/${org.id}/documents`,
@@ -324,14 +365,16 @@ export async function addDocument(kind: string, file: File) {
     // Checked again: the upload took a while.
     const late = await problem(tx);
     if (late) return late;
-    await tx.orgDocument.create({
+    const doc = await tx.orgDocument.create({
       data: {
         organizationId: org.id,
         kind: kind as OrgDocumentKind,
         fileId,
         fileName: cleanName(file.name),
+        sha256,
       },
     });
+    await enqueueDocumentCheck(doc.id, tx);
     return null;
   });
 }
@@ -383,6 +426,7 @@ export async function addPerson(name: string, role: string, file: File) {
   const checked = await checkFile(file);
   if ("error" in checked) return checked.error;
   if (!(await allow("orgUpload", org.id))) return TOO_MANY_UPLOADS;
+  const sha256 = await fingerprint(file);
   const fileId = await uploadPrivate(
     file,
     `orgs/${org.id}/people`,
@@ -398,6 +442,7 @@ export async function addPerson(name: string, role: string, file: File) {
         role: role as OrgPersonRole,
         idFileId: fileId,
         idFileName: cleanName(file.name),
+        sha256,
       },
     });
     return null;
@@ -446,6 +491,11 @@ async function submit(tx: Prisma.TransactionClient, id: string) {
     where: { id },
     data: { status: "SUBMITTED", submittedAt: new Date() },
   });
+  // Documents not read yet (the check was off, or failed) get another try.
+  for (const d of full.documents) {
+    if (d.checkStatus === "SKIPPED" || d.checkStatus === "FAILED")
+      await enqueueDocumentCheck(d.id, tx);
+  }
   return full;
 }
 

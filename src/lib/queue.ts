@@ -16,6 +16,8 @@ export const QUEUES = {
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
   pruneLogins: "prune-logins",
+  /** Reads an uploaded organization document with AI. */
+  checkOrgDocument: "check-org-document",
 } as const;
 
 const globalForBoss = globalThis as unknown as { boss?: Promise<PgBoss> };
@@ -60,6 +62,11 @@ async function start(options: { worker: boolean }) {
   await boss.createQueue(QUEUES.sweepReceipts);
   await boss.createQueue(QUEUES.pruneEvents);
   await boss.createQueue(QUEUES.pruneLogins);
+  await boss.createQueue(QUEUES.checkOrgDocument, {
+    retryLimit: 3,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
   return boss;
 }
 
@@ -126,6 +133,19 @@ export async function enqueueRecurringNotice(
   await boss.send(
     QUEUES.sendRecurringNotice,
     notice,
+    tx ? { db: fromPrisma(tx) } : {},
+  );
+}
+
+/** Queues the AI reading of an organization document. Pass the transaction, as above. */
+export async function enqueueDocumentCheck(
+  documentId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  const boss = await queue();
+  await boss.send(
+    QUEUES.checkOrgDocument,
+    { documentId },
     tx ? { db: fromPrisma(tx) } : {},
   );
 }

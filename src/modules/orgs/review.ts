@@ -1,6 +1,7 @@
 import type { OrgStatus, Prisma } from "@/generated/prisma/client";
 import { privateDownloadUrl } from "@/lib/cloudinary";
 import { db } from "@/lib/db";
+import { enqueueDocumentCheck } from "@/lib/queue";
 import {
   pageCountFor,
   pageWindow,
@@ -15,6 +16,8 @@ import {
   requireAdmin,
 } from "@/modules/admin";
 import { localized } from "@/modules/campaigns";
+import { extractedSchema } from "./document-flags";
+import { reviewFiles } from "./document-review";
 import { notifyOrg } from "./notify";
 import { requiredDocuments } from "./rules";
 
@@ -133,6 +136,7 @@ export async function organizationDetail(id: string) {
     _count: true,
   });
   const { bankAccountEnc, ...rest } = org;
+  const files = await reviewFiles(org);
   return {
     ...rest,
     raisedCents: raised._sum.amountCents ?? 0,
@@ -142,8 +146,21 @@ export async function organizationDetail(id: string) {
       can(admin, "organizations.manage") && bankAccountEnc
         ? readBankNumber(bankAccountEnc)
         : null,
-    people: org.people.map((p) => ({ ...p, url: link(p.idFileId) })),
-    documents: org.documents.map((d) => ({ ...d, url: link(d.fileId) })),
+    people: org.people.map((p) => ({
+      ...p,
+      url: link(p.idFileId),
+      /** Other organizations that uploaded the same ID document. */
+      usedByOthers: files.people.get(p.id) ?? [],
+    })),
+    documents: org.documents.map((d) => {
+      const read = extractedSchema.safeParse(d.extracted);
+      return {
+        ...d,
+        url: link(d.fileId),
+        flags: files.documents.get(d.id) ?? [],
+        read: d.checkStatus === "DONE" && read.success ? read.data : null,
+      };
+    }),
     missingDocuments: requiredDocuments(org.country).filter(
       (k) => !have.has(k),
     ),
@@ -226,6 +243,16 @@ async function decide(
   }
   await notifyOrg(id, subject, text);
   return null;
+}
+
+/** Reads a document with AI again, for example after GEMINI_API_KEY is set. */
+export async function recheckDocument(id: string) {
+  await requireAdmin("organizations.manage");
+  const { count } = await db().orgDocument.updateMany({
+    where: { id },
+    data: { checkStatus: "PENDING", checkError: null },
+  });
+  if (count) await enqueueDocumentCheck(id);
 }
 
 export const requestOrganizationInfo = (id: string, note: string) =>

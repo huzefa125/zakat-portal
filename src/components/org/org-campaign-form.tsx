@@ -1,6 +1,7 @@
 "use client";
 
 import { CampaignPhotoPicker } from "@/components/campaign-photo-picker";
+import { RULES } from "@/lib/input-rules";
 import { Loader2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import {
@@ -65,6 +66,8 @@ export function OrgCampaignForm({
             <Label htmlFor="title">Title</Label>
             <Input
               id="title"
+              minLength={3}
+              data-invalid="Give the campaign a title of at least 3 characters."
               name="title"
               defaultValue={campaign?.title}
               maxLength={120}
@@ -79,6 +82,8 @@ export function OrgCampaignForm({
             <Label htmlFor="story">Story</Label>
             <Textarea
               id="story"
+              minLength={30}
+              data-invalid="Tell donors what the money is for (at least 30 characters)."
               name="story"
               rows={8}
               maxLength={2000}
@@ -146,6 +151,7 @@ export function OrgCampaignForm({
             <Label htmlFor="goal">Goal (USD)</Label>
             <Input
               id="goal"
+              {...RULES.goal}
               name="goal"
               inputMode="decimal"
               placeholder="25000"

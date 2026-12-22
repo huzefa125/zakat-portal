@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { NO_REPLY, orProblem } from "@/lib/or-problem";
+import { bankCodeRule, RULES } from "@/lib/input-rules";
 import { bankCodeLabel } from "@/modules/orgs/rules";
 import { keepValues } from "./keep-values";
 
@@ -101,6 +102,8 @@ export function StartForm({ countries }: { countries: readonly Country[] }) {
       >
         <Input
           id="name"
+          minLength={2}
+          {...RULES.legalName}
           name="name"
           required
           maxLength={200}
@@ -191,6 +194,8 @@ export function DetailsForm({
         <Field label="Legal name" htmlFor="name" error={errors.name}>
           <Input
             id="name"
+            minLength={2}
+            {...RULES.legalName}
             name="name"
             defaultValue={values.name}
             maxLength={200}
@@ -218,6 +223,8 @@ export function DetailsForm({
           >
             <Textarea
               id="address"
+              minLength={10}
+              data-invalid="Enter the full registered address: building, street, city and postcode."
               name="address"
               rows={2}
               defaultValue={values.address}
@@ -235,6 +242,7 @@ export function DetailsForm({
         >
           <Input
             id="registrationNumber"
+            {...RULES.registrationNumber}
             name="registrationNumber"
             defaultValue={values.registrationNumber}
             maxLength={100}
@@ -251,6 +259,7 @@ export function DetailsForm({
           >
             <Input
               id="fcraNumber"
+              {...RULES.fcraNumber}
               name="fcraNumber"
               inputMode="numeric"
               defaultValue={values.fcraNumber ?? ""}
@@ -267,6 +276,8 @@ export function DetailsForm({
           >
             <Input
               id="charityNumber"
+              minLength={2}
+              data-invalid="Enter your charity or tax registration number."
               name="charityNumber"
               defaultValue={values.charityNumber ?? ""}
               maxLength={100}
@@ -293,6 +304,7 @@ export function DetailsForm({
         <Field label="Phone" htmlFor="phone" error={errors.phone}>
           <Input
             id="phone"
+            {...RULES.phone}
             name="phone"
             type="tel"
             defaultValue={values.phone}
@@ -308,6 +320,7 @@ export function DetailsForm({
         >
           <Input
             id="website"
+            {...RULES.website}
             name="website"
             type="url"
             placeholder="https://"
@@ -336,6 +349,8 @@ export function DetailsForm({
         >
           <Input
             id="bankAccountName"
+            minLength={2}
+            data-invalid="Enter the name on the bank account."
             name="bankAccountName"
             defaultValue={values.bankAccountName}
             maxLength={200}
@@ -346,6 +361,8 @@ export function DetailsForm({
         <Field label="Bank name" htmlFor="bankName" error={errors.bankName}>
           <Input
             id="bankName"
+            minLength={2}
+            data-invalid="Enter the bank's name."
             name="bankName"
             defaultValue={values.bankName}
             maxLength={200}
@@ -365,6 +382,7 @@ export function DetailsForm({
         >
           <Input
             id="bankAccountNumber"
+            {...RULES.bankAccountNumber}
             name="bankAccountNumber"
             autoComplete="off"
             inputMode="text"
@@ -380,6 +398,8 @@ export function DetailsForm({
         >
           <Input
             id="bankCode"
+            minLength={3}
+            {...bankCodeRule(country)}
             name="bankCode"
             defaultValue={values.bankCode}
             maxLength={40}
@@ -395,6 +415,7 @@ export function DetailsForm({
         >
           <Input
             id="bankSwift"
+            {...RULES.swift}
             name="bankSwift"
             defaultValue={values.bankSwift ?? ""}
             maxLength={11}
@@ -443,6 +464,8 @@ export function AddPersonForm() {
       <Field label="Full name" htmlFor="person-name" error={errors.name}>
         <Input
           id="person-name"
+          minLength={2}
+          {...RULES.personName}
           name="name"
           required
           maxLength={120}
