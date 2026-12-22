@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormSelect } from "@/components/form-select";
 import { Link } from "@/i18n/navigation";
 import type { MarketPrices } from "@/lib/market-prices";
@@ -13,6 +13,8 @@ import {
   type NisabBasis,
   type ZakatInput,
 } from "@/lib/zakat";
+import { AnimatedNumber } from "./animated-number";
+import { BottomBar } from "./bottom-bar";
 import { Folder } from "./folder";
 import { Field } from "./form";
 
@@ -44,6 +46,27 @@ export function ZakatCalculator({ prices }: { prices: MarketPrices }) {
   const [ownPrice, setOwnPrice] = useState<{ gold?: string; silver?: string }>(
     {},
   );
+  // One section at a time, like a short interview.
+  const [step, setStep] = useState(0);
+  const last = sections.length - 1;
+  const filled = (fields: AmountKey[]) =>
+    fields.some((key) => number(values[key]) > 0);
+
+  // On phones the result is below the form: a bar pinned to the bottom
+  // shows the amount due until the result itself is on screen.
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [resultInView, setResultInView] = useState(true);
+  useEffect(() => {
+    const box = resultRef.current;
+    if (!box) return;
+    const watch = new IntersectionObserver(([entry]) =>
+      setResultInView(entry.isIntersecting),
+    );
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const showResult = () =>
+    resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 
   const rate = prices.rates[currency] ?? 1;
   const livePrice = (usd: number | null) =>
@@ -91,56 +114,122 @@ export function ZakatCalculator({ prices }: { prices: MarketPrices }) {
           />
         </div>
 
-        {sections.map((section) => (
-          <fieldset key={section.key} className="flex flex-col gap-4">
-            <legend className="mb-1 text-lg font-semibold">
-              {t(`sections.${section.key}`)}
-            </legend>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {section.fields.map((key) => (
-                <Field
-                  key={key}
-                  label={t(`fields.${key}`)}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  dir="ltr"
-                  placeholder="0"
-                  value={values[key] ?? ""}
-                  onChange={(e) =>
-                    setValues({ ...values, [key]: e.target.value })
-                  }
-                />
-              ))}
-              {section.key === "metals" && (
-                <>
-                  <div className="flex flex-col gap-1.5 text-sm font-medium">
-                    <label htmlFor="goldKarat">{t("fields.goldKarat")}</label>
-                    <FormSelect
-                      id="goldKarat"
-                      name="goldKarat"
-                      value={karat}
-                      onValueChange={setKarat}
-                      options={KARATS.map((k) => ({
-                        value: String(k),
-                        label: t("karat", { karat: k }),
-                      }))}
-                    />
-                  </div>
-                  <p className="self-end pb-3 text-sm text-black/60">
-                    {t("metalsValue", {
-                      amount: money(result.goldCents + result.silverCents),
-                    })}
-                  </p>
-                </>
+        <nav aria-label={t("steps.label")} className="flex flex-col gap-3">
+          <p className="text-sm font-medium text-black/60">
+            {t("steps.of", { current: step + 1, total: sections.length })}
+          </p>
+          <div className="h-1.5 bg-black/[0.06]">
+            <div
+              className="bg-forest h-full transition-[width] duration-500 ease-out"
+              style={{ width: `${((step + 1) / sections.length) * 100}%` }}
+            />
+          </div>
+          <ol className="flex flex-wrap gap-2">
+            {sections.map((section, index) => (
+              <li key={section.key}>
+                <button
+                  type="button"
+                  className="chip flex items-center gap-1.5 px-3 py-1.5 text-sm"
+                  aria-pressed={index === step}
+                  aria-current={index === step ? "step" : undefined}
+                  onClick={() => setStep(index)}
+                >
+                  {filled(section.fields) && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-label={t("steps.done")}
+                      className="pop-in size-3.5 fill-none stroke-current"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                  {t(`sections.${section.key}`)}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {sections
+          .filter((_, index) => index === step)
+          .map((section) => (
+            <fieldset key={section.key} className="pop-in flex flex-col gap-4">
+              <legend className="mb-1 text-lg font-semibold">
+                {t(`sections.${section.key}`)}
+              </legend>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {section.fields.map((key) => (
+                  <Field
+                    key={key}
+                    label={t(`fields.${key}`)}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    dir="ltr"
+                    placeholder="0"
+                    value={values[key] ?? ""}
+                    onChange={(e) =>
+                      setValues({ ...values, [key]: e.target.value })
+                    }
+                  />
+                ))}
+                {section.key === "metals" && (
+                  <>
+                    <div className="flex flex-col gap-1.5 text-sm font-medium">
+                      <label htmlFor="goldKarat">{t("fields.goldKarat")}</label>
+                      <FormSelect
+                        id="goldKarat"
+                        name="goldKarat"
+                        value={karat}
+                        onValueChange={setKarat}
+                        options={KARATS.map((k) => ({
+                          value: String(k),
+                          label: t("karat", { karat: k }),
+                        }))}
+                      />
+                    </div>
+                    <p className="self-end pb-3 text-sm text-black/60">
+                      {t("metalsValue", {
+                        amount: money(result.goldCents + result.silverCents),
+                      })}
+                    </p>
+                  </>
+                )}
+              </div>
+              {section.key === "debts" && (
+                <p className="text-sm text-black/55">{t("debtsHelp")}</p>
               )}
-            </div>
-            {section.key === "debts" && (
-              <p className="text-sm text-black/55">{t("debtsHelp")}</p>
-            )}
-          </fieldset>
-        ))}
+            </fieldset>
+          ))}
+
+        <div className="flex flex-wrap gap-3">
+          {step > 0 && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setStep(step - 1)}
+            >
+              {t("steps.back")}
+            </button>
+          )}
+          {step < last ? (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setStep(step + 1)}
+            >
+              {t("steps.next")}
+            </button>
+          ) : (
+            <button type="button" className="btn-primary" onClick={showResult}>
+              {t("steps.result")}
+            </button>
+          )}
+        </div>
 
         <section className="flex flex-col gap-3 border-t border-black/[0.08] pt-6">
           <h2 className="text-lg font-semibold">{t("rules.heading")}</h2>
@@ -263,42 +352,77 @@ export function ZakatCalculator({ prices }: { prices: MarketPrices }) {
           </fieldset>
         </section>
 
-        <Folder tone="var(--color-forest)">
-          <aside className="flex flex-col gap-4 p-8 pt-4 text-white">
-            <p className="text-white/70">
-              {t("net", { amount: money(result.netCents) })}
-            </p>
-            {result.nisabCents > 0 && (
+        <div ref={resultRef}>
+          <Folder tone="var(--color-forest)">
+            <aside className="flex flex-col gap-4 p-8 pt-4 text-white">
               <p className="text-white/70">
-                {t("nisabToday", { amount: money(result.nisabCents) })}
+                {t("net", { amount: money(result.netCents) })}
               </p>
-            )}
-            <p className="text-sm">{t("due")}</p>
-            <p className="text-lime text-5xl" aria-live="polite">
-              {money(result.dueCents)}
-            </p>
-            {currency !== "USD" && result.dueCents > 0 && (
-              <p className="text-white/70">
-                {t("inUsd", { amount: formatUsd(dueUsd * 100, locale) })}
+              {result.nisabCents > 0 && (
+                <p className="text-white/70">
+                  {t("nisabToday", { amount: money(result.nisabCents) })}
+                </p>
+              )}
+              {priced && result.dueCents > 0 && (
+                <p className="pop-in bg-lime text-forest inline-flex items-center gap-2 self-start px-3 py-1 text-sm font-semibold">
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="size-4 fill-none stroke-current"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                  {t("aboveNisab")}
+                </p>
+              )}
+              <p className="text-sm">{t("due")}</p>
+              <p className="text-lime text-5xl tabular-nums" aria-live="polite">
+                <AnimatedNumber value={result.dueCents} format={money} />
               </p>
-            )}
-            {result.belowNisab && <p>{t("belowNisab")}</p>}
-            {!priced && <p className="text-sm">{t("noNisab")}</p>}
-            {dueUsd >= 1 && (
-              <Link
-                href={{
-                  pathname: "/donate",
-                  query: { amount: dueUsd.toFixed(2) },
-                }}
-                className="btn-light"
-              >
-                {t("give")}
-              </Link>
-            )}
-            <p className="text-xs text-white/60">{t("note")}</p>
-          </aside>
-        </Folder>
+              {currency !== "USD" && result.dueCents > 0 && (
+                <p className="text-white/70">
+                  {t("inUsd", { amount: formatUsd(dueUsd * 100, locale) })}
+                </p>
+              )}
+              {result.belowNisab && <p>{t("belowNisab")}</p>}
+              {!priced && <p className="text-sm">{t("noNisab")}</p>}
+              {dueUsd >= 1 && (
+                <Link
+                  href={{
+                    pathname: "/donate",
+                    query: { amount: dueUsd.toFixed(2) },
+                  }}
+                  className="pop-in btn-light"
+                >
+                  {t("give")}
+                </Link>
+              )}
+              <p className="text-xs text-white/60">{t("note")}</p>
+            </aside>
+          </Folder>
+        </div>
       </div>
+
+      {result.netCents > 0 && !resultInView && (
+        <BottomBar hideFrom="lg">
+          <div className="flex flex-col">
+            <span className="text-xs text-black/60">{t("due")}</span>
+            <span className="text-forest text-2xl font-semibold tabular-nums">
+              <AnimatedNumber value={result.dueCents} format={money} />
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn-primary ms-auto px-5 py-3"
+            onClick={showResult}
+          >
+            {t("steps.result")}
+          </button>
+        </BottomBar>
+      )}
     </div>
   );
 }

@@ -301,7 +301,19 @@
     "monthlyNote": "Charged today, then on the same date each month. Change, pause or stop it any time in My Donations.",
     "monthlyLogin": "Monthly gifts need an account, so you can change or stop them at any time.",
     "startMonthly": "Start monthly gift",
-    "monthlyTotal": "Each month"
+    "monthlyTotal": "Each month",
+    "reachesCause": "{amount} reaches the cause after card fees",
+    "reachesCauseMonthly": "{amount} reaches the cause each month after card fees",
+    "reviewPay": "Review and pay",
+    "monthlyPrompt": {
+      "title": "Make it monthly?",
+      "text": "A small gift every month keeps help going all year."
+    },
+    "share": {
+      "button": "Share with family and friends",
+      "copied": "Link copied",
+      "text": "I just gave my zakat. You can give yours here too."
+    }
   },
   "Auth": {
     "login": "Log in",
@@ -434,6 +446,15 @@
       "jewellery": "Gold and silver coins and bars always count. Jewellery you wear counts in the Hanafi school; other schools differ.",
       "debts": "Take away debts and bills that are due now. Money owed to you counts only if you expect to get it back.",
       "scholar": "Business stock counts at its selling price today. Shares count at today's value."
+    },
+    "aboveNisab": "Above nisab: zakat is due",
+    "steps": {
+      "label": "Calculator steps",
+      "of": "Step {current} of {total}",
+      "done": "Filled in",
+      "back": "Back",
+      "next": "Next",
+      "result": "See my zakat"
     }
   },
   "Errors": {
