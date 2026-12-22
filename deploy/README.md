@@ -1,6 +1,6 @@
 # Server setup
 
-One-time steps for the Hostinger KVM 4 (Ubuntu). Replace `example.org` and passwords.
+One-time steps for an Ubuntu VPS (currently a Google Cloud e2-medium). Replace `example.org` and passwords. For Railway instead, see [docs/deployment.md](../docs/deployment.md).
 
 ## 1. Packages
 
@@ -32,7 +32,7 @@ Keep PostgreSQL's `listen_addresses` at `localhost`. Create `/srv/zakat/shared/.
 
 - DNS: `A` record to the server, proxied (orange cloud).
 - SSL/TLS: Full (strict). Turn on "Always Use HTTPS".
-- Bot Fight Mode: on. Before Phase 1, confirm Stripe webhooks still arrive with it on.
+- Bot Fight Mode: on. Confirm Stripe webhooks still arrive with it on.
 - Caching: cache `/_next/static/*` and public images. Do not cache HTML: every language shares one URL, so a cached page would be served in the wrong language. Never cache `/api/*`.
 
 ## 5. Backups
@@ -53,19 +53,21 @@ bash deploy/deploy.sh deploy@SERVER
 
 First time only, as `deploy`, run `pm2 startup` and follow its instruction so processes return after a reboot. Also install `pm2-logrotate`: `pm2 install pm2-logrotate`.
 
-## 7. Payments, email and settings (Phase 1)
+## 7. Payments, email and settings
 
-- Stripe: add a webhook endpoint `https://example.org/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- Stripe: add a webhook endpoint `https://example.org/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`, and for monthly gifts `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid` and `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Also save a customer portal configuration (Settings > Billing > Customer portal), which the "Update card" button on monthly gifts uses.
 - Turnstile: create a widget in Cloudflare and replace both test keys.
-- Amazon SES: verify the domain, request production access, set the `SMTP_*` values and `MAIL_FROM`. Leave `CHROMIUM_CHANNEL` empty.
-- Receipts: set `ORG_NAME` and `ORG_EIN` to the real legal values.
-- Guest threshold: every donor must log in until it is set (the admin screen comes in Phase 2). For $500:
+- Email: in Brevo, verify the sending domain (SPF and DKIM records in Cloudflare DNS), create an API key and set `BREVO_API_KEY` and `MAIL_FROM`. SMTP (`SMTP_*`) still works as a fallback where outgoing SMTP ports are open.
+- Receipts: set `ORG_NAME` and `ORG_EIN` to the real legal values, and leave `CHROMIUM_CHANNEL` empty.
+- Organizations: set `CLOUDINARY_URL` and `ORG_BANK_KEY` (`openssl rand -base64 32`). Keep a copy of `ORG_BANK_KEY` outside the server: without it, saved bank account numbers cannot be read. For the AI document check, set `GEMINI_API_KEY` from a Google AI Studio project with billing turned on (the free tier lets Google use the files), or set `GEMINI_VERTEX_PROJECT` to use Vertex AI, billed to the Cloud project (the VM's service account needs the `cloud-platform` scope and the Vertex AI User role).
+- Guest threshold: every donor must log in until it is set (there is no admin screen for it yet). For $500:
 
 ```sql
-INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('guestThresholdCents', '50000', now());
+INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('guestThresholdCents', '50000', now())
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = now();
 ```
 
-## Phase 0 is done when
+## Server setup is done when
 
 - `https://example.org` loads through Cloudflare, and the server IP does not answer directly.
 - Running `backup.sh` prints `OK` and the file is visible in B2.

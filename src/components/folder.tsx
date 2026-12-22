@@ -2,14 +2,24 @@ import type { CSSProperties, ReactNode } from "react";
 
 /**
  * A card shaped like a file folder: a tab on the leading top edge.
- * `tone` is any CSS colour; the tab and the body share it.
+ * `tone` is any CSS colour; the tab and the body share it. `shape` "down"
+ * turns the folder upside down, with the tab on the trailing bottom edge;
+ * "center" puts the tab in the middle of the top edge.
  */
+const shapes = {
+  up: "folder pt-4",
+  down: "folder-down pb-4",
+  center: "folder-center pt-4",
+};
+
 export function Folder({
   tone,
+  shape = "up",
   className = "",
   children,
 }: {
   tone: string;
+  shape?: "up" | "down" | "center";
   className?: string;
   children: ReactNode;
 }) {
@@ -17,7 +27,7 @@ export function Folder({
   // photo or colour fills the tab and the body as a single piece.
   return (
     <div
-      className={`folder relative flex flex-col overflow-hidden bg-(--tone) pt-4 ${className}`}
+      className={`relative flex flex-col overflow-hidden bg-(--tone) ${shapes[shape]} ${className}`}
       style={{ "--tone": tone } as CSSProperties}
     >
       {children}

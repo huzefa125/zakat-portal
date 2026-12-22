@@ -2,10 +2,12 @@
 
 import { useActionState } from "react";
 import { FormSelect } from "@/components/form-select";
+import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NO_REPLY, orProblem } from "@/lib/or-problem";
 import type { AddUserState } from "@/modules/admin";
 
 type Action = (state: AddUserState, form: FormData) => Promise<AddUserState>;
@@ -18,9 +20,15 @@ export function AddUserForm({
   /** Admin roles to choose from; null when the viewer can't give access. */
   roles: { id: string; name: string }[] | null;
 }) {
-  const [state, submit, pending] = useActionState(action, null);
+  const [state, submit, pending] = useActionState(
+    orProblem(action, { message: NO_REPLY }),
+    null,
+  );
   const formRef = useScrollToError(state);
-  const errors = state?.errors ?? {};
+  const { errors, formProps } = useFieldErrors(state, {
+    name: "Enter the person's name.",
+    email: "Enter the person's email address.",
+  });
   const values = state?.values;
   return (
     <form
@@ -29,13 +37,14 @@ export function AddUserForm({
       // Remount after an error so the typed values come back.
       key={JSON.stringify(values ?? {})}
       className="flex max-w-xl flex-col gap-5"
-      noValidate
+      {...formProps}
     >
       <Field id="name" label="Name" error={errors.name}>
         <Input
           id="name"
           name="name"
           autoComplete="off"
+          required
           defaultValue={values?.name}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? "name-error" : undefined}
@@ -52,6 +61,7 @@ export function AddUserForm({
           name="email"
           type="email"
           autoComplete="off"
+          required
           defaultValue={values?.email}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "email-error" : "email-hint"}

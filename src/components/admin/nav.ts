@@ -2,9 +2,11 @@ import {
   Building2,
   FileText,
   HandCoins,
+  History,
   Megaphone,
   Tags,
   LayoutDashboard,
+  Percent,
   KeyRound,
   ShieldCheck,
   Users,
@@ -26,6 +28,12 @@ export const navItems: NavItem[] = [
     title: "Donations",
     href: "/admin/donations",
     icon: HandCoins,
+    need: "donations.view",
+  },
+  {
+    title: "Fees and fixed gifts",
+    href: "/admin/settings",
+    icon: Percent,
     need: "donations.view",
   },
   {
@@ -54,6 +62,7 @@ export const navItems: NavItem[] = [
     icon: ShieldCheck,
     need: "logins.view",
   },
+  { title: "Audit log", href: "/admin/audit", icon: History, need: "super" },
 ];
 
 /** The organization portal's links. */

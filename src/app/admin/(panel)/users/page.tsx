@@ -126,7 +126,9 @@ async function Users({
               <TableHead className="px-4">Last login</TableHead>
               <TableHead className="px-4">Last IP</TableHead>
               <TableHead className="px-4 text-right">Devices</TableHead>
-              <TableHead className="px-4 text-right">Given</TableHead>
+              {result.showGiving && (
+                <TableHead className="px-4 text-right">Given</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -175,9 +177,11 @@ async function Users({
                 <TableCell className="px-4 text-right tabular-nums">
                   {u.activeSessions}
                 </TableCell>
-                <TableCell className="px-4 text-right font-medium tabular-nums">
-                  {u.givenCents ? usd(u.givenCents) : "-"}
-                </TableCell>
+                {result.showGiving && (
+                  <TableCell className="px-4 text-right font-medium tabular-nums">
+                    {u.givenCents ? usd(u.givenCents) : "-"}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

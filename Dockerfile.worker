@@ -14,7 +14,8 @@ COPY prisma ./prisma
 RUN npm ci
 
 COPY . .
+RUN npm run build:worker
 ENV NODE_ENV=production
 # Not root: pwuser comes with the Playwright image and can run Chromium.
 USER pwuser
-CMD ["npx", "tsx", "src/worker/index.ts"]
+CMD ["node", "--enable-source-maps", "build/worker.mjs"]

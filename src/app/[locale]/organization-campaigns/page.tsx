@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { CampaignList } from "@/components/campaign-list";
 import { CampaignTypeFilter } from "@/components/campaign-type-filter";
-import { PageHeader } from "@/components/page-header";
+import { EditorialHeader } from "@/components/page-header";
 
 /** Campaigns run by approved organizations, filtered by type. */
 export default async function OrganizationCampaignsPage({
@@ -11,9 +11,9 @@ export default async function OrganizationCampaignsPage({
   const t = await getTranslations("OrgCampaigns");
   const loading = await getTranslations("Campaigns");
   return (
-    <main>
-      <PageHeader title={t("heading")} intro={t("intro")} />
-      <div className="container-page pt-2 pb-20">
+    <main className="bg-paper">
+      <EditorialHeader title={t("heading")} intro={t("intro")} />
+      <div className="container-page pb-24">
         <Suspense fallback={<p>{loading("loading")}</p>}>
           <Filtered searchParams={searchParams} />
         </Suspense>
@@ -32,7 +32,7 @@ async function Filtered({
   return (
     <>
       <CampaignTypeFilter active={type} />
-      <CampaignList runBy="organizations" type={type} />
+      <CampaignList runBy="organizations" type={type} lead />
     </>
   );
 }

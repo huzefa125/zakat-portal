@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { authMessage, CAPTCHA } from "@/lib/auth-problem";
 
 /** Sign in, or create a login for a new organization (email must be verified). */
 export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -23,6 +24,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return setMessage(CAPTCHA);
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
@@ -42,31 +44,36 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       setMessage(
-        error.status === 422 || error.code === "USER_ALREADY_EXISTS"
-          ? "An account with this email already exists. Sign in instead."
-          : error.code === "PASSWORD_TOO_SHORT"
-            ? "Use at least 10 characters for the password."
-            : error.status === 429
-              ? "Too many attempts. Wait a few minutes and try again."
+        authMessage(
+          error,
+          error.status === 422 || error.code === "USER_ALREADY_EXISTS"
+            ? "An account with this email already exists. Sign in instead."
+            : error.code === "PASSWORD_TOO_SHORT"
+              ? "Use at least 10 characters for the password."
               : "Could not create the account. Check the details and try again.",
+        ),
       );
     } else {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email,
         password,
         fetchOptions,
       });
+      if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+        // Only admin accounts have two-factor; the admin login asks for the code.
+        router.push("/admin/login");
+        return;
+      }
       if (!error) {
         router.replace("/org");
         router.refresh();
         return;
       }
       setMessage(
-        error.status === 403
-          ? "Verify your email first: we just sent you a new link."
-          : error.status === 429
-            ? "Too many attempts. Wait a few minutes and try again."
-            : "That email and password don't match.",
+        authMessage(
+          error,
+          "That email and password don't match. Check both and try again.",
+        ),
       );
     }
     // A Turnstile token works once, so get a fresh one.
@@ -132,7 +139,7 @@ export function OrgAuthForm({ mode }: { mode: "login" | "signup" }) {
           {message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={busy || !token}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {busy
           ? "Please wait..."
           : mode === "signup"
@@ -171,7 +178,10 @@ function CheckInbox({ email }: { email: string }) {
         ? "Sent again. It can take a minute to arrive."
         : error.status === 429
           ? "Too many emails sent to this address. Try again in an hour."
-          : "Could not send the email. Try again in a moment.",
+          : authMessage(
+              error,
+              "Could not send the email. Try again in a moment.",
+            ),
     );
   }
 
@@ -182,7 +192,15 @@ function CheckInbox({ email }: { email: string }) {
         Open it to continue with your organization&apos;s application.
       </p>
       <p className="text-sm text-muted-foreground">
-        Not there? Look in your spam folder, or send it again.
+        Not there? Look in your spam folder, or send it again. If you already
+        have an account,{" "}
+        <Link
+          href="/org/login"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          sign in
+        </Link>{" "}
+        instead.
       </p>
       <Button
         type="button"

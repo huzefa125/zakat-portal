@@ -17,6 +17,18 @@ enum Language {
   ar
 }
 
+/// A fixed-price gift, priced per person, day or meal from the settings.
+enum GiftType {
+  /// Zakat al-Fitr, per person.
+  FITR
+  /// Fidya, per missed fast.
+  FIDYA
+  /// Kaffarah for a broken fast: feeding 60 people, per fast.
+  KAFFARAH_FAST
+  /// Kaffarah for a broken oath: feeding 10 people, per oath.
+  KAFFARAH_OATH
+}
+
 enum DonationStatus {
   PENDING
   /// Paid by a method that settles later (such as a US bank debit). Final
@@ -96,6 +108,16 @@ enum OrgDocumentKind {
   OTHER
 }
 
+/// Where the AI reading of an uploaded document stands.
+enum DocCheckStatus {
+  PENDING
+  DONE
+  /// The reading failed; it is retried, and an admin can start it again.
+  FAILED
+  /// No GEMINI_API_KEY was set when it ran.
+  SKIPPED
+}
+
 enum CampaignReview {
   /// Made by staff, or approved: nothing to review.
   APPROVED
@@ -170,9 +192,12 @@ model OrgPerson {
   /// Private Cloudinary file of the ID document.
   idFileId       String
   idFileName     String
+  /// SHA-256 of the file, to spot the same file used elsewhere.
+  sha256         String        @default("")
   createdAt      DateTime      @default(now())
 
   @@index([organizationId])
+  @@index([sha256])
 }
 
 model OrgDocument {
@@ -183,25 +208,78 @@ model OrgDocument {
   /// Private Cloudinary file; opened only through short-lived signed links.
   fileId         String
   fileName       String
+  /// SHA-256 of the file, to spot the same file used elsewhere.
+  sha256         String          @default("")
+  checkStatus    DocCheckStatus  @default(PENDING)
+  /// What the AI read from the document (see modules/orgs/document-check.ts).
+  extracted      Json?
+  checkError     String?
+  checkedAt      DateTime?
   uploadedAt     DateTime        @default(now())
 
   @@index([organizationId])
+  @@index([sha256])
 }
 
 model Donor {
-  id              String     @id @default(cuid())
+  id               String          @id @default(cuid())
   /// Stored lower-cased and trimmed, so one person maps to one row.
-  email           String     @unique
-  name            String
-  language        Language   @default(en)
+  email            String          @unique
+  name             String
+  language         Language        @default(en)
   /// Past guest donations may only be shown to an account once this is set.
-  emailVerifiedAt DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   /// The login account, once the donor has verified this email.
-  userId          String?    @unique
-  user            User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
-  donations       Donation[]
+  userId           String?         @unique
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Stripe's customer for this donor, made when they first give monthly.
+  stripeCustomerId String?         @unique
+  donations        Donation[]
+  recurringGifts   RecurringGift[]
+}
+
+enum RecurringStatus {
+  /// Waiting for the donor to finish Stripe's page.
+  INCOMPLETE
+  ACTIVE
+  /// The donor paused it; no payments are taken until they resume.
+  PAUSED
+  /// A payment failed and Stripe is retrying it.
+  PAST_DUE
+  CANCELED
+}
+
+/// A monthly gift run by a Stripe subscription. Each paid month becomes a
+/// Donation linked here.
+model RecurringGift {
+  id                      String          @id @default(cuid())
+  donorId                 String
+  donor                   Donor           @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  /// Random ID made by the browser, so a retried sign-up reuses one gift.
+  checkoutId              String          @unique
+  /// Charged each month. Fees come out of it, as with a one-time gift.
+  amountCents             Int
+  /// The Zakat category chosen, or null for the general fund.
+  category                ZakatCategory?
+  /// Language used at sign-up; receipts and emails use it.
+  language                Language
+  status                  RecurringStatus @default(INCOMPLETE)
+  stripeSubscriptionId    String?         @unique
+  stripeCheckoutSessionId String?         @unique
+  /// When Stripe will next charge, from the subscription.
+  nextPaymentAt           DateTime?
+  /// The nextPaymentAt a reminder email went out for, so it is sent once.
+  reminderSentFor         DateTime?
+  canceledAt              DateTime?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  donations               Donation[]
+
+  @@index([donorId])
+  /// Reminder sweep: active gifts by their next payment.
+  @@index([status, nextPaymentAt])
 }
 
 model Campaign {
@@ -266,8 +344,17 @@ model Donation {
   refundedCents           Int            @default(0)
   /// The gift itself, excluding any covered fee.
   amountCents             Int
-  /// Extra paid by the donor through "cover the processing fee".
+  /// Extra the donor paid on top of the gift to cover the fees. Older gifts
+  /// used a "cover the processing fee" box; now only fixed-price gifts
+  /// (Zakat al-Fitr, Fidya, Kaffarah) have fees added on top.
   feeCoveredCents         Int            @default(0)
+  /// Card processing fee: estimated at checkout from the fee settings, then
+  /// replaced with Stripe's actual fee once the payment settles.
+  stripeFeeCents          Int            @default(0)
+  /// When stripeFeeCents became Stripe's actual fee. Null: still the estimate.
+  stripeFeeRecordedAt     DateTime?
+  /// The platform's share, from the platform fee setting at checkout.
+  platformFeeCents        Int            @default(0)
   currency                String         @default("usd")
   status                  DonationStatus @default(PENDING)
   isGuest                 Boolean
@@ -282,10 +369,21 @@ model Donation {
   receiptClaimedAt        DateTime?
   /// The campaign's category, or the one the donor chose for a general gift.
   category                ZakatCategory?
+  /// Set for a Zakat al-Fitr, Fidya or Kaffarah gift; null for any other.
+  giftType                GiftType?
+  /// People, fasts or oaths the gift covers. Set with giftType.
+  giftQuantity            Int?
+  /// The monthly gift this payment belongs to; null for a one-time gift.
+  recurringGiftId         String?
+  recurringGift           RecurringGift? @relation(fields: [recurringGiftId], references: [id], onDelete: Restrict)
+  /// The Stripe invoice a monthly payment came from.
+  stripeInvoiceId         String?        @unique
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
   @@index([category])
+  @@index([giftType])
+  @@index([recurringGiftId])
   /// Admin donations list: newest first, and its other sorts.
   @@index([createdAt])
   @@index([amountCents])
@@ -319,23 +417,28 @@ model ProcessedStripeEvent {
 // ---- Login (Better Auth) ----
 
 model User {
-  id            String       @id
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
+  id               String       @id
+  name             String
+  email            String       @unique
+  emailVerified    Boolean      @default(false)
+  image            String?
   /// Full access. Set only by `npm run admin:grant`; never from a web form.
-  isSuperAdmin  Boolean      @default(false)
+  isSuperAdmin     Boolean      @default(false)
   /// Admin access through a role, given by a super admin. None = donor only.
-  roleId        String?
-  role          Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  loginEvents   LoginEvent[]
-  donor         Donor?
-  orgMember     OrgMember?
+  roleId           String?
+  role             Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  /// Set by Better Auth once an authenticator app is confirmed. Admins must
+  /// have it before the admin panel opens.
+  twoFactorEnabled Boolean?     @default(false)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  loginEvents      LoginEvent[]
+  twoFactors       TwoFactor[]
+  auditLogs        AuditLog[]
+  donor            Donor?
+  orgMember        OrgMember?
 
   @@index([roleId])
   /// Admin users list sorts.
@@ -385,6 +488,45 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+/// An authenticator-app secret and backup codes (Better Auth two-factor
+/// plugin). Both are stored encrypted with BETTER_AUTH_SECRET.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// One change made in the admin panel: who did what to which record, and
+/// from where. Never edited or deleted from the app.
+model AuditLog {
+  id        String   @id @default(cuid())
+  /// The admin who acted. Kept as null if the account is later deleted.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Copied at the time, so the entry still reads after a rename or delete.
+  userEmail String
+  /// Such as "campaign.update" or "user.role".
+  action    String
+  /// The record acted on, such as a campaign ID.
+  targetId  String?
+  /// Extra facts about the change, such as the new role.
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([targetId])
 }
 
 // ---- Rate limiting (used by rate-limiter-flexible, not through Prisma) ----

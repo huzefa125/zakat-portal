@@ -1,6 +1,7 @@
 import type { OrgStatus, Prisma } from "@/generated/prisma/client";
 import { privateDownloadUrl } from "@/lib/cloudinary";
 import { db } from "@/lib/db";
+import { enqueueDocumentCheck } from "@/lib/queue";
 import {
   pageCountFor,
   pageWindow,
@@ -8,8 +9,15 @@ import {
   type ListParams,
 } from "@/lib/list-params";
 import { open } from "@/lib/secret-box";
-import { can, requireAdmin } from "@/modules/admin";
+import {
+  can,
+  isOwnOrganization,
+  OWN_ORGANIZATION,
+  requireAdmin,
+} from "@/modules/admin";
 import { localized } from "@/modules/campaigns";
+import { extractedSchema } from "./document-flags";
+import { reviewFiles } from "./document-review";
 import { notifyOrg } from "./notify";
 import { requiredDocuments } from "./rules";
 
@@ -128,6 +136,7 @@ export async function organizationDetail(id: string) {
     _count: true,
   });
   const { bankAccountEnc, ...rest } = org;
+  const files = await reviewFiles(org);
   return {
     ...rest,
     raisedCents: raised._sum.amountCents ?? 0,
@@ -137,8 +146,21 @@ export async function organizationDetail(id: string) {
       can(admin, "organizations.manage") && bankAccountEnc
         ? readBankNumber(bankAccountEnc)
         : null,
-    people: org.people.map((p) => ({ ...p, url: link(p.idFileId) })),
-    documents: org.documents.map((d) => ({ ...d, url: link(d.fileId) })),
+    people: org.people.map((p) => ({
+      ...p,
+      url: link(p.idFileId),
+      /** Other organizations that uploaded the same ID document. */
+      usedByOthers: files.people.get(p.id) ?? [],
+    })),
+    documents: org.documents.map((d) => {
+      const read = extractedSchema.safeParse(d.extracted);
+      return {
+        ...d,
+        url: link(d.fileId),
+        flags: files.documents.get(d.id) ?? [],
+        read: d.checkStatus === "DONE" && read.success ? read.data : null,
+      };
+    }),
     missingDocuments: requiredDocuments(org.country).filter(
       (k) => !have.has(k),
     ),
@@ -160,17 +182,32 @@ function readBankNumber(sealed: string) {
   }
 }
 
-/** Approves an application (or reinstates a suspended organization). */
-export async function approveOrganization(id: string) {
-  await requireAdmin("organizations.manage");
+const CHANGED = "This was changed after you opened it. Check it again.";
+
+/** When the version on the reviewer's screen was saved, from the form. */
+const seen = (value: string) => {
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+};
+
+/**
+ * Approves an application (or reinstates a suspended organization). `seenAt`
+ * is the `updatedAt` of the version the admin read; a newer one is refused.
+ */
+export async function approveOrganization(id: string, seenAt: string) {
+  const admin = await requireAdmin("organizations.manage");
   const org = await db().organization.findUniqueOrThrow({ where: { id } });
   if (org.status !== "SUBMITTED" && org.status !== "SUSPENDED") {
     return "Only submitted or suspended organizations can be approved.";
   }
-  await db().organization.update({
-    where: { id },
+  if (await isOwnOrganization(admin, id)) return OWN_ORGANIZATION;
+  const updatedAt = seen(seenAt);
+  if (!updatedAt) return CHANGED;
+  const { count } = await db().organization.updateMany({
+    where: { id, status: org.status, updatedAt },
     data: { status: "APPROVED", reviewNote: null, reviewedAt: new Date() },
   });
+  if (!count) return CHANGED;
   await notifyOrg(
     id,
     "Your organization is approved",
@@ -208,6 +245,16 @@ async function decide(
   return null;
 }
 
+/** Reads a document with AI again, for example after GEMINI_API_KEY is set. */
+export async function recheckDocument(id: string) {
+  await requireAdmin("organizations.manage");
+  const { count } = await db().orgDocument.updateMany({
+    where: { id },
+    data: { checkStatus: "PENDING", checkError: null },
+  });
+  if (count) await enqueueDocumentCheck(id);
+}
+
 export const requestOrganizationInfo = (id: string, note: string) =>
   decide(id, ["SUBMITTED"], "NEEDS_INFO", note, "We need more information");
 export const rejectOrganization = (id: string, note: string) =>
@@ -237,9 +284,13 @@ export async function campaignsToReview() {
   }));
 }
 
-/** Approves an organization's campaign and puts it live. */
-export async function approveCampaign(id: string) {
-  await requireAdmin("campaigns.manage");
+/**
+ * Approves an organization's campaign and puts it live. `seenAt` is the
+ * `updatedAt` of the version the admin read. The organization can edit its
+ * request until it is approved, so a newer version is refused.
+ */
+export async function approveCampaign(id: string, seenAt: string) {
+  const admin = await requireAdmin("campaigns.manage");
   const campaign = await db().campaign.findUniqueOrThrow({
     where: { id },
     include: { organization: true },
@@ -247,10 +298,15 @@ export async function approveCampaign(id: string) {
   if (campaign.organization && campaign.organization.status !== "APPROVED") {
     return "The organization is not approved, so its campaign can't go live.";
   }
-  await db().campaign.update({
-    where: { id },
+  if (await isOwnOrganization(admin, campaign.organizationId))
+    return OWN_ORGANIZATION;
+  const updatedAt = seen(seenAt);
+  if (!updatedAt) return CHANGED;
+  const { count } = await db().campaign.updateMany({
+    where: { id, review: "PENDING", updatedAt },
     data: { review: "APPROVED", reviewNote: null, isActive: true },
   });
+  if (!count) return CHANGED;
   if (campaign.organizationId) {
     await notifyOrg(
       campaign.organizationId,

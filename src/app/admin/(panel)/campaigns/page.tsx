@@ -40,10 +40,7 @@ import {
   listAdminCampaigns,
   parseCampaignFilters,
 } from "@/modules/admin";
-import {
-  CATEGORY_LABELS,
-  ZAKAT_CATEGORIES,
-} from "@/modules/campaigns/categories";
+import { CATEGORY_LABELS, ZAKAT_CATEGORIES } from "@/modules/campaigns";
 import { organizationChoices } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "Campaigns" };
@@ -278,7 +275,11 @@ async function Campaigns({
                         </Button>
                       )}
                       {manage ? (
-                        <PublishSwitch id={c.id} isActive={c.isActive} />
+                        <PublishSwitch
+                          id={c.id}
+                          isActive={c.isActive}
+                          seenAt={c.updatedAt}
+                        />
                       ) : (
                         <span className="text-xs text-muted-foreground">
                           {c.isActive ? "Yes" : "No"}

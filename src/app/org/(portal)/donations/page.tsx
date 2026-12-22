@@ -106,6 +106,7 @@ async function Donations({ searchParams }: { searchParams: Search }) {
                 first="desc"
                 className="text-right"
               />
+              <TableHead className="px-4 text-right">You receive</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -123,6 +124,9 @@ async function Donations({ searchParams }: { searchParams: Search }) {
                       {d.status.toLowerCase()}
                     </span>
                   )}
+                </TableCell>
+                <TableCell className="px-4 text-right tabular-nums">
+                  {usd(d.receivesCents)}
                 </TableCell>
               </TableRow>
             ))}

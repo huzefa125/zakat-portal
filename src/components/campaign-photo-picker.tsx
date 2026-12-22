@@ -4,7 +4,7 @@ import { Check, ImagePlus, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { campaignPhotos, isUploadedPhoto } from "@/lib/campaign-image";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 type Upload = (form: FormData) => Promise<{ url: string } | { error: string }>;
 
@@ -36,6 +36,10 @@ export function CampaignPhotoPicker({
     const photo = event.target.files?.[0];
     event.target.value = "";
     if (!photo) return;
+    if (!/^image\/(jpeg|png)$/.test(photo.type))
+      return setError("Choose a JPG or PNG photo.");
+    if (photo.size > 5 * 1024 * 1024)
+      return setError("This photo is too big. Choose one of 5 MB or less.");
     setError("");
     setBusy(true);
     try {
@@ -48,7 +52,9 @@ export function CampaignPhotoPicker({
         onChange(result.url);
       }
     } catch {
-      setError("Could not upload the photo. Try again.");
+      setError(
+        "Could not upload the photo. Check your internet connection and try again.",
+      );
     } finally {
       setBusy(false);
     }

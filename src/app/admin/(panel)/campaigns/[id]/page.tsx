@@ -130,6 +130,11 @@ async function Edit({
               <input type="hidden" name="id" value={campaign.id} />
               <input
                 type="hidden"
+                name="seenAt"
+                value={campaign.updatedAt.toISOString()}
+              />
+              <input
+                type="hidden"
                 name="back"
                 value={`/admin/campaigns/${campaign.id}`}
               />

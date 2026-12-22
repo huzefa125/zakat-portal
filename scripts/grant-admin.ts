@@ -19,7 +19,10 @@ async function main() {
     process.exit(1);
   }
 
-  const user = await db().user.findUnique({ where: { email } });
+  const user = await db().user.findUnique({
+    where: { email },
+    include: { orgMember: { select: { id: true } } },
+  });
   if (!user) {
     console.error(`No login for ${email}. Sign up on the site first.`);
     process.exit(1);
@@ -27,6 +30,14 @@ async function main() {
   const grant = choice !== "NONE";
   if (grant && !user.emailVerified) {
     console.error(`${email} has not verified their email yet.`);
+    process.exit(1);
+  }
+
+  // An admin with an organization could approve it themselves.
+  if (grant && user.orgMember) {
+    console.error(
+      `${email} belongs to an organization, so it can't be an admin.`,
+    );
     process.exit(1);
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Trash2 } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   deleteCampaignAction,
@@ -8,23 +9,48 @@ import {
 } from "@/app/admin/(panel)/campaigns/actions";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { NO_REPLY } from "@/lib/or-problem";
 
 /** Publish switch for one row of the campaign list. */
 export function PublishSwitch({
   id,
   isActive,
+  seenAt,
 }: {
   id: string;
   isActive: boolean;
+  /** When the version in the list was saved. */
+  seenAt: Date;
 }) {
   const [pending, start] = useTransition();
+  const [message, setMessage] = useState("");
   return (
-    <Switch
-      checked={isActive}
-      disabled={pending}
-      aria-label={isActive ? "Unpublish" : "Publish"}
-      onCheckedChange={(next) => start(() => setActiveAction(id, next))}
-    />
+    <span className="flex flex-col gap-1">
+      <Switch
+        checked={isActive}
+        disabled={pending}
+        aria-label={isActive ? "Unpublish" : "Publish"}
+        onCheckedChange={(next) =>
+          start(async () => {
+            setMessage("");
+            try {
+              if (!(await setActiveAction(id, next, seenAt)))
+                setMessage(
+                  "Not changed. Open the campaign to see if it still needs review.",
+                );
+            } catch (error) {
+              unstable_rethrow(error);
+              setMessage(NO_REPLY);
+            }
+          })
+        }
+      />
+      {message && (
+        <span role="alert" className="field-problem max-w-52 whitespace-normal">
+          {message}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -48,8 +74,12 @@ export function DeleteCampaignButton({
           if (!window.confirm(`Delete "${title}"? This cannot be undone.`))
             return;
           start(async () => {
-            const error = await deleteCampaignAction(id);
-            if (error) setMessage(error);
+            try {
+              setMessage((await deleteCampaignAction(id)) ?? "");
+            } catch (error) {
+              unstable_rethrow(error);
+              setMessage(NO_REPLY);
+            }
           });
         }}
       >

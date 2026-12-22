@@ -9,9 +9,6 @@
     "donate": "Donate now",
     "campaigns": "See campaigns",
     "calculate": "Calculate your Zakat",
-    "quickTitle": "Give now",
-    "otherAmount": "Other amount (USD)",
-    "notSure": "Not sure how much? Use the calculator",
     "allCampaigns": "View all campaigns",
     "how": "Giving Zakat takes just a few minutes",
     "faqTitle": "Frequently asked questions",
@@ -73,11 +70,6 @@
         "a": "Yes. Tick the box on the donation form to add the fee to your payment. It is optional."
       }
     },
-    "heroAlt": "A smiling family lying on the grass",
-    "bandTitle": "Not sure how much to give?",
-    "bandText": "The calculator estimates what is due on your savings and assets. You can also pick an amount here.",
-    "ctaTitle": "Give your Zakat today",
-    "ctaText": "Your receipt arrives by email.",
     "faqIntro": "Answers to what donors ask most.",
     "marquee": "Let's help each other",
     "bento": {
@@ -164,13 +156,14 @@
     "contact": "Contact",
     "menu": "Open menu",
     "close": "Close menu",
-    "registerOrg": "Register organization"
+    "registerOrg": "Register organization",
+    "account": "Account",
+    "myDonations": "My donations"
   },
   "Campaigns": {
     "heading": "Zakat campaigns",
     "empty": "There are no campaigns yet.",
     "loading": "Loading…",
-    "notFound": "This campaign is not available.",
     "intro": "Choose where your gift goes.",
     "give": "Give to this campaign",
     "progress": "Fundraising progress",
@@ -211,8 +204,6 @@
   "Donate": {
     "heading": "Make a donation",
     "amount": "Amount (USD)",
-    "coverFee": "Add {fee} to cover the processing fee",
-    "total": "Total: {total}",
     "name": "Full name",
     "email": "Email",
     "signedInAs": "Donating as {email}",
@@ -246,6 +237,82 @@
         "title": "Your Zakat goes to work",
         "text": "Your gift goes to the campaign you chose, or to general Zakat."
       }
+    },
+    "agree": "By donating, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>. All donations are final.",
+    "seeAllGifts": "See all your gifts",
+    "kindLabel": "What are you giving?",
+    "kinds": {
+      "GENERAL": "Zakat or sadaqah",
+      "FITR": "Zakat al-Fitr",
+      "FIDYA": "Fidya",
+      "KAFFARAH": "Kaffarah"
+    },
+    "kaffarah": {
+      "KAFFARAH_FAST": {
+        "title": "For a broken fast",
+        "text": "Feeding 60 people: {price} per fast"
+      },
+      "KAFFARAH_OATH": {
+        "title": "For a broken oath",
+        "text": "Feeding 10 people: {price} per oath"
+      }
+    },
+    "quantity": {
+      "FITR": "Number of people",
+      "FIDYA": "Number of fasts missed",
+      "KAFFARAH_FAST": "Number of fasts broken",
+      "KAFFARAH_OATH": "Number of oaths broken"
+    },
+    "unit": {
+      "FITR": "{price} per person, including every member of your household.",
+      "FIDYA": "{price} for each fast you cannot make up.",
+      "KAFFARAH_FAST": "{price} for each fast.",
+      "KAFFARAH_OATH": "{price} for each oath."
+    },
+    "less": "One less",
+    "more": "One more",
+    "breakdown": {
+      "gift": "Your gift",
+      "card": "Card processing fee (about)",
+      "platform": "Platform fee",
+      "cause": "Reaches the cause",
+      "takenNote": "Fees are taken from your gift. The card fee can be a little higher for some cards.",
+      "addedNote": "Fees are added on top, so the full amount reaches those in need.",
+      "title": "Summary",
+      "total": "You pay"
+    },
+    "priceChanged": "The amount has just been updated. Please check it and continue again.",
+    "steps": {
+      "amount": "How much would you like to give?",
+      "count": "How many?",
+      "details": "Your details"
+    },
+    "kindHints": {
+      "GENERAL": "Any amount you choose",
+      "FITR": "{price} per person",
+      "FIDYA": "{price} per fast",
+      "KAFFARAH": "From {price}"
+    },
+    "frequency": {
+      "label": "How often",
+      "once": "One time",
+      "monthly": "Monthly"
+    },
+    "monthlyNote": "Charged today, then on the same date each month. Change, pause or stop it any time in My Donations.",
+    "monthlyLogin": "Monthly gifts need an account, so you can change or stop them at any time.",
+    "startMonthly": "Start monthly gift",
+    "monthlyTotal": "Each month",
+    "reachesCause": "{amount} reaches the cause after card fees",
+    "reachesCauseMonthly": "{amount} reaches the cause each month after card fees",
+    "reviewPay": "Review and pay",
+    "monthlyPrompt": {
+      "title": "Make it monthly?",
+      "text": "A small gift every month keeps help going all year."
+    },
+    "share": {
+      "button": "Share with family and friends",
+      "copied": "Link copied",
+      "text": "I just gave my zakat. You can give yours here too."
     }
   },
   "Auth": {
@@ -272,13 +339,22 @@
     "panelTitle": "Your Zakat, given simply and securely.",
     "passwordLogin": "Password",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "agree": "By creating an account, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>."
   },
   "Email": {
     "verifySubject": "Verify your email",
-    "verifyBody": "Open this link to verify your email address:",
+    "verifyBody": "Welcome to Zakat Portal. Confirm that this email address is yours to finish setting up your account.",
+    "verifyButton": "Verify my email",
+    "verifyNote": "The button works for one hour. If you did not create an account, ignore this email.",
     "resetSubject": "Reset your password",
-    "resetBody": "Open this link to set a new password. If you did not ask for this, ignore this email."
+    "resetBody": "We received a request to set a new password for your account.",
+    "resetButton": "Choose a new password",
+    "resetNote": "The button works for one hour. If you did not ask for this, ignore this email and your password stays the same.",
+    "existsSubject": "You already have an account",
+    "existsBody": "Someone, probably you, tried to sign up to Zakat Portal with this email address. You already have an account, so there is no need to make a new one.",
+    "existsButton": "Sign in",
+    "existsNote": "If you don't remember your password, use \"Forgot password\" on the sign-in page. If this was not you, ignore this email."
   },
   "Receipt": {
     "title": "Donation receipt",
@@ -291,9 +367,16 @@
     "campaign": "Campaign",
     "general": "General Zakat",
     "gift": "Gift",
-    "fee": "Processing fee covered",
+    "fee": "Fees covered",
     "total": "Total paid",
-    "statement": "No goods or services were provided in exchange for this contribution."
+    "statement": "No goods or services were provided in exchange for this contribution.",
+    "giftKind": "Type of gift",
+    "giftType": {
+      "FITR": "Zakat al-Fitr ({count, plural, one {# person} other {# people}})",
+      "FIDYA": "Fidya ({count, plural, one {# fast} other {# fasts}})",
+      "KAFFARAH_FAST": "Kaffarah for a broken fast ({count, plural, one {# fast} other {# fasts}})",
+      "KAFFARAH_OATH": "Kaffarah for a broken oath ({count, plural, one {# oath} other {# oaths}})"
+    }
   },
   "Footer": {
     "about": "Secure online Zakat giving in English, Urdu and Arabic.",
@@ -302,7 +385,10 @@
     "account": "Account",
     "orgs": "Organizations",
     "registerOrg": "Register your organization",
-    "orgLogin": "Organization login"
+    "orgLogin": "Organization login",
+    "myDonations": "My donations",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use"
   },
   "Calculator": {
     "heading": "Zakat calculator",
@@ -360,6 +446,51 @@
       "jewellery": "Gold and silver coins and bars always count. Jewellery you wear counts in the Hanafi school; other schools differ.",
       "debts": "Take away debts and bills that are due now. Money owed to you counts only if you expect to get it back.",
       "scholar": "Business stock counts at its selling price today. Shares count at today's value."
+    },
+    "aboveNisab": "Above nisab: zakat is due",
+    "steps": {
+      "label": "Calculator steps",
+      "of": "Step {current} of {total}",
+      "done": "Filled in",
+      "back": "Back",
+      "next": "Next",
+      "result": "See my zakat"
+    }
+  },
+  "Errors": {
+    "required": "Fill in this field.",
+    "requiredName": "Enter your name.",
+    "requiredEmail": "Enter your email address.",
+    "requiredPassword": "Enter your password.",
+    "requiredMessage": "Write your message.",
+    "requiredAmount": "Enter an amount.",
+    "requiredNumber": "Enter a number.",
+    "choose": "Choose an option.",
+    "chooseFile": "Choose a file.",
+    "email": "Enter a full email address, like name@example.com.",
+    "url": "Enter the full web address, starting with https://.",
+    "tooShort": "Too short. Use at least {n} characters.",
+    "number": "Use numbers only.",
+    "min": "Enter {n} or more.",
+    "max": "Enter {n} or less.",
+    "decimals": "Use at most two decimal places.",
+    "invalid": "This is not in the right format. Check it and try again.",
+    "fileSize": "This file is too big. Choose one of {n} MB or less.",
+    "fileType": "This type of file can't be used. Choose a PDF, JPG or PNG.",
+    "offline": "You are offline. Check your internet connection. What you typed is still here.",
+    "linkExpired": "This link has expired or was already used. Log in, and we will email you a new one if you need it.",
+    "noReply": "We couldn't reach the server. Check your internet connection and try again.",
+    "captcha": "The security check above the button is not finished. Wait for it or complete it, then try again.",
+    "captchaLoad": "The security check could not load. Check your internet connection, turn off any ad blocker, then reload the page.",
+    "wrongLogin": "That email and password don't match. Check both and try again.",
+    "resetExpired": "This link has expired or was already used.",
+    "resetAgain": "Get a new link",
+    "amountRange": "Enter an amount between {min} and {max}.",
+    "page": {
+      "title": "This page could not load",
+      "text": "Something went wrong on our side, or the connection dropped. Try again. If it keeps happening, come back in a few minutes.",
+      "retry": "Try again",
+      "home": "Back to home"
     }
   },
   "NotFound": {
@@ -440,6 +571,102 @@
       "IBN_SABIL": {
         "name": "Stranded travellers",
         "text": "Travellers cut off from their money and unable to get home."
+      }
+    }
+  },
+  "Legal": {
+    "updated": "Last updated: {date}",
+    "questions": "Questions about this page?",
+    "contact": "Contact us"
+  },
+  "MyDonations": {
+    "heading": "My donations",
+    "intro": "Every gift you have made while signed in, with receipts you can download at any time.",
+    "loading": "Loading your gifts...",
+    "calendar": "Calendar",
+    "gregorian": "Calendar year",
+    "hijri": "Hijri year",
+    "year": "Year",
+    "hijriYear": "{year} AH",
+    "yearTotal": "Total given in {period}",
+    "giftsCounted": "{count, plural, one {# gift} other {# gifts}}",
+    "downloadStatement": "Download annual statement",
+    "downloadReceipt": "Download receipt",
+    "emailReceipt": "Email me this receipt",
+    "emailSending": "Sending...",
+    "emailSent": "Receipt sent. Check your inbox in a few minutes.",
+    "emailTooMany": "You have asked for many emails. Please try again in an hour.",
+    "emailFailed": "That did not work. Please try again.",
+    "feeIncluded": "Includes {fee} in fees added on top",
+    "empty": "You have not made any gifts while signed in yet.",
+    "emptyAction": "Make a donation",
+    "guestNote": "Gifts made as a guest, without signing in, are not listed here. Their receipts were sent by email.",
+    "statementTitle": "Giving statement for {period}",
+    "email": "Email",
+    "period": "Period",
+    "giftCount": "Number of gifts",
+    "monthly": {
+      "heading": "Monthly gifts",
+      "perMonth": "{amount} a month",
+      "next": "Next payment: {date}",
+      "since": "Started {date}",
+      "tag": "Monthly",
+      "status": {
+        "ACTIVE": "Active",
+        "PAUSED": "Paused",
+        "PAST_DUE": "Payment failed",
+        "CANCELED": "Stopped",
+        "INCOMPLETE": "Not started"
+      },
+      "pastDueNote": "Your last payment failed. Update your card and we will try again.",
+      "changeAmount": "Change amount",
+      "newAmount": "New monthly amount",
+      "save": "Save",
+      "back": "Cancel",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop gift",
+      "confirmStop": "Stop this monthly gift? No more payments will be taken.",
+      "updateCard": "Update card",
+      "working": "Working...",
+      "failed": "Something went wrong. Please try again.",
+      "tooMany": "Too many changes. Please try again later.",
+      "outOfRange": "That amount is outside the allowed range."
+    }
+  },
+  "Recurring": {
+    "lineName": "Monthly gift: {destination}",
+    "general": "General fund",
+    "email": {
+      "greeting": "Dear {name},",
+      "manage": "Manage your monthly gifts",
+      "started": {
+        "subject": "Your monthly gift has started",
+        "body": "Thank you. Your monthly gift of {amount} to {destination} has started. The next payment is on {date}. You can change, pause or stop it at any time."
+      },
+      "amount": {
+        "subject": "Your monthly gift has changed",
+        "body": "Your monthly gift to {destination} is now {amount}, starting with the payment on {date}."
+      },
+      "paused": {
+        "subject": "Your monthly gift is paused",
+        "body": "Your monthly gift of {amount} to {destination} is paused. No payments will be taken until you resume it."
+      },
+      "resumed": {
+        "subject": "Your monthly gift has resumed",
+        "body": "Your monthly gift of {amount} to {destination} has resumed. The next payment is on {date}."
+      },
+      "canceled": {
+        "subject": "Your monthly gift has stopped",
+        "body": "Your monthly gift of {amount} to {destination} has stopped, and no more payments will be taken. Thank you for your support."
+      },
+      "failed": {
+        "subject": "We could not take your monthly gift",
+        "body": "We could not take this month's gift of {amount} to {destination}. Please update your card in My Donations. We will try again over the next two weeks."
+      },
+      "upcoming": {
+        "subject": "Your monthly gift is coming up",
+        "body": "A reminder that your monthly gift of {amount} to {destination} will be taken on {date}."
       }
     }
   }

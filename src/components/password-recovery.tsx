@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { authClient } from "@/lib/auth-client";
+import { authMessage, CAPTCHA } from "@/lib/auth-problem";
 
 /** "/admin" or "/org": where the links and the finished reset lead. */
 type Area = "/admin" | "/org";
@@ -24,6 +25,7 @@ export function ForgotPasswordForm({ area }: { area: Area }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return setMessage(CAPTCHA);
     const email = String(new FormData(event.currentTarget).get("email") ?? "");
     setBusy(true);
     setMessage("");
@@ -37,11 +39,7 @@ export function ForgotPasswordForm({ area }: { area: Area }) {
       setSentTo(email);
       return;
     }
-    setMessage(
-      error.status === 429
-        ? "Too many requests. Wait a few minutes and try again."
-        : "Something went wrong. Try again.",
-    );
+    setMessage(authMessage(error, "Something went wrong. Try again."));
     setAttempt((n) => n + 1);
   }
 
@@ -80,7 +78,7 @@ export function ForgotPasswordForm({ area }: { area: Area }) {
           {message}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={busy || !token}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {busy ? "Sending..." : "Send reset link"}
       </Button>
     </form>
@@ -128,7 +126,7 @@ export function ResetPasswordForm({
       setMessage(
         error.status === 400
           ? "This link has expired or was already used. Ask for a new one."
-          : "Something went wrong. Try again.",
+          : authMessage(error, "Something went wrong. Try again."),
       );
       return;
     }
@@ -175,6 +173,7 @@ export function ResetPasswordForm({
         <Label htmlFor="confirm">Type it again</Label>
         <Input
           id="confirm"
+          data-missing="Type the new password again."
           name="confirm"
           type="password"
           autoComplete="new-password"

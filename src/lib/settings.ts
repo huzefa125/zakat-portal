@@ -8,7 +8,15 @@ const defaults = {
   maxDonationCents: 10_000_000,
   feePercentBps: 290,
   feeFixedCents: 30,
+  // The platform's share of every gift. Zero until an admin sets it.
+  platformFeeBps: 0,
+  // Fixed-price gifts, per person, missed fast and meal.
+  fitrCents: 1200,
+  fidyaCents: 1200,
+  kaffarahMealCents: 1200,
 };
+
+export const SETTINGS_TAG = "settings";
 
 export type Settings = typeof defaults;
 
@@ -24,4 +32,17 @@ export async function getSettings(): Promise<Settings> {
     }
   }
   return settings;
+}
+
+/** Saves the given values. Callers validate them first. */
+export async function saveSettings(values: Partial<Settings>) {
+  await db().$transaction(
+    Object.entries(values).map(([key, value]) =>
+      db().setting.upsert({
+        where: { key },
+        create: { key, value },
+        update: { value },
+      }),
+    ),
+  );
 }

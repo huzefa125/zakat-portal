@@ -18,6 +18,39 @@ export function TagPills({ tags }: { tags: string[] }) {
   );
 }
 
+/**
+ * The heading of an editorial page: a kicker, a large serif title and an
+ * intro, set to the start on warm paper. The page below continues the paper.
+ */
+export function EditorialHeader({
+  title,
+  intro,
+  kicker,
+}: {
+  title: string;
+  intro?: string;
+  kicker?: string;
+}) {
+  return (
+    <header className="container-page pt-12 pb-10 sm:pt-16 sm:pb-12">
+      <div className="flex max-w-3xl flex-col gap-5">
+        {kicker && <p className="kicker hero-rise">{kicker}</p>}
+        <h1 className="font-display text-forest text-5xl leading-[1.05] sm:text-6xl lg:text-7xl rtl:leading-normal">
+          <AnimatedWords text={title} />
+        </h1>
+        {intro && (
+          <p
+            className="hero-rise max-w-xl text-lg whitespace-pre-line text-black/65"
+            style={{ "--delay": `${wordsDelay(title)}ms` } as CSSProperties}
+          >
+            {intro}
+          </p>
+        )}
+      </div>
+    </header>
+  );
+}
+
 /** A short, centred page heading, so the page's content starts high up. */
 export function PageHeader({
   title,

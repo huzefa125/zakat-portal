@@ -11,6 +11,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import {
+  FlagList,
+  flagCounts,
+  ReadFacts,
+} from "@/components/admin/document-check";
 import { usd, when } from "@/components/admin/format";
 import {
   OrgStatusBadge,
@@ -27,7 +32,7 @@ import {
   DOCUMENT_LABELS,
   organizationDetail,
 } from "@/modules/orgs";
-import { decideOrganizationAction } from "../actions";
+import { decideOrganizationAction, recheckDocumentAction } from "../actions";
 
 export const metadata: Metadata = { title: "Organization" };
 
@@ -161,6 +166,11 @@ async function Detail({
                     <span className="text-muted-foreground">
                       {p.role === "OWNER" ? "Owner" : "Trustee"}
                     </span>
+                    {p.usedByOthers.length > 0 && (
+                      <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                        Same ID file used by: {p.usedByOthers.join(", ")}
+                      </span>
+                    )}
                     {p.url ? (
                       <a
                         href={p.url}
@@ -194,26 +204,43 @@ async function Detail({
                 {org.missingDocuments.map((k) => DOCUMENT_LABELS[k]).join("; ")}
               </p>
             )}
+            {org.documents.length > 0 && (
+              <AiSummary flags={org.documents.map((d) => d.flags)} />
+            )}
             <ul className="divide-y text-sm">
               {org.documents.map((d) => (
-                <li key={d.id} className="flex items-center gap-3 px-4 py-2">
-                  <span className="font-medium">{DOCUMENT_LABELS[d.kind]}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {d.fileName}
-                  </span>
-                  {d.url ? (
-                    <a
-                      href={d.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ml-auto underline"
-                    >
-                      View
-                    </a>
-                  ) : (
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      Link unavailable
+                <li key={d.id} className="flex flex-col gap-2 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-medium">
+                      {DOCUMENT_LABELS[d.kind]}
                     </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {d.fileName}
+                    </span>
+                    {d.url ? (
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ml-auto underline"
+                      >
+                        View original
+                      </a>
+                    ) : (
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        Link unavailable
+                      </span>
+                    )}
+                  </div>
+                  {d.read && <ReadFacts read={d.read} />}
+                  <FlagList flags={d.flags} />
+                  {manage && d.checkStatus !== "PENDING" && (
+                    <form action={recheckDocumentAction}>
+                      <input type="hidden" name="documentId" value={d.id} />
+                      <Button variant="ghost" size="sm" className="h-7 px-2">
+                        Check again
+                      </Button>
+                    </form>
                   )}
                 </li>
               ))}
@@ -258,6 +285,11 @@ async function Detail({
                 className="flex flex-col gap-3"
               >
                 <input type="hidden" name="id" value={org.id} />
+                <input
+                  type="hidden"
+                  name="seenAt"
+                  value={org.updatedAt.toISOString()}
+                />
                 <Textarea
                   name="note"
                   rows={3}
@@ -291,7 +323,7 @@ async function Detail({
                       size="sm"
                       variant="outline"
                     >
-                      Needs info
+                      Ask to resubmit
                     </Button>
                   )}
                   {(org.status === "SUBMITTED" ||
@@ -349,5 +381,20 @@ async function Detail({
         )}
       </SectionCard>
     </>
+  );
+}
+
+/** One line on how the AI check went across all documents. */
+function AiSummary({ flags }: { flags: Parameters<typeof flagCounts>[0] }) {
+  const { danger, warn } = flagCounts(flags);
+  return (
+    <p
+      className={`border-b px-4 py-2 text-xs ${danger ? "bg-red-50 text-red-800" : warn ? "bg-amber-50 text-amber-900" : "text-muted-foreground"}`}
+    >
+      {danger || warn
+        ? `AI check: ${danger} serious and ${warn} minor ${danger + warn === 1 ? "issue" : "issues"}. `
+        : "AI check: nothing unusual found. "}
+      The AI can be wrong, so open the originals before you decide.
+    </p>
   );
 }

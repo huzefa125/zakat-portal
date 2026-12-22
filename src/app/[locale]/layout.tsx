@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Alexandria,
+  Fraunces,
   Gulzar,
   Noto_Nastaliq_Urdu,
   Poppins,
@@ -11,6 +12,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { directionOf, routing, type AppLocale } from "@/i18n/routing";
 import { SiteFooter } from "@/components/site-footer";
+import { SiteFormGuard } from "@/components/site-form-guard";
 import { SiteNav } from "@/components/site-nav";
 import "../globals.css";
 
@@ -19,6 +21,14 @@ import "../globals.css";
 const latin = Poppins({
   variable: "--font-latin",
   weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  preload: false,
+});
+// The serif for editorial headings (font-display). English only: Urdu and
+// Arabic headings keep their own fonts.
+const display = Fraunces({
+  variable: "--font-display",
+  style: ["normal", "italic"],
   subsets: ["latin"],
   preload: false,
 });
@@ -40,7 +50,7 @@ const arabic = Alexandria({
 });
 
 const fontClass: Record<AppLocale, string> = {
-  en: latin.variable,
+  en: `${latin.variable} ${display.variable}`,
   ur: `${urdu.variable} ${urduHeading.variable}`,
   ar: arabic.variable,
 };
@@ -77,6 +87,7 @@ export default async function RootLayout({
           <SiteNav />
           {children}
           <SiteFooter />
+          <SiteFormGuard />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -5,9 +5,9 @@ import { usd } from "@/components/admin/format";
 import { ReviewBadge } from "@/components/admin/org-status-badge";
 import { SectionCard } from "@/components/admin/section-card";
 import { OrgCampaignForm } from "@/components/org/org-campaign-form";
-import { campaignTypeChoices } from "@/modules/admin/campaign-types";
+import { campaignTypeChoices } from "@/modules/admin";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CATEGORY_LABELS } from "@/modules/campaigns/categories";
+import { CATEGORY_LABELS } from "@/modules/campaigns";
 import { getOrgCampaign } from "@/modules/orgs";
 
 export const metadata: Metadata = { title: "Campaign" };

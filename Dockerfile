@@ -9,11 +9,20 @@ COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
 RUN npm ci
 
+# Donors download receipts and annual statements from My Donations, printed
+# here with Chromium. Noto covers Arabic and Urdu. Installed to a shared path
+# so the unprivileged "node" user can run it.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npx playwright-core install --with-deps chromium \
+  && apt-get install -y --no-install-recommends fonts-noto-core \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY . .
 # Inlined into the browser bundle at build time, so it must be a build arg.
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
-# next.config reads the Cloudinary cloud name to allow uploaded photos.
-ARG CLOUDINARY_URL
+# next.config needs the cloud name to allow uploaded photos. Never pass
+# CLOUDINARY_URL here: it holds the API secret, and build args stay in the image.
+ARG CLOUDINARY_CLOUD_NAME
 RUN npm run build \
   && chown -R node:node /app/.next
 

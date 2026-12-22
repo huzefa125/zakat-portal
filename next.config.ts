@@ -43,8 +43,12 @@ const securityHeaders = [
     : []),
 ];
 
-// Campaign photos uploaded to this site's Cloudinary account.
+// Campaign photos uploaded to this site's Cloudinary account. Docker builds
+// set only the cloud name: CLOUDINARY_URL holds the API secret, and build
+// arguments stay readable in the image.
 const cloudinaryCloud = (() => {
+  if (process.env.CLOUDINARY_CLOUD_NAME)
+    return process.env.CLOUDINARY_CLOUD_NAME;
   try {
     return new URL(process.env.CLOUDINARY_URL ?? "").hostname;
   } catch {

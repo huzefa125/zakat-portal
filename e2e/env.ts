@@ -74,6 +74,8 @@ export const serverEnv: Record<string, string> = {
   // Every email is saved as a file, whatever else is set.
   MAIL_TO_FILES: "1",
   MAIL_DIR,
+  // The test admin signs in with a password only.
+  ADMIN_2FA_OPTIONAL: "1",
   BREVO_API_KEY: "",
   SMTP_HOST: "",
   STRIPE_SECRET_KEY: STRIPE_TEST_KEY,

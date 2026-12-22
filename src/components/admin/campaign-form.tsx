@@ -1,10 +1,13 @@
 "use client";
 
 import { CampaignPhotoPicker } from "@/components/campaign-photo-picker";
+import { RULES } from "@/lib/input-rules";
 import { Check, Eye, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useState } from "react";
+import { flushSync } from "react-dom";
 import { FormSelect } from "@/components/form-select";
+import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import {
   saveCampaignAction,
@@ -18,8 +21,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { campaignImage } from "@/lib/campaign-image";
-import { cn } from "@/lib/utils";
-import type { AdminCampaign, CampaignFieldErrors } from "@/modules/admin";
+import { NO_REPLY, orProblem } from "@/lib/or-problem";
+import { cn } from "cn";
+import type { AdminCampaign } from "@/modules/admin";
 import {
   CATEGORY_LABELS,
   ZAKAT_CATEGORIES,
@@ -65,10 +69,20 @@ export function CampaignForm({
   types?: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
-    saveCampaignAction.bind(null, campaign?.id ?? null),
+    orProblem(saveCampaignAction.bind(null, campaign?.id ?? null), {
+      ok: false,
+      errors: {},
+      message: NO_REPLY,
+    }),
     null,
   );
-  const errors: CampaignFieldErrors = state && !state.ok ? state.errors : {};
+  const { errors, stale, formProps } = useFieldErrors(state, {
+    titleEn: "Enter the title in English.",
+    descriptionEn: "Enter the description in English.",
+    category: "Choose a zakat category.",
+    slug: "Enter the web address.",
+  });
+  const [tab, setTab] = useState<string>("en");
   const formRef = useScrollToError(state && !state.ok ? state : null);
 
   const [title, setTitle] = useState(
@@ -104,11 +118,18 @@ export function CampaignForm({
     <form
       ref={formRef}
       action={action}
+      {...formProps}
+      onInvalidCapture={(event) => {
+        formProps.onInvalidCapture(event);
+        // The required text is English; its tab may be hidden behind another.
+        if (/En$/.test((event.target as HTMLInputElement).name))
+          flushSync(() => setTab("en"));
+      }}
       className="grid gap-4 xl:grid-cols-[1fr_20rem]"
     >
       <div className="flex flex-col gap-4">
         <SectionCard title="Text">
-          <Tabs defaultValue="en">
+          <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
               {LANGUAGES.map((l) => (
                 <TabsTrigger key={l.code} value={l.code}>
@@ -145,6 +166,8 @@ export function CampaignForm({
                     lang={l.code}
                     value={title[l.code]}
                     maxLength={120}
+                    minLength={l.required ? 3 : undefined}
+                    data-invalid="Give the campaign a title of at least 3 characters."
                     required={l.required}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -167,6 +190,8 @@ export function CampaignForm({
                     lang={l.code}
                     rows={6}
                     maxLength={2000}
+                    minLength={l.required ? 10 : undefined}
+                    data-invalid="Write a description of at least 10 characters."
                     value={description[l.code]}
                     required={l.required}
                     onChange={(e) => {
@@ -252,6 +277,8 @@ export function CampaignForm({
             >
               <Input
                 id="slug"
+                minLength={3}
+                {...RULES.slug}
                 name="slug"
                 value={slug}
                 maxLength={60}
@@ -274,6 +301,7 @@ export function CampaignForm({
                 </span>
                 <Input
                   id="goal"
+                  {...RULES.goalOrZero}
                   name="goal"
                   inputMode="decimal"
                   className="pl-6"
@@ -335,7 +363,7 @@ export function CampaignForm({
               now.
             </p>
           )}
-          {state && !state.ok && (
+          {state && !state.ok && !stale && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {state.message ?? "Fix the highlighted fields and save again."}
             </p>

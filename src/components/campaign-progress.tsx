@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { formatUsd } from "@/lib/money";
 import type { CampaignView } from "@/modules/campaigns";
 
+/** Raised so far in serif, a thin bar that grows in, and the gift count. */
 export async function CampaignProgress({
   campaign: { goalCents, raisedCents, gifts },
   locale,
@@ -9,27 +10,23 @@ export async function CampaignProgress({
   campaign: CampaignView;
   locale: string;
 }) {
-  const t = await getTranslations("Campaigns");
+  const [t, page] = await Promise.all([
+    getTranslations("Campaigns"),
+    getTranslations("CampaignPage"),
+  ]);
   const money = (cents: number) => formatUsd(cents, locale, { whole: true });
   const giftLine = (
-    <p className="flex items-center gap-1.5 text-xs text-black/55">
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="size-3.5 fill-red-500"
-      >
-        <path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.9 3.8 4.5 7.2C19.5 16.4 12 21 12 21z" />
-      </svg>
+    <span className="text-xs text-black/55">
       {t("gifts", { count: gifts })}
-    </p>
+    </span>
   );
-  if (!goalCents) return giftLine;
+  if (!goalCents) return <p>{giftLine}</p>;
   const percent = Math.min(100, Math.floor((raisedCents / goalCents) * 100));
 
   return (
-    <div className="flex flex-col gap-2 text-start">
-      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="text-lg font-semibold">
+    <div className="flex flex-col gap-2.5 text-start">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="font-display text-forest text-xl">
           {t("raised", { amount: money(raisedCents) })}
         </span>
         <span className="text-xs text-black/50">
@@ -42,14 +39,20 @@ export async function CampaignProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-2 overflow-hidden rounded-full bg-black/[0.07]"
+        className="h-[3px] overflow-hidden bg-black/10"
       >
+        {/* At least a sliver, so a new campaign still shows a start. */}
         <div
-          className="bg-lime-deep h-full rounded-full"
-          style={{ width: `${percent}%` }}
+          className="bar-grow bg-gold h-full"
+          style={{ width: `${Math.max(percent, 1)}%` }}
         />
       </div>
-      {giftLine}
+      <p className="flex items-center justify-between gap-3">
+        {giftLine}
+        <span className="text-xs font-medium text-black/60">
+          {page("funded", { percent })}
+        </span>
+      </p>
     </div>
   );
 }

@@ -20,7 +20,15 @@ export type AdminUser = {
   permissions: Permission[];
   /** The session this request is signed in with. */
   sessionId: string;
+  /** An authenticator app is set up for this account. */
+  twoFactorEnabled: boolean;
 };
+
+/**
+ * Admins must sign in with an authenticator code as well as a password.
+ * ADMIN_2FA_OPTIONAL=1 turns that off, for the end-to-end tests only.
+ */
+export const twoFactorRequired = () => process.env.ADMIN_2FA_OPTIONAL !== "1";
 
 /** What a page or action needs: a permission, or "super" for super admins only. */
 export type Need = Permission | "super";
@@ -32,6 +40,25 @@ export function can(admin: AdminUser | null, need: Need) {
 }
 
 /**
+ * True when the admin also belongs to this organization. Nobody approves
+ * their own organization or puts its campaigns live.
+ */
+export async function isOwnOrganization(
+  admin: AdminUser,
+  organizationId: string | null | undefined,
+) {
+  if (!organizationId) return false;
+  return (
+    (await db().orgMember.count({
+      where: { organizationId, userId: admin.id },
+    })) > 0
+  );
+}
+
+export const OWN_ORGANIZATION =
+  "You belong to this organization, so another admin has to do this.";
+
+/**
  * The signed-in admin, or null. Access is read from the database on every
  * request (not from the session cookie), so a changed role takes effect at
  * once. Cached per request, so a page can call it from several components.
@@ -41,7 +68,11 @@ const currentSession = cache(async () => {
   // Read the headers before calling auth(): it marks this render as dynamic,
   // so `next build` never runs auth(), whose secrets exist only at runtime.
   const requestHeaders = await headers();
-  return auth().api.getSession({ headers: requestHeaders });
+  // Not from the cookie cache: signing a device out must work at once.
+  return auth().api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
 });
 
 export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
@@ -54,6 +85,7 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
       name: true,
       email: true,
       isSuperAdmin: true,
+      twoFactorEnabled: true,
       role: { select: { name: true, permissions: true } },
     },
   });
@@ -68,18 +100,23 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
       ? ALL_PERMISSIONS
       : cleanPermissions(user.role!.permissions),
     sessionId: session.session.id,
+    twoFactorEnabled: Boolean(user.twoFactorEnabled),
   };
 });
 
 /**
  * Call at the top of every admin data read and action. Not signed in goes to
- * the admin login; signed in without admin access goes to the no-access page,
- * and an admin without what a page needs goes back to the dashboard.
+ * the admin login; signed in without admin access goes to the no-access page;
+ * an admin without an authenticator app goes to set one up; and an admin
+ * without what a page needs goes back to the dashboard.
  */
 export async function requireAdmin(need?: Need): Promise<AdminUser> {
   if (!(await currentSession())) redirect("/admin/login");
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/no-access");
+  if (!admin.twoFactorEnabled && twoFactorRequired()) {
+    redirect("/admin/two-factor");
+  }
   if (need && !can(admin, need)) redirect("/admin");
   return admin;
 }

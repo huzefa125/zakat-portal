@@ -14,13 +14,19 @@ export function ShareCampaign({ title, url }: { title: string; url: string }) {
   const text = encodeURIComponent(`${title} ${url}`);
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{t("share")}</h2>
+      <h2 className="kicker">{t("share")}</h2>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           className={button}
           onClick={async () => {
-            await navigator.clipboard.writeText(url);
+            try {
+              await navigator.clipboard.writeText(url);
+            } catch {
+              // Copying is blocked here: show the link to copy by hand.
+              window.prompt(t("copy"), url);
+              return;
+            }
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}

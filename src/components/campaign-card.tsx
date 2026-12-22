@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -5,7 +6,10 @@ import { campaignImage } from "@/lib/campaign-image";
 import type { CampaignView } from "@/modules/campaigns";
 import { CampaignProgress } from "./campaign-progress";
 
-/** `wide` lays the photo beside the text, for when there is only one. */
+/**
+ * A campaign, set like a magazine story: photo, kicker, serif title.
+ * `wide` is the lead story: the photo beside the text, larger type.
+ */
 export async function CampaignCard({
   campaign,
   locale,
@@ -18,13 +22,23 @@ export async function CampaignCard({
   const t = await getTranslations("Campaigns");
   const categories = await getTranslations("Categories");
   const href = `/campaigns/${campaign.slug}`;
+  // An organization's campaign shows its type, others their category.
+  const kicker =
+    campaign.byOrganization && campaign.type
+      ? campaign.type.name
+      : campaign.category
+        ? categories(`items.${campaign.category}.name`)
+        : t("tag");
 
   return (
     <article
-      className={`group flex h-full flex-col gap-4 rounded-none border border-black/[0.08] bg-white p-3 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgb(0_0_0/0.35)] ${wide ? "md:flex-row md:gap-8" : ""}`}
+      className={`group flex h-full flex-col gap-5 ${wide ? "md:grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-center md:gap-12" : ""}`}
     >
-      <div
-        className={`relative aspect-[16/10] overflow-hidden rounded-none ${wide ? "md:aspect-auto md:min-h-96 md:w-1/2" : ""}`}
+      <Link
+        href={href}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={`relative block overflow-hidden bg-black/5 ${wide ? "aspect-[4/3] md:aspect-[5/4]" : "aspect-[4/3]"}`}
       >
         <Image
           src={campaignImage(campaign.slug, campaign.imageId)}
@@ -32,38 +46,48 @@ export async function CampaignCard({
           fill
           sizes={
             wide
-              ? "(min-width: 768px) 560px, 100vw"
-              : "(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+              ? "(min-width: 768px) 720px, 100vw"
+              : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
           }
-          className="object-cover transition duration-500 group-hover:scale-105"
+          className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
         />
-        <span className="text-forest absolute start-3 top-3 rounded-none bg-white/90 px-3 py-1 text-xs font-medium">
-          {/* An organization's campaign shows its type, others their category. */}
-          {campaign.byOrganization && campaign.type
-            ? campaign.type.name
-            : campaign.category
-              ? categories(`items.${campaign.category}.name`)
-              : t("tag")}
-        </span>
-      </div>
-      <div
-        className={`flex flex-1 flex-col gap-3 px-2 pb-2 ${wide ? "md:justify-center md:py-6 md:pe-8" : ""}`}
-      >
-        <h3 className={`leading-snug ${wide ? "text-3xl" : "text-xl"}`}>
-          <Link href={href}>{campaign.title}</Link>
+      </Link>
+      <div className="flex flex-1 flex-col gap-3">
+        <p className="kicker">{kicker}</p>
+        <h3
+          className={`font-display text-forest leading-tight rtl:leading-normal ${wide ? "text-4xl sm:text-5xl" : "text-2xl"}`}
+        >
+          <Link
+            href={href}
+            className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 group-hover:bg-[length:100%_1px] rtl:bg-right-bottom"
+          >
+            {campaign.title}
+          </Link>
         </h3>
         <p
-          className={`line-clamp-2 flex-1 text-sm text-black/55 ${wide ? "md:flex-none" : ""}`}
+          className={`text-black/60 ${wide ? "line-clamp-4 text-lg" : "line-clamp-2 flex-1 text-sm"}`}
         >
           {campaign.description}
         </p>
-        <CampaignProgress campaign={campaign} locale={locale} />
-        <Link
-          href={href}
-          className={`btn-primary mt-1 py-3.5 ${wide ? "md:max-w-xs" : ""}`}
-        >
-          {t("give")}
-        </Link>
+        <div className={wide ? "mt-2" : "mt-1"}>
+          <CampaignProgress campaign={campaign} locale={locale} />
+        </div>
+        {wide ? (
+          <Link href={href} className="btn-primary mt-3 self-start px-8 py-3.5">
+            {t("give")}
+          </Link>
+        ) : (
+          <Link
+            href={href}
+            className="text-forest mt-1 inline-flex items-center gap-2 self-start text-sm font-semibold"
+          >
+            {t("give")}
+            <ArrowRight
+              aria-hidden
+              className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+            />
+          </Link>
+        )}
       </div>
     </article>
   );

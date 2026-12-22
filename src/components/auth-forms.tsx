@@ -2,10 +2,15 @@
 
 import { useScrollToError } from "@/components/use-scroll-to-error";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authProblem } from "@/lib/auth-problem";
+import { safePath } from "@/lib/safe-path";
 import { buttonClass, Field } from "./form";
+import { useSearchMatch } from "./form-guard";
+import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
 
 export type AuthMode = "login" | "signup" | "forgot" | "reset";
@@ -13,11 +18,12 @@ export type AuthMode = "login" | "signup" | "forgot" | "reset";
 /** Where to go afterwards: only a path on this site. */
 function destination() {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && /^\/(?![/\\])/.test(next) ? next : "/";
+  return safePath(next, window.location.origin);
 }
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const t = useTranslations("Auth");
+  const router = useRouter();
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -26,10 +32,20 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [done, setDone] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const needsCaptcha = mode !== "reset";
-  const problem = (status: number) => t(status === 429 ? "tooMany" : "failed");
+  const problems = useTranslations("Errors");
+  const brokenLink = useSearchMatch(/[?&]error=/) && mode === "reset";
+  const [expired, setExpired] = useState(false);
+  const problem = (error: { status: number; code?: string }) => {
+    const kind = authProblem(error);
+    if (kind === "tooMany") return t("tooMany");
+    if (kind === "unverified") return t("verifyFirst");
+    if (kind !== "refused") return problems(kind);
+    return mode === "login" ? problems("wrongLogin") : t("failed");
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (needsCaptcha && !token) return setMessage(problems("captcha"));
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "");
     const fetchOptions = { headers: { "x-captcha-response": token } };
@@ -44,17 +60,21 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           callbackURL: destination(),
           fetchOptions,
         });
-        if (error) setMessage(problem(error.status));
+        if (error) setMessage(problem(error));
         else setDone(t("checkEmail"));
       } else if (mode === "login") {
-        const { error } = await authClient.signIn.email({
+        const { data, error } = await authClient.signIn.email({
           email: text("email"),
           password: text("password"),
           callbackURL: destination(),
           fetchOptions,
         });
-        if (error?.status === 403) setMessage(t("verifyFirst"));
-        else if (error) setMessage(problem(error.status));
+        if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+          // Only admin accounts have two-factor; the admin login asks for the code.
+          router.push("/admin/login");
+          return;
+        }
+        if (error) setMessage(problem(error));
         else window.location.assign(destination());
       } else if (mode === "forgot") {
         const { error } = await authClient.requestPasswordReset({
@@ -62,14 +82,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           redirectTo: "/reset-password",
           fetchOptions,
         });
-        if (error) setMessage(problem(error.status));
+        if (error) setMessage(problem(error));
         else setDone(t("checkEmail"));
       } else {
         const { error } = await authClient.resetPassword({
           newPassword: text("password"),
           token: new URLSearchParams(window.location.search).get("token") ?? "",
         });
-        if (error) setMessage(problem(error.status));
+        if (error?.status === 400) setExpired(true);
+        else if (error) setMessage(problem(error));
         else setDone(t("passwordSet"));
       }
     } finally {
@@ -79,6 +100,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   if (done) return <p role="status">{done}</p>;
+  if (brokenLink || expired)
+    return (
+      <div role="alert" className="flex flex-col items-start gap-4">
+        <p className="text-red-600">{problems("resetExpired")}</p>
+        <Link href="/forgot-password" className="btn-primary">
+          {problems("resetAgain")}
+        </Link>
+      </div>
+    );
 
   const action = mode === "forgot" ? "sendLink" : mode;
   return (
@@ -122,18 +152,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </span>
         </label>
       )}
-      {needsCaptcha && <Turnstile key={attempt} onToken={setToken} />}
+      {needsCaptcha && (
+        <Turnstile
+          key={attempt}
+          onToken={setToken}
+          failed={problems("captchaLoad")}
+        />
+      )}
       {message && (
         <p role="alert" className="text-red-600">
           {message}
         </p>
       )}
-      <button
-        className={buttonClass}
-        disabled={busy || (needsCaptcha && !token)}
-      >
+      <button className={buttonClass} disabled={busy}>
         {t(action)}
       </button>
+      {mode === "signup" && <LegalNotice kind="signup" />}
       {mode === "login" && (
         <p className="flex flex-wrap justify-between gap-3 text-sm">
           <Link

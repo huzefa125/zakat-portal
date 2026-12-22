@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { deleteRole, saveRole } from "@/modules/admin";
+import { audit, deleteRole, saveRole } from "@/modules/admin";
 
 const firstError = (errors: { name?: string; description?: string }) =>
   errors.name ?? errors.description ?? "Check the form and try again.";
@@ -14,11 +14,19 @@ export async function createRoleAction(form: FormData) {
     redirect(
       `/admin/roles?error=${encodeURIComponent(firstError(result.errors))}`,
     );
+  await audit("role.create", result.id, {
+    name: String(form.get("name") ?? ""),
+  });
   redirect(`/admin/roles/${result.id}?saved=1`);
 }
 
 export async function updateRoleAction(id: string, form: FormData) {
   const result = await saveRole(id, form);
+  if (result.ok) {
+    await audit("role.update", id, {
+      permissions: form.getAll("permissions").map(String),
+    });
+  }
   refresh();
   redirect(
     result.ok
@@ -30,5 +38,6 @@ export async function updateRoleAction(id: string, form: FormData) {
 export async function deleteRoleAction(id: string) {
   const error = await deleteRole(id);
   if (error) redirect(`/admin/roles/${id}?error=${encodeURIComponent(error)}`);
+  await audit("role.delete", id);
   redirect("/admin/roles");
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { CampaignPhotoPicker } from "@/components/campaign-photo-picker";
+import { RULES } from "@/lib/input-rules";
 import { Loader2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import {
@@ -13,14 +14,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import {
   CATEGORY_LABELS,
   ZAKAT_CATEGORIES,
 } from "@/modules/campaigns/categories";
 import type { OrgCampaign } from "@/modules/orgs";
 import { FormSelect } from "@/components/form-select";
+import { useFieldErrors } from "@/components/use-field-errors";
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import { NO_REPLY, orProblem } from "@/lib/or-problem";
 import { keepValues } from "./keep-values";
 
 /** The request form: title, story, type, category, goal and a photo. */
@@ -33,10 +36,19 @@ export function OrgCampaignForm({
   types: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<CampaignFormState, FormData>(
-    saveCampaignAction.bind(null, campaign?.id ?? null),
+    orProblem(saveCampaignAction.bind(null, campaign?.id ?? null), {
+      ok: false,
+      message: NO_REPLY,
+    }),
     null,
   );
-  const errors = state && !state.ok ? (state.errors ?? {}) : {};
+  const { errors, stale, formProps } = useFieldErrors(state, {
+    title: "Give the campaign a title.",
+    story: "Write what the money is for, who it helps and how.",
+    category: "Choose the zakat category this campaign is for.",
+    typeId: "Choose the type of campaign.",
+    goal: "Enter the goal in dollars, like 25000.",
+  });
   const [imageId, setImageId] = useState(campaign?.imageId ?? "");
   const [story, setStory] = useState(campaign?.story ?? "");
   const ref = useScrollToError(state?.ok ? null : state);
@@ -45,6 +57,7 @@ export function OrgCampaignForm({
     <form
       ref={ref}
       onSubmit={keepValues(action)}
+      {...formProps}
       className="flex flex-col gap-4"
     >
       <SectionCard title="Campaign">
@@ -53,10 +66,13 @@ export function OrgCampaignForm({
             <Label htmlFor="title">Title</Label>
             <Input
               id="title"
+              minLength={3}
+              data-invalid="Give the campaign a title of at least 3 characters."
               name="title"
               defaultValue={campaign?.title}
               maxLength={120}
               required
+              aria-invalid={Boolean(errors.title)}
             />
             {errors.title && (
               <p className="text-xs text-destructive">{errors.title}</p>
@@ -66,12 +82,15 @@ export function OrgCampaignForm({
             <Label htmlFor="story">Story</Label>
             <Textarea
               id="story"
+              minLength={30}
+              data-invalid="Tell donors what the money is for (at least 30 characters)."
               name="story"
               rows={8}
               maxLength={2000}
               value={story}
               onChange={(e) => setStory(e.target.value)}
               required
+              aria-invalid={Boolean(errors.story)}
             />
             <p
               className={cn(
@@ -132,6 +151,7 @@ export function OrgCampaignForm({
             <Label htmlFor="goal">Goal (USD)</Label>
             <Input
               id="goal"
+              {...RULES.goal}
               name="goal"
               inputMode="decimal"
               placeholder="25000"
@@ -139,6 +159,7 @@ export function OrgCampaignForm({
                 campaign?.goalCents ? String(campaign.goalCents / 100) : ""
               }
               required
+              aria-invalid={Boolean(errors.goal)}
             />
             {errors.goal && (
               <p className="text-xs text-destructive">{errors.goal}</p>
@@ -170,7 +191,7 @@ export function OrgCampaignForm({
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" />} Send for review
         </Button>
-        {state && !state.ok && (
+        {state && !state.ok && !stale && (
           <p role="alert" className="text-sm text-destructive">
             {state.message ?? "Fix the highlighted fields and send again."}
           </p>

@@ -26,6 +26,7 @@ npx prisma generate
 npx prisma migrate deploy
 npx playwright-core install chromium
 npm run build
+npm run build:worker
 ln -sfn '$DIR' /srv/zakat/current
 pm2 startOrReload /srv/zakat/current/ecosystem.config.cjs --update-env
 pm2 save

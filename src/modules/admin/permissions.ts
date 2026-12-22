@@ -5,6 +5,7 @@
  */
 export type Permission =
   | "donations.view"
+  | "donations.manage"
   | "campaigns.view"
   | "campaigns.manage"
   | "organizations.view"
@@ -29,7 +30,10 @@ export const PERMISSION_AREAS: AreaInfo[] = [
       permission: "donations.view",
       text: "See donations, donors and totals.",
     },
-    manage: null,
+    manage: {
+      permission: "donations.manage",
+      text: "Change the platform fee and the Zakat al-Fitr, Fidya and Kaffarah amounts.",
+    },
   },
   {
     area: "campaigns",

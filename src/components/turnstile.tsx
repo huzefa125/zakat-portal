@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type TurnstileApi = {
   render(el: HTMLElement, options: Record<string, unknown>): string;
@@ -23,27 +23,50 @@ function load(): Promise<TurnstileApi> {
       document.head.append(script);
     }
     script.addEventListener("load", () => resolve(w.turnstile!));
-    script.addEventListener("error", reject);
+    script.addEventListener("error", () => {
+      // So that the next try loads it again.
+      script.remove();
+      reject(new Error("Turnstile did not load"));
+    });
   });
 }
 
 /** A token works once. Change `key` after each submit to get a new one. */
-export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
+export function Turnstile({
+  onToken,
+  failed = "The security check could not load. Check your internet connection, turn off any ad blocker, then reload the page.",
+}: {
+  onToken: (token: string) => void;
+  /** Shown when the check can't load or run. */
+  failed?: string;
+}) {
+  const [broken, setBroken] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let id: string | undefined;
     let api: TurnstileApi | undefined;
     let gone = false;
-    load().then((loaded) => {
-      if (gone || !box.current) return;
-      api = loaded;
-      id = api.render(box.current, {
-        sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-        callback: onToken,
-        "expired-callback": () => onToken(""),
+    load()
+      .then((loaded) => {
+        if (gone || !box.current) return;
+        api = loaded;
+        id = api.render(box.current, {
+          sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+          callback: (token: string) => {
+            setBroken(false);
+            onToken(token);
+          },
+          "expired-callback": () => onToken(""),
+          "error-callback": () => {
+            onToken("");
+            setBroken(true);
+          },
+        });
+      })
+      .catch(() => {
+        if (!gone) setBroken(true);
       });
-    });
     return () => {
       gone = true;
       if (id) api?.remove(id);
@@ -51,5 +74,14 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
     };
   }, [onToken]);
 
-  return <div ref={box} className="min-h-16" />;
+  return (
+    <div>
+      <div ref={box} className={broken ? undefined : "min-h-16"} />
+      {broken && (
+        <p role="alert" className="field-problem">
+          {failed}
+        </p>
+      )}
+    </div>
+  );
 }

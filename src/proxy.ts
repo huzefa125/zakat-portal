@@ -35,7 +35,11 @@ export default async function proxy(request: NextRequest) {
       "/org/reset-password",
     ];
     if (!open.includes(pathname) && !getSessionCookie(request)) {
-      return NextResponse.redirect(new URL("/org/login", request.url));
+      const login = new URL("/org/login", request.url);
+      // An expired link from an email lands here; the page says so.
+      const error = request.nextUrl.searchParams.get("error");
+      if (error) login.searchParams.set("error", error);
+      return NextResponse.redirect(login);
     }
     return NextResponse.next();
   }
