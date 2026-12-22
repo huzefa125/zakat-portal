@@ -23,6 +23,7 @@ import {
   unsentReceiptIds,
 } from "@/modules/donations";
 import { pruneLoginEvents } from "@/modules/admin/login-events";
+import { checkDocument } from "@/modules/orgs/document-check";
 
 /** Receipts printed and mailed at the same time. */
 const RECEIPT_CONCURRENCY = Number(process.env.RECEIPT_CONCURRENCY) || 4;
@@ -103,6 +104,16 @@ async function main() {
     const pruned = await pruneProcessedEvents();
     if (pruned) console.log(`pruned ${pruned} old Stripe event IDs`);
   });
+
+  await boss.work<{ documentId: string }>(
+    QUEUES.checkOrgDocument,
+    async (jobs) => {
+      for (const job of jobs) {
+        const result = await checkDocument(job.data.documentId);
+        console.log(`document check ${job.data.documentId}: ${result}`);
+      }
+    },
+  );
 
   // Sign-in attempts are kept 90 days.
   await boss.work(QUEUES.pruneLogins, async () => {

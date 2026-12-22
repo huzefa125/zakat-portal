@@ -1,6 +1,7 @@
 import { Building2, FileText, Send, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FlagList } from "@/components/admin/document-check";
 import { when } from "@/components/admin/format";
 import { OrgStatusBadge } from "@/components/admin/org-status-badge";
 import { SectionCard } from "@/components/admin/section-card";
@@ -46,7 +47,7 @@ async function Application() {
     );
   }
 
-  const { org, editable, documentChoices, missingDocuments } =
+  const { org, editable, documentChoices, missingDocuments, documentFlags } =
     await myApplication();
   const india = org.country === "IN";
   const ready =
@@ -142,19 +143,22 @@ async function Application() {
         {org.documents.length > 0 && (
           <ul className="mb-4 divide-y rounded-lg border text-sm">
             {org.documents.map((d) => (
-              <li key={d.id} className="flex items-center gap-3 px-3 py-2">
-                <span className="font-medium">{DOCUMENT_LABELS[d.kind]}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {d.fileName}
-                </span>
-                {editable && (
-                  <form action={removeDocumentAction} className="ml-auto">
-                    <input type="hidden" name="id" value={d.id} />
-                    <Button variant="ghost" size="sm">
-                      Remove
-                    </Button>
-                  </form>
-                )}
+              <li key={d.id} className="flex flex-col gap-2 px-3 py-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-medium">{DOCUMENT_LABELS[d.kind]}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {d.fileName}
+                  </span>
+                  {editable && (
+                    <form action={removeDocumentAction} className="ml-auto">
+                      <input type="hidden" name="id" value={d.id} />
+                      <Button variant="ghost" size="sm">
+                        Remove
+                      </Button>
+                    </form>
+                  )}
+                </div>
+                <FlagList flags={documentFlags[d.id] ?? []} />
               </li>
             ))}
           </ul>

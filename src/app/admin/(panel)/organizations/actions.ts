@@ -7,6 +7,7 @@ import { CAMPAIGNS_TAG } from "@/modules/campaigns";
 import {
   approveCampaign,
   approveOrganization,
+  recheckDocument,
   rejectOrganization,
   rejectCampaign,
   requestCampaignChanges,
@@ -53,6 +54,11 @@ export async function decideOrganizationAction(form: FormData) {
     );
   }
   done(id, error);
+}
+
+export async function recheckDocumentAction(form: FormData) {
+  await recheckDocument(text(form, "documentId"));
+  refresh();
 }
 
 export async function reviewCampaignAction(form: FormData) {

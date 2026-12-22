@@ -1,6 +1,7 @@
 "use client";
 
 import { CampaignPhotoPicker } from "@/components/campaign-photo-picker";
+import { RULES } from "@/lib/input-rules";
 import { Check, Eye, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useState } from "react";
@@ -165,6 +166,8 @@ export function CampaignForm({
                     lang={l.code}
                     value={title[l.code]}
                     maxLength={120}
+                    minLength={l.required ? 3 : undefined}
+                    data-invalid="Give the campaign a title of at least 3 characters."
                     required={l.required}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -187,6 +190,8 @@ export function CampaignForm({
                     lang={l.code}
                     rows={6}
                     maxLength={2000}
+                    minLength={l.required ? 10 : undefined}
+                    data-invalid="Write a description of at least 10 characters."
                     value={description[l.code]}
                     required={l.required}
                     onChange={(e) => {
@@ -272,6 +277,8 @@ export function CampaignForm({
             >
               <Input
                 id="slug"
+                minLength={3}
+                {...RULES.slug}
                 name="slug"
                 value={slug}
                 maxLength={60}
@@ -294,6 +301,7 @@ export function CampaignForm({
                 </span>
                 <Input
                   id="goal"
+                  {...RULES.goalOrZero}
                   name="goal"
                   inputMode="decimal"
                   className="pl-6"
