@@ -59,7 +59,7 @@ First time only, as `deploy`, run `pm2 startup` and follow its instruction so pr
 - Turnstile: create a widget in Cloudflare and replace both test keys.
 - Email: in Brevo, verify the sending domain (SPF and DKIM records in Cloudflare DNS), create an API key and set `BREVO_API_KEY` and `MAIL_FROM`. SMTP (`SMTP_*`) still works as a fallback where outgoing SMTP ports are open.
 - Receipts: set `ORG_NAME` and `ORG_EIN` to the real legal values, and leave `CHROMIUM_CHANNEL` empty.
-- Organizations: set `CLOUDINARY_URL` and `ORG_BANK_KEY` (`openssl rand -base64 32`). Keep a copy of `ORG_BANK_KEY` outside the server: without it, saved bank account numbers cannot be read. For the AI document check, set `GEMINI_API_KEY` from a Google AI Studio project with billing turned on (the free tier lets Google use the files).
+- Organizations: set `CLOUDINARY_URL` and `ORG_BANK_KEY` (`openssl rand -base64 32`). Keep a copy of `ORG_BANK_KEY` outside the server: without it, saved bank account numbers cannot be read. For the AI document check, set `GEMINI_API_KEY` from a Google AI Studio project with billing turned on (the free tier lets Google use the files), or set `GEMINI_VERTEX_PROJECT` to use Vertex AI, billed to the Cloud project (the VM's service account needs the `cloud-platform` scope and the Vertex AI User role).
 - Guest threshold: every donor must log in until it is set (there is no admin screen for it yet). For $500:
 
 ```sql

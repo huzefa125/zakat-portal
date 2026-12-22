@@ -98,18 +98,46 @@ function instructions(kind: OrgDocumentKind, country: string) {
   ].join("\n");
 }
 
+/**
+ * How to reach Gemini: an AI Studio key, or Vertex AI in a Google Cloud
+ * project (billed to the project's billing account, signed in with the
+ * server's Google credentials).
+ */
+export type GeminiAccess = { apiKey: string } | { vertexProject: string };
+
+/** Vertex AI wins when both are set. Null when neither is. */
+export function geminiAccess(
+  env: Record<string, string | undefined> = process.env,
+): GeminiAccess | null {
+  if (env.GEMINI_VERTEX_PROJECT) {
+    return { vertexProject: env.GEMINI_VERTEX_PROJECT };
+  }
+  if (env.GEMINI_API_KEY) return { apiKey: env.GEMINI_API_KEY };
+  return null;
+}
+
+function client(access: GeminiAccess) {
+  const httpOptions = { timeout: 90_000 };
+  if ("vertexProject" in access) {
+    return new GoogleGenAI({
+      vertexai: true,
+      project: access.vertexProject,
+      location: process.env.GEMINI_VERTEX_LOCATION || "global",
+      httpOptions,
+    });
+  }
+  return new GoogleGenAI({ apiKey: access.apiKey, httpOptions });
+}
+
 /** Reads one file. Throws if Gemini fails or answers in the wrong shape. */
 export async function readDocument(input: {
   bytes: Uint8Array;
   mimeType: string;
   kind: OrgDocumentKind;
   country: string;
-  apiKey: string;
+  access: GeminiAccess;
 }): Promise<Extracted> {
-  const ai = new GoogleGenAI({
-    apiKey: input.apiKey,
-    httpOptions: { timeout: 90_000 },
-  });
+  const ai = client(input.access);
   const response = await ai.models.generateContent({
     model: MODEL(),
     contents: [
@@ -143,13 +171,13 @@ export async function checkDocument(documentId: string) {
     include: { organization: { select: { country: true } } },
   });
   if (!doc) return "gone";
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const access = geminiAccess();
+  if (!access) {
     await db().orgDocument.update({
       where: { id: doc.id },
       data: { checkStatus: "SKIPPED", checkedAt: new Date() },
     });
-    return "skipped (no GEMINI_API_KEY)";
+    return "skipped (Gemini not set up)";
   }
   const ext = doc.fileId.split(".").pop() ?? "";
   const mimeType = MIME[ext];
@@ -162,7 +190,7 @@ export async function checkDocument(documentId: string) {
       mimeType,
       kind: doc.kind,
       country: doc.organization.country,
-      apiKey,
+      access,
     });
     await db().orgDocument.update({
       where: { id: doc.id },
