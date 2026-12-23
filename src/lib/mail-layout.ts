@@ -28,7 +28,7 @@ const SANS = "'Segoe UI',Helvetica,Arial,sans-serif";
 export function mailLayout(content: MailContent) {
   const { heading, paragraphs, rows = [], button, note } = content;
   const locale = content.locale ?? "en";
-  const footer = content.footer ?? "Zakat Portal";
+  const footer = content.footer ?? "The Hope Good";
   const site = process.env.SITE_URL || "http://localhost:3000";
   const start = directionOf(locale) === "rtl" ? "right" : "left";
   const end = start === "left" ? "right" : "left";
@@ -83,7 +83,7 @@ export function mailLayout(content: MailContent) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${SANS};">
 <tr><td align="center" bgcolor="#083d29" style="padding:28px 24px 24px;background:#083d29;border-radius:20px 20px 0 0;">
 <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td align="center" bgcolor="#ffffff" style="padding:8px;background:#ffffff;border-radius:16px;"><img src="${escapeHtml(site)}/images/logo.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
-<p dir="ltr" style="margin:14px 0 0;font-family:${SERIF};font-size:20px;line-height:1.3;color:#ffffff;">Zakat Portal</p>
+<p dir="ltr" style="margin:14px 0 0;font-family:${SERIF};font-size:20px;line-height:1.3;color:#ffffff;">The Hope Good</p>
 </td></tr>
 <tr><td height="4" bgcolor="#e0a526" style="height:4px;font-size:0;line-height:0;background:#e0a526;">&nbsp;</td></tr>
 <tr><td align="${start}" bgcolor="#ffffff" style="padding:36px 32px 32px;background:#ffffff;border-radius:0 0 20px 20px;">

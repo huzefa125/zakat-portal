@@ -8,20 +8,25 @@ const paths = {
 
 export type FeatureName = keyof typeof paths;
 
-/** `plain` draws only the icon, in the current text color, without the badge. */
+/**
+ * `plain` draws only the icon, in the current text color, without the badge;
+ * `className` then sets its size (default size-5).
+ */
 export function FeatureIcon({
   name,
   plain = false,
+  className = "size-5",
 }: {
   name: FeatureName;
   plain?: boolean;
+  className?: string;
 }) {
   if (plain)
     return (
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
-        className="size-5 shrink-0 fill-none stroke-current"
+        className={`shrink-0 fill-none stroke-current ${className}`}
         strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"

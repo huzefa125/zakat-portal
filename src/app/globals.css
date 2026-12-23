@@ -17,6 +17,8 @@
   --color-cream: #efeee8;
   /* A lighter, warmer cream: the page colour of the editorial pages. */
   --color-paper: #f8f5ee;
+  /* The warm cream behind the illustrations, so they sit flush on it. */
+  --color-canvas: #f8f3eb;
   --color-sand: #ffffff;
   --color-ink: #1b1b1b;
   /* From the emblem: its green and gold. */
@@ -285,6 +287,46 @@ html:lang(en) .drop-cap::first-letter {
     0 100%,
     100% 100%
   );
+}
+/*
+ * Phones only: a .folder-under that also sits above two .folder tiles side
+ * by side (gap 12px). Its bottom edge steps up over each tile's tab, so it
+ * meets them the way its top meets the folder above. Each tile is
+ * (100% - 12px) / 2 wide; its tab is the leading 40% of that.
+ */
+@media (width < 48rem) {
+  .folder-under-pair {
+    clip-path: polygon(
+      0 0,
+      calc(60% - 16px) 0,
+      60% 16px,
+      100% 16px,
+      100% 100%,
+      calc(50% + 6px + (100% - 12px) * 0.2 + 16px) 100%,
+      calc(50% + 6px + (100% - 12px) * 0.2) calc(100% - 16px),
+      calc(50% + 6px) calc(100% - 16px),
+      calc(50% + 6px) 100%,
+      calc((100% - 12px) * 0.2 + 16px) 100%,
+      calc((100% - 12px) * 0.2) calc(100% - 16px),
+      0 calc(100% - 16px)
+    );
+  }
+  .folder-under-pair:dir(rtl) {
+    clip-path: polygon(
+      100% 0,
+      calc(40% + 16px) 0,
+      40% 16px,
+      0 16px,
+      0 100%,
+      calc(50% - 6px - (100% - 12px) * 0.2 - 16px) 100%,
+      calc(50% - 6px - (100% - 12px) * 0.2) calc(100% - 16px),
+      calc(50% - 6px) calc(100% - 16px),
+      calc(50% - 6px) 100%,
+      calc(100% - (100% - 12px) * 0.2 - 16px) 100%,
+      calc(100% - (100% - 12px) * 0.2) calc(100% - 16px),
+      100% calc(100% - 16px)
+    );
+  }
 }
 
 @layer components {

@@ -3,75 +3,85 @@ import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AnimatedWords, wordsDelay } from "./animated-words";
+import { FeatureIcon } from "./feature-icon";
 
 /**
- * Full-screen photo hero. It slides up under the see-through navbar (-mt-20).
- * The photo's mosque sits at its left edge, so it is mirrored for left-to-right
- * pages to keep the mosque clear of the text.
- *
- * Layout: a dark green vignette over the photo, a large headline
- * whose words blur in one by one, a short intro, and two pill buttons.
+ * The home hero on deep green, sliding up under the see-through navbar
+ * (-mt-20). Text on one side: a small trust pill, a headline whose words
+ * blur in one by one, the intro and two buttons. On the other side the
+ * family illustration on a cream card, with a badge floating on it.
  */
 export function HomeHero() {
   const t = useTranslations("Home");
+  const features = useTranslations("Home.features");
   const introDelay = wordsDelay(t("heading"));
 
   return (
-    <section className="bg-emerald-deep relative isolate -mt-20 flex min-h-[min(100svh,62rem)] items-center overflow-hidden text-white">
-      {/* The zoom sits on a wrapper: the image's own scale does the mirroring. */}
-      <div className="hero-zoom absolute inset-0 -z-20">
-        <Image
-          src="/images/hero-mosque.jpg"
-          alt=""
-          fill
-          preload
-          sizes="100vw"
-          className="object-cover object-[30%_60%] ltr:-scale-x-100"
-        />
-      </div>
-      {/* Clear in the middle, deep green at the edges. */}
+    <section className="bg-emerald-deep relative isolate -mt-20 overflow-hidden text-white">
+      {/* A soft gold glow behind the illustration. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(50%_50%_at_50%_50%,transparent_0%,var(--color-emerald-deep)_100%)] opacity-90"
-      />
-      {/* Extra shade on the text side and under the navbar. */}
-      <div
-        aria-hidden="true"
-        className="from-emerald-deep/70 absolute inset-0 -z-10 bg-linear-to-r via-transparent to-transparent rtl:bg-linear-to-l"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 -z-10 h-40 bg-linear-to-b from-black/40 to-transparent"
+        className="bg-gold/15 absolute -end-40 top-1/3 -z-10 size-[36rem] rounded-full blur-3xl"
       />
 
-      <div className="container-page pt-36 pb-20 sm:pt-44 lg:pb-24">
-        <h1 className="max-w-4xl text-[2.75rem] leading-[1.05] font-medium! text-balance sm:text-6xl lg:text-[4.8rem] rtl:leading-normal">
-          <AnimatedWords text={t("heading")} />
-        </h1>
+      <div className="container-page grid items-center gap-12 pt-28 pb-14 sm:pt-36 lg:min-h-[min(100svh,56rem)] lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pt-28 lg:pb-12">
+        <div>
+          <span className="hero-rise text-gold-soft inline-flex items-center gap-2 border border-white/15 bg-white/5 px-3 py-1.5 text-sm">
+            <FeatureIcon name="secure" plain className="size-4" />
+            {features("secure.title")}
+          </span>
 
-        <p
-          className="hero-rise mt-6 max-w-lg text-lg text-white/80 sm:text-xl"
-          style={{ "--delay": `${introDelay}ms` } as CSSProperties}
-        >
-          {t("intro")}
-        </p>
+          <h1 className="mt-6 max-w-2xl text-[2.6rem] leading-[1.08] font-medium! text-balance sm:text-6xl lg:text-[3.4rem] xl:text-[4rem] rtl:leading-normal">
+            <AnimatedWords text={t("heading")} />
+          </h1>
+
+          <p
+            className="hero-rise mt-6 max-w-lg text-lg text-white/75 sm:text-xl"
+            style={{ "--delay": `${introDelay}ms` } as CSSProperties}
+          >
+            {t("intro")}
+          </p>
+
+          <div
+            className="hero-rise mt-10 flex flex-wrap gap-4"
+            style={{ "--delay": `${introDelay + 200}ms` } as CSSProperties}
+          >
+            <Link
+              href="/donate"
+              className="btn-primary btn-on-dark px-8 py-4 text-base sm:px-10 sm:py-5"
+            >
+              {t("donate")}
+            </Link>
+            <Link
+              href="/calculator"
+              className="btn-light px-8 py-4 text-base sm:px-10 sm:py-5"
+            >
+              {t("calculate")}
+            </Link>
+          </div>
+        </div>
 
         <div
-          className="hero-rise mt-10 flex flex-wrap gap-4"
-          style={{ "--delay": `${introDelay + 200}ms` } as CSSProperties}
+          className="hero-rise relative mx-auto w-full max-w-md lg:me-0 lg:max-w-[min(100%,calc(100svh-11rem),34rem)]"
+          style={{ "--delay": "150ms" } as CSSProperties}
         >
-          <Link
-            href="/donate"
-            className="btn-primary btn-on-dark px-8 py-4 text-base sm:px-10 sm:py-5"
-          >
-            {t("donate")}
-          </Link>
-          <Link
-            href="/calculator"
-            className="btn-light px-8 py-4 text-base sm:px-10 sm:py-5"
-          >
-            {t("calculate")}
-          </Link>
+          <div className="bg-canvas relative aspect-square overflow-hidden">
+            <Image
+              src="/images/illustrations/hero-family.webp"
+              alt=""
+              fill
+              preload
+              sizes="(min-width: 1024px) 40vw, 90vw"
+              className="object-cover mix-blend-multiply"
+            />
+          </div>
+
+          <span className="text-emerald-deep absolute -start-3 bottom-8 flex items-center gap-2.5 bg-white px-4 py-3 text-sm font-medium shadow-[0_18px_36px_-18px_rgb(0_0_0/0.5)] sm:-start-8">
+            <span className="bg-lime text-emerald-deep flex size-8 items-center justify-center">
+              <FeatureIcon name="receipt" plain className="size-4" />
+            </span>
+            {features("receipt.title")}
+          </span>
         </div>
       </div>
     </section>

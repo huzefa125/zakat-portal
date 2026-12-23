@@ -6,10 +6,12 @@ import { routing } from "@/i18n/routing";
 import { ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
 import { feesFrom, grossUp, type FeeRates } from "./fees";
 import {
+  GIFT_PURPOSES,
   GIFT_TYPES,
   giftCents,
   giftTypeSlug,
   MAX_GIFT_QUANTITY,
+  purposeSlug,
   type GiftPrices,
 } from "./gift-types";
 import type { PaymentGateway } from "./stripe";
@@ -28,6 +30,8 @@ export const checkoutSchema = z
     /** Zakat al-Fitr, Fidya or Kaffarah, with how many it covers. */
     giftType: z.enum(GIFT_TYPES).nullish(),
     giftQuantity: z.int().min(1).max(MAX_GIFT_QUANTITY).nullish(),
+    /** Zakat or Sadaqah, for a gift of any amount. */
+    purpose: z.enum(GIFT_PURPOSES).nullish(),
     language: z.enum(routing.locales),
     /** Required for guests; ignored for logged-in donors. */
     name: z.string().trim().min(1).max(120).optional(),
@@ -36,9 +40,14 @@ export const checkoutSchema = z
   // A fixed-price gift goes to the general fund, never to a campaign.
   .refine((input) =>
     input.giftType
-      ? Boolean(input.giftQuantity) && !input.campaignSlug && !input.category
+      ? Boolean(input.giftQuantity) &&
+        !input.campaignSlug &&
+        !input.category &&
+        !input.purpose
       : !input.giftQuantity,
-  );
+  )
+  // The eight categories are for Zakat; Sadaqah goes to the general fund.
+  .refine((input) => !(input.purpose === "SADAQAH" && input.category));
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
@@ -79,6 +88,7 @@ export async function startCheckout(
   const { amountCents } = input;
   const giftType = input.giftType ?? null;
   const giftQuantity = input.giftQuantity ?? null;
+  const purpose = giftType ? null : (input.purpose ?? null);
   if (giftType && giftQuantity) {
     const prices: GiftPrices = settings;
     if (giftCents(giftType, giftQuantity, prices) !== amountCents) {
@@ -140,6 +150,7 @@ export async function startCheckout(
         existing.category === category &&
         existing.giftType === giftType &&
         existing.giftQuantity === giftQuantity &&
+        existing.purpose === purpose &&
         existing.isGuest === !donor;
       if (!same) throw new CheckoutRejected("CHECKOUT_CONFLICT");
       return existing;
@@ -186,6 +197,7 @@ export async function startCheckout(
         platformFeeCents,
         giftType,
         giftQuantity,
+        purpose,
         isGuest: !donor,
         language: input.language,
         category,
@@ -212,7 +224,11 @@ export async function startCheckout(
             ? t(`giftType.${donation.giftType}`, {
                 count: donation.giftQuantity,
               })
-            : titles?.[donation.language] || titles?.en || t("general"),
+            : titles?.[donation.language] ||
+              titles?.en ||
+              (donation.purpose
+                ? t(`purpose.${donation.purpose}`)
+                : t("general")),
         amountCents: donation.amountCents,
       },
     ];
@@ -230,7 +246,7 @@ export async function startCheckout(
       cancelUrl:
         donation.giftType && donation.giftQuantity
           ? `${site}/donate?gift=${giftTypeSlug(donation.giftType)}&quantity=${donation.giftQuantity}`
-          : `${site}${back}?amount=${donation.amountCents / 100}`,
+          : `${site}${back}?amount=${donation.amountCents / 100}${donation.purpose ? `&purpose=${purposeSlug(donation.purpose)}` : ""}`,
       expiresAt: new Date(donation.createdAt.getTime() + PAGE_LIFETIME_MS),
     });
     await db().donation.update({

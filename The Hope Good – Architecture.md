@@ -1,4 +1,4 @@
-# Zakat Portal: Architecture
+# The Hope Good: Architecture
 
 Dec 4, 2026 · @Huzef
 

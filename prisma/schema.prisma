@@ -1,4 +1,4 @@
-// Zakat Portal schema v1.
+// The Hope Good schema v1.
 // Money is always stored as integer cents (USD). Never use floats for amounts.
 
 generator client {
@@ -27,6 +27,13 @@ enum GiftType {
   KAFFARAH_FAST
   /// Kaffarah for a broken oath: feeding 10 people, per oath.
   KAFFARAH_OATH
+}
+
+/// Whether a gift of any amount is Zakat or Sadaqah. Fixed-price gifts
+/// (Fitr, Fidya, Kaffarah) have their own GiftType instead.
+enum GiftPurpose {
+  ZAKAT
+  SADAQAH
 }
 
 enum DonationStatus {
@@ -263,6 +270,8 @@ model RecurringGift {
   amountCents             Int
   /// The Zakat category chosen, or null for the general fund.
   category                ZakatCategory?
+  /// Zakat or Sadaqah; null for gifts started before it was asked.
+  purpose                 GiftPurpose?
   /// Language used at sign-up; receipts and emails use it.
   language                Language
   status                  RecurringStatus @default(INCOMPLETE)
@@ -369,6 +378,9 @@ model Donation {
   receiptClaimedAt        DateTime?
   /// The campaign's category, or the one the donor chose for a general gift.
   category                ZakatCategory?
+  /// Zakat or Sadaqah for a gift of any amount; null for older gifts and
+  /// fixed-price ones.
+  purpose                 GiftPurpose?
   /// Set for a Zakat al-Fitr, Fidya or Kaffarah gift; null for any other.
   giftType                GiftType?
   /// People, fasts or oaths the gift covers. Set with giftType.

@@ -1,94 +1,87 @@
-import type { CSSProperties } from "react";
-import { useTranslations } from "next-intl";
+import Image from "next/image";
+import type { CSSProperties, ReactNode } from "react";
 import { AnimatedWords, wordsDelay } from "./animated-words";
 
-/** Small rounded labels, as a row. */
-export function TagPills({ tags }: { tags: string[] }) {
-  return (
-    <ul className="flex flex-wrap justify-center gap-2">
-      {tags.map((tag, index) => (
-        <li
-          key={tag}
-          className={`rounded-none px-3.5 py-1.5 text-xs ${index === 1 ? "bg-lime/70" : "bg-black/[0.05]"}`}
-        >
-          {tag}
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** The illustrations in public/images/illustrations, by file name. */
+export type Illustration =
+  | "calculator"
+  | "charity-team"
+  | "community"
+  | "hero-family"
+  | "promise-languages"
+  | "promise-quick"
+  | "promise-receipt"
+  | "promise-secure";
 
 /**
- * The heading of an editorial page: a kicker, a large serif title and an
- * intro, set to the start on warm paper. The page below continues the paper.
+ * The heading of an inner page, in the home page's style: a cream band with
+ * a small green kicker, a bold title whose words blur in, the intro, and an
+ * illustration on the far side (hidden on phones, so the page starts high).
+ * The illustration is multiplied onto the cream, so it has no box.
  */
-export function EditorialHeader({
-  title,
-  intro,
-  kicker,
-}: {
-  title: string;
-  intro?: string;
-  kicker?: string;
-}) {
-  return (
-    <header className="container-page pt-12 pb-10 sm:pt-16 sm:pb-12">
-      <div className="flex max-w-3xl flex-col gap-5">
-        {kicker && <p className="kicker hero-rise">{kicker}</p>}
-        <h1 className="font-display text-forest text-5xl leading-[1.05] sm:text-6xl lg:text-7xl rtl:leading-normal">
-          <AnimatedWords text={title} />
-        </h1>
-        {intro && (
-          <p
-            className="hero-rise max-w-xl text-lg whitespace-pre-line text-black/65"
-            style={{ "--delay": `${wordsDelay(title)}ms` } as CSSProperties}
-          >
-            {intro}
-          </p>
-        )}
-      </div>
-    </header>
-  );
-}
-
-/** A short, centred page heading, so the page's content starts high up. */
 export function PageHeader({
   title,
   intro,
-  tag,
+  kicker,
+  image,
+  children,
 }: {
   title: string;
   intro?: string;
-  /** A small label above the heading. */
-  tag?: string;
+  /** A small label above the title. */
+  kicker?: string;
+  image?: Illustration;
+  /** Shown under the intro, such as a search box. */
+  children?: ReactNode;
 }) {
-  const t = useTranslations("Home.features");
   return (
-    <header className="relative isolate overflow-hidden">
+    <header className="bg-canvas">
       <div
-        aria-hidden="true"
-        className="bg-lime/25 absolute start-1/2 -top-24 -z-10 h-80 w-[44rem] -translate-x-1/2 rounded-full blur-3xl rtl:translate-x-1/2"
-      />
-      <div className="container-page flex flex-col items-center gap-4 pt-10 pb-8 text-center sm:pt-14 sm:pb-10">
-        {tag && (
-          <span className="bg-lime/60 text-forest rounded-none px-4 py-1.5 text-xs font-medium">
-            {tag}
-          </span>
-        )}
-        <h1 className="max-w-3xl text-4xl leading-[1.1] sm:text-5xl rtl:leading-normal">
-          <AnimatedWords text={title} />
-        </h1>
-        {intro && (
-          <p
-            className="hero-rise max-w-lg whitespace-pre-line text-black/60"
-            style={{ "--delay": `${wordsDelay(title)}ms` } as CSSProperties}
+        className={`container-page grid items-center gap-8 py-10 sm:py-14 ${image ? "sm:grid-cols-[1.3fr_1fr] lg:py-10" : ""}`}
+      >
+        <div className="flex max-w-2xl flex-col gap-4">
+          {kicker && (
+            <span className="hero-rise text-leaf text-xs font-semibold tracking-[0.2em] uppercase">
+              {kicker}
+            </span>
+          )}
+          <h1 className="text-4xl leading-[1.08] text-balance sm:text-5xl lg:text-6xl rtl:leading-normal">
+            <AnimatedWords text={title} />
+          </h1>
+          {intro && (
+            <p
+              className="hero-rise text-ink/65 max-w-xl text-lg whitespace-pre-line"
+              style={{ "--delay": `${wordsDelay(title)}ms` } as CSSProperties}
+            >
+              {intro}
+            </p>
+          )}
+          {children && (
+            <div
+              className="hero-rise mt-2"
+              style={
+                { "--delay": `${wordsDelay(title) + 80}ms` } as CSSProperties
+              }
+            >
+              {children}
+            </div>
+          )}
+        </div>
+        {image && (
+          <div
+            className="hero-rise relative aspect-square w-full max-w-[19rem] justify-self-end max-sm:hidden lg:max-w-sm"
+            style={{ "--delay": "120ms" } as CSSProperties}
           >
-            {intro}
-          </p>
+            <Image
+              src={`/images/illustrations/${image}.webp`}
+              alt=""
+              fill
+              preload
+              sizes="(min-width: 1024px) 384px, 304px"
+              className="object-contain mix-blend-multiply"
+            />
+          </div>
         )}
-        <TagPills
-          tags={[t("secure.title"), t("receipt.title"), t("languages.title")]}
-        />
       </div>
     </header>
   );

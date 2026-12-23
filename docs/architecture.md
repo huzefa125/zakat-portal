@@ -1,6 +1,6 @@
 # Architecture
 
-How the pieces fit together. For why each tool was chosen, see the original design notes in [Zakat Portal – Architecture.md](<../Zakat Portal – Architecture.md>).
+How the pieces fit together. For why each tool was chosen, see the original design notes in [The Hope Good – Architecture.md](<../The Hope Good – Architecture.md>).
 
 ## Shape of the system
 

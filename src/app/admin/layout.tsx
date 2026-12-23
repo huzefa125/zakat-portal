@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { template: "%s · Zakat Portal admin", default: "Zakat Portal admin" },
+  title: { template: "%s · The Hope Good admin", default: "The Hope Good admin" },
   // Never in search results.
   robots: { index: false, follow: false },
 };

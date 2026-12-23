@@ -50,7 +50,17 @@ export async function buildReceipt(
             count: donation.giftQuantity,
           }),
         ]
-      : [t("campaign"), titles?.[locale] || titles?.en || t("general")],
+      : [
+          t("campaign"),
+          titles?.[locale] ||
+            titles?.en ||
+            (donation.purpose
+              ? t(`purpose.${donation.purpose}`)
+              : t("general")),
+        ],
+    ...(donation.purpose && donation.campaign
+      ? [[t("giftKind"), t(`purpose.${donation.purpose}`)] as [string, string]]
+      : []),
     [t("gift"), formatUsd(donation.amountCents, locale)],
     ...(donation.feeCoveredCents
       ? [

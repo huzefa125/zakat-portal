@@ -84,6 +84,6 @@ export const serverEnv: Record<string, string> = {
   // 32 zero bytes: fine for throwaway test data only.
   ORG_BANK_KEY: Buffer.alloc(32).toString("base64"),
   CONTACT_EMAIL: "contact@e2e.test",
-  ORG_NAME: "Zakat Portal (test)",
+  ORG_NAME: "The Hope Good (test)",
   ORG_EIN: "00-0000000",
 };

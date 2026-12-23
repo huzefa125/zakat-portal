@@ -94,7 +94,7 @@ The seed sets the guest threshold to $500. Give more than that as a guest and th
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
 | `BREVO_API_KEY`                                        | Send through Brevo's HTTPS API. Takes priority over SMTP                |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | SMTP fallback. Port 465 uses TLS, anything else uses STARTTLS           |
-| `MAIL_FROM`                                            | Sender, such as `Zakat Portal <no-reply@example.org>`                   |
+| `MAIL_FROM`                                            | Sender, such as `The Hope Good <no-reply@example.org>`                   |
 | `MAIL_DIR`                                             | Folder for `.eml` files when no sender is set. Default `.mail`          |
 | `MAIL_TO_FILES`                                        | `1` forces file output even when a sender is set (used by e2e tests)    |
 | `CONTACT_EMAIL`                                        | Where contact form messages go. Empty turns the form off                |

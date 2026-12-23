@@ -16,8 +16,12 @@ export async function LegalPage({ doc }: { doc: "privacy" | "terms" }) {
 
   return (
     <main>
-      <PageHeader title={title} intro={t("updated", { date: updated })} />
-      <article className="container-page max-w-3xl pb-20">
+      <PageHeader
+        title={title}
+        intro={t("updated", { date: updated })}
+        image="promise-secure"
+      />
+      <article className="container-page max-w-3xl pt-10 pb-20">
         <p className="text-lg text-black/70">{intro}</p>
         {sections.map((section, index) => (
           <section key={section.heading} className="mt-10">

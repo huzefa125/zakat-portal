@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { FeatureIcon } from "./feature-icon";
+import { ArrowDot } from "./folder";
 
 /** One line with a word set on a lime speech bubble. */
 export function Statement() {
@@ -20,49 +21,87 @@ export function Statement() {
   );
 }
 
-const benefits = ["secure", "receipt", "guest", "languages"] as const;
+// Each promise: its illustration, panel colour and place in the grid.
+const benefits = [
+  {
+    key: "secure",
+    image: "promise-secure",
+    tone: "bg-lime",
+    place: "sm:col-span-2 lg:flex-row",
+  },
+  {
+    key: "receipt",
+    image: "promise-receipt",
+    tone: "bg-stone",
+    place: "lg:row-span-2",
+  },
+  { key: "guest", image: "promise-quick", tone: "bg-canvas", place: "" },
+  { key: "languages", image: "promise-languages", tone: "bg-cream", place: "" },
+] as const;
 
-/** Rows of promise: what it is on one side, the aim in a big card. */
+/**
+ * Four promises as a grid of illustrated panels in the brand's light
+ * colours: one wide, one tall, two small. Each illustration is multiplied
+ * onto its panel, so its cream background disappears into the colour.
+ */
 export function Benefits() {
   const t = useTranslations("Home.benefits");
   const features = useTranslations("Home.features");
   return (
-    <section className="container-page py-16">
-      <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
-        <span className="rounded-none bg-black/[0.05] px-3.5 py-1.5 text-xs">
-          {t("tag")}
-        </span>
-        <h2 className="text-3xl sm:text-5xl">{t("title")}</h2>
+    <section className="container-page py-20 sm:py-24">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <span className="text-leaf text-xs font-semibold tracking-[0.2em] uppercase">
+            {t("tag")}
+          </span>
+          <h2 className="mt-3 text-4xl leading-tight text-balance sm:text-5xl rtl:leading-normal">
+            {t("title")}
+          </h2>
+        </div>
         <Link
           href="/campaigns"
-          className="flex items-center gap-1.5 text-xs text-black/60 hover:text-black"
+          className="group text-emerald-deep inline-flex items-center gap-3 font-medium"
         >
           {t("explore")}
-          <span aria-hidden="true" className="rtl:-scale-x-100">
-            ↗
-          </span>
+          <ArrowDot className="bg-emerald-deep group-hover:bg-gold group-hover:text-emerald-deep text-white transition" />
         </Link>
       </div>
-      <ul className="flex flex-col gap-4">
-        {benefits.map((key) => (
+
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {benefits.map(({ key, image, tone, place }, index) => (
           <li
             key={key}
-            className="grid items-stretch gap-4 rounded-none border border-black/[0.07] bg-white p-3 md:grid-cols-2"
+            className={`group flex flex-col overflow-hidden ${tone} ${place}`}
           >
-            <div className="flex items-start gap-5 p-4 sm:p-6">
-              <FeatureIcon name={key} />
-              <div className="flex flex-col items-start gap-2">
-                <span className="rounded-none border border-black/10 px-2.5 py-0.5 text-[11px] text-black/60">
-                  {t(`items.${key}.label`)}
-                </span>
-                <p className="text-sm text-black/70">
-                  {features(`${key}.text`)}
-                </p>
-              </div>
+            <div
+              className={`relative min-h-56 flex-1 ${key === "secure" ? "lg:order-last lg:min-h-80 lg:w-1/2 lg:flex-none" : ""} ${key === "receipt" ? "lg:min-h-96" : ""}`}
+            >
+              <Image
+                src={`/images/illustrations/${image}.webp`}
+                alt=""
+                fill
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                className="object-contain p-4 mix-blend-multiply transition duration-500 group-hover:scale-105"
+              />
             </div>
-            <div className="bg-cream flex flex-col items-center justify-center rounded-none px-6 py-8 text-center">
-              <p className="text-xs text-black/50">{t("lead")}</p>
-              <p className="mt-1 text-2xl">{t(`items.${key}.aim`)}</p>
+            <div
+              className={`flex flex-col p-6 sm:p-7 ${key === "secure" ? "lg:w-1/2 lg:justify-center lg:p-10" : ""}`}
+            >
+              <span className="text-emerald-deep/70 flex items-center gap-2.5 text-xs font-semibold tracking-[0.18em] uppercase">
+                <span dir="ltr" className="tabular-nums">
+                  0{index + 1}
+                </span>
+                <span className="h-px w-6 bg-current opacity-50" />
+                {t(`items.${key}.label`)}
+              </span>
+              <h3
+                className={`mt-3 leading-tight text-balance rtl:leading-normal ${key === "secure" ? "text-3xl sm:text-4xl" : "text-2xl"}`}
+              >
+                {t(`items.${key}.aim`)}
+              </h3>
+              <p className="text-ink/70 mt-2 max-w-sm text-sm leading-relaxed sm:text-base">
+                {features(`${key}.text`)}
+              </p>
             </div>
           </li>
         ))}
@@ -73,7 +112,7 @@ export function Benefits() {
 
 /**
  * Last call to give: a two-part card, the message and actions on green
- * beside one large photo that fades into the green where they meet.
+ * beside the calculator illustration on lime.
  */
 export function ClosingBanner() {
   const t = useTranslations("Home.closing");
@@ -108,18 +147,15 @@ export function ClosingBanner() {
             ))}
           </ul>
         </div>
-        <div className="relative min-h-72 sm:min-h-96">
+        {/* The calculator illustration, multiplied onto lime so its cream
+            background takes the panel colour. */}
+        <div className="bg-lime relative min-h-72 sm:min-h-96">
           <Image
-            src="/images/children.jpg"
+            src="/images/illustrations/calculator.webp"
             alt=""
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
-          {/* Blends the photo into the green panel beside (or above) it. */}
-          <div
-            aria-hidden="true"
-            className="from-emerald absolute inset-0 bg-linear-to-b to-transparent to-30% lg:bg-linear-to-r lg:to-40% rtl:lg:bg-linear-to-l"
+            className="object-contain p-6 mix-blend-multiply sm:p-10"
           />
         </div>
       </div>
@@ -132,14 +168,33 @@ export function OrgInvite() {
   const t = useTranslations("Home.orgs");
   return (
     <section className="container-page py-16">
-      <div className="bg-cream grid gap-10 rounded-none px-7 py-12 sm:px-12 sm:py-16 lg:grid-cols-2 lg:items-center">
-        <div>
+      <div className="bg-canvas grid items-center gap-6 overflow-hidden lg:grid-cols-2 lg:gap-12">
+        <div className="relative aspect-square w-full max-lg:mx-auto max-lg:max-w-md">
+          <Image
+            src="/images/illustrations/charity-team.webp"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 45vw, 90vw"
+            className="object-cover mix-blend-multiply"
+          />
+        </div>
+        <div className="px-7 pb-12 sm:px-12 lg:py-12 lg:ps-0">
           <h2 className="text-3xl leading-tight text-balance sm:text-4xl rtl:leading-normal">
             {t("title")}
           </h2>
           <p className="mt-4 max-w-md text-black/65">{t("text")}</p>
+          <ol className="mt-8 flex flex-col gap-3">
+            {(["s1", "s2", "s3"] as const).map((key, i) => (
+              <li key={key} className="flex items-center gap-4">
+                <span className="bg-emerald-deep text-gold-soft flex size-8 shrink-0 items-center justify-center text-sm font-semibold">
+                  {i + 1}
+                </span>
+                <span>{t(`steps.${key}`)}</span>
+              </li>
+            ))}
+          </ol>
           {/* The organization portal has no language prefix. */}
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-9 flex flex-wrap gap-3">
             <NextLink href="/org/signup" className="btn-primary px-7 py-3.5">
               {t("register")}
             </NextLink>
@@ -148,19 +203,6 @@ export function OrgInvite() {
             </NextLink>
           </div>
         </div>
-        <ol className="flex flex-col gap-4">
-          {(["s1", "s2", "s3"] as const).map((key, i) => (
-            <li
-              key={key}
-              className="flex items-center gap-4 border border-black/[0.07] bg-white px-5 py-4"
-            >
-              <span className="bg-lime text-ink flex size-9 shrink-0 items-center justify-center rounded-full font-semibold">
-                {i + 1}
-              </span>
-              <span>{t(`steps.${key}`)}</span>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );

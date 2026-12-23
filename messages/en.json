@@ -1,6 +1,6 @@
 {
   "Meta": {
-    "title": "Zakat Portal",
+    "title": "The Hope Good",
     "description": "Give your Zakat securely online."
   },
   "Home": {
@@ -100,7 +100,6 @@
       "tag": "Our promise",
       "title": "Why give with us",
       "explore": "See campaigns",
-      "lead": "We are here to",
       "items": {
         "secure": {
           "label": "payments",
@@ -145,7 +144,6 @@
     "zakatCampaignsText": "Give to campaigns run by our team, sorted by zakat category.",
     "calculatorText": "Work out what you owe with today's gold and silver prices.",
     "featureTitle": "Not sure how much to give?",
-    "featureText": "Zakat is 2.5% of your savings above the nisab, held for a lunar year.",
     "featureCta": "Calculate now",
     "campaigns": "Campaigns",
     "donate": "Donate",
@@ -165,12 +163,19 @@
     "empty": "There are no campaigns yet.",
     "loading": "Loading…",
     "intro": "Choose where your gift goes.",
-    "give": "Give to this campaign",
     "progress": "Fundraising progress",
     "raised": "{amount} raised",
     "goal": "Goal {amount}",
     "gifts": "{count, plural, =0 {Be the first to give} one {# gift} other {# gifts}}",
-    "tag": "Zakat"
+    "tag": "Zakat",
+    "searchLabel": "Search campaigns",
+    "searchPlaceholder": "Search by cause, place or organization",
+    "noResults": "No campaigns match “{query}”. Try other words.",
+    "by": "By {name}",
+    "donate": "Donate",
+    "count": "{count, plural, one {# campaign} other {# campaigns}}",
+    "ofGoal": "of {amount}",
+    "searchButton": "Search"
   },
   "OrgCampaigns": {
     "heading": "Campaigns",
@@ -184,7 +189,7 @@
     "backZakat": "Zakat campaigns",
     "backOrg": "Campaigns",
     "runBy": "Run by {name}",
-    "runBySite": "Run by the Zakat Portal team",
+    "runBySite": "Run by the The Hope Good team",
     "checked": "Checked by our team",
     "raised": "Raised",
     "goal": "Goal",
@@ -242,7 +247,8 @@
     "seeAllGifts": "See all your gifts",
     "kindLabel": "What are you giving?",
     "kinds": {
-      "GENERAL": "Zakat or sadaqah",
+      "ZAKAT": "Zakat",
+      "SADAQAH": "Sadaqah",
       "FITR": "Zakat al-Fitr",
       "FIDYA": "Fidya",
       "KAFFARAH": "Kaffarah"
@@ -288,7 +294,8 @@
       "details": "Your details"
     },
     "kindHints": {
-      "GENERAL": "Any amount you choose",
+      "ZAKAT": "Your yearly 2.5% on savings",
+      "SADAQAH": "A voluntary gift, any time",
       "FITR": "{price} per person",
       "FIDYA": "{price} per fast",
       "KAFFARAH": "From {price}"
@@ -313,7 +320,8 @@
       "button": "Share with family and friends",
       "copied": "Link copied",
       "text": "I just gave my zakat. You can give yours here too."
-    }
+    },
+    "otherKinds": "Other gifts"
   },
   "Auth": {
     "login": "Log in",
@@ -344,7 +352,7 @@
   },
   "Email": {
     "verifySubject": "Verify your email",
-    "verifyBody": "Welcome to Zakat Portal. Confirm that this email address is yours to finish setting up your account.",
+    "verifyBody": "Welcome to The Hope Good. Confirm that this email address is yours to finish setting up your account.",
     "verifyButton": "Verify my email",
     "verifyNote": "The button works for one hour. If you did not create an account, ignore this email.",
     "resetSubject": "Reset your password",
@@ -352,7 +360,7 @@
     "resetButton": "Choose a new password",
     "resetNote": "The button works for one hour. If you did not ask for this, ignore this email and your password stays the same.",
     "existsSubject": "You already have an account",
-    "existsBody": "Someone, probably you, tried to sign up to Zakat Portal with this email address. You already have an account, so there is no need to make a new one.",
+    "existsBody": "Someone, probably you, tried to sign up to The Hope Good with this email address. You already have an account, so there is no need to make a new one.",
     "existsButton": "Sign in",
     "existsNote": "If you don't remember your password, use \"Forgot password\" on the sign-in page. If this was not you, ignore this email."
   },
@@ -376,6 +384,10 @@
       "FIDYA": "Fidya ({count, plural, one {# fast} other {# fasts}})",
       "KAFFARAH_FAST": "Kaffarah for a broken fast ({count, plural, one {# fast} other {# fasts}})",
       "KAFFARAH_OATH": "Kaffarah for a broken oath ({count, plural, one {# oath} other {# oaths}})"
+    },
+    "purpose": {
+      "ZAKAT": "Zakat",
+      "SADAQAH": "Sadaqah"
     }
   },
   "Footer": {
@@ -395,13 +407,6 @@
     "intro": "Enter what you have owned for one lunar year. Gold and silver use today's prices. Nothing you type is saved or sent.",
     "loading": "Loading today's prices…",
     "currency": "Your currency",
-    "sections": {
-      "cash": "Cash",
-      "metals": "Gold and silver",
-      "investments": "Investments and savings",
-      "business": "Business and money owed to you",
-      "debts": "What you owe now"
-    },
     "fields": {
       "cashHome": "Cash at home",
       "cashBank": "Bank and savings accounts",
@@ -415,7 +420,6 @@
       "debts": "Debts and bills due now"
     },
     "karat": "{karat} carat",
-    "metalsValue": "Your gold and silver: {amount}",
     "debtsHelp": "Count only what is due now, such as this month's rent, bills and loan payments, not the whole of a long-term loan.",
     "prices": {
       "heading": "Today's prices",
@@ -431,8 +435,6 @@
       "gold": "Gold: {grams} g",
       "help": "Many scholars and charities advise the silver standard when you own a mix of cash and other assets, because more Zakat then reaches the poor. Others follow the gold standard. If unsure, ask a scholar."
     },
-    "net": "Net zakatable wealth: {amount}",
-    "nisabToday": "Nisab today: {amount}",
     "due": "Zakat due (2.5%)",
     "inUsd": "About {amount} in US dollars",
     "belowNisab": "Your net wealth is below today's nisab, so no Zakat is due.",
@@ -448,13 +450,29 @@
       "scholar": "Business stock counts at its selling price today. Shares count at today's value."
     },
     "aboveNisab": "Above nisab: zakat is due",
-    "steps": {
-      "label": "Calculator steps",
-      "of": "Step {current} of {total}",
-      "done": "Filled in",
-      "back": "Back",
-      "next": "Next",
-      "result": "See my zakat"
+    "settings": "Prices and nisab",
+    "seeResult": "See my zakat",
+    "own": "What you own",
+    "owe": "What you owe",
+    "result": "Your Zakat",
+    "ownHelp": "Leave blank what you do not have.",
+    "hints": {
+      "cashHome": "Notes and coins you keep at home",
+      "cashBank": "Total in all your bank and savings accounts",
+      "goldGrams": "Coins, bars and jewellery, by weight",
+      "silverGrams": "Coins, bars and jewellery, by weight",
+      "investments": "What your shares and funds are worth today",
+      "otherSavings": "Crypto, prize bonds or other savings",
+      "business": "Stock at selling price, plus business cash",
+      "owedToYou": "Loans you gave that will be paid back",
+      "debts": "Rent, bills and loan payments due now"
+    },
+    "breakdown": {
+      "own": "You own",
+      "debts": "Minus what you owe",
+      "net": "Net wealth",
+      "nisab": "Nisab (the minimum)",
+      "rate": "2.5% of net wealth"
     }
   },
   "Errors": {
@@ -504,11 +522,9 @@
     "intro": "Questions about Zakat, a donation or a receipt? Send us a message and our team will reply by email.",
     "faqTitle": "Questions about Zakat?",
     "faqText": "Many common questions are already answered on our home page.",
-    "faqAction": "Read the answers",
     "receiptTitle": "About a receipt",
     "receiptText": "Receipts are emailed once a payment is confirmed. If yours has not arrived, include your receipt number or the email you gave.",
     "calcTitle": "Not sure what you owe? Try the calculator",
-    "calcAction": "Open the Zakat calculator",
     "formTitle": "Send a message",
     "formIntro": "We reply to the email address you give here.",
     "name": "Full name",
@@ -528,7 +544,8 @@
     "tooMany": "Too many messages. Please try again in an hour.",
     "captcha": "Please complete the security check.",
     "unavailable": "The contact form is not available right now.",
-    "failed": "Something went wrong. Please try again."
+    "failed": "Something went wrong. Please try again.",
+    "helpTitle": "Find a quick answer"
   },
   "Categories": {
     "heading": "The eight categories of Zakat",

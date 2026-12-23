@@ -1,4 +1,17 @@
+import {
+  BookOpen,
+  HandCoins,
+  HeartHandshake,
+  House,
+  LayoutGrid,
+  Luggage,
+  Soup,
+  Unlink,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FilterTiles } from "@/components/filter-tiles";
 import { Link } from "@/i18n/navigation";
 import {
   categorySlug,
@@ -42,34 +55,40 @@ export function CategoriesSection() {
   );
 }
 
-/** Chips above the campaign list: all, then one per category. */
+/** Icons for the eight categories, for the filter tiles. */
+const CATEGORY_ICONS: Record<ZakatCategory, LucideIcon> = {
+  FUQARA: Soup,
+  MASAKIN: House,
+  AMILIN: Users,
+  MUALLAFAH: HeartHandshake,
+  RIQAB: Unlink,
+  GHARIMIN: HandCoins,
+  FI_SABILILLAH: BookOpen,
+  IBN_SABIL: Luggage,
+};
+
+/** Tiles above the campaign list: all, then one per category. */
 export function CategoryFilter({ active }: { active: ZakatCategory | null }) {
   const t = useTranslations("Categories");
-  // Underlined tabs; the current one is marked in gold.
-  const chip = () =>
-    "shrink-0 border-b-2 border-transparent pb-3 text-sm whitespace-nowrap text-black/60 transition hover:text-forest aria-[current=page]:border-gold aria-[current=page]:font-semibold aria-[current=page]:text-forest";
   return (
-    <nav
-      aria-label={t("filter")}
-      className="mb-12 flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)] [scrollbar-width:none]"
-    >
-      <Link
-        href="/campaigns"
-        className={chip()}
-        aria-current={!active ? "page" : undefined}
-      >
-        {t("all")}
-      </Link>
-      {ZAKAT_CATEGORIES.map((key) => (
-        <Link
-          key={key}
-          href={`/campaigns?category=${categorySlug(key)}`}
-          className={chip()}
-          aria-current={active === key ? "page" : undefined}
-        >
-          {t(`items.${key}.name`)}
-        </Link>
-      ))}
-    </nav>
+    <FilterTiles
+      label={t("filter")}
+      tiles={[
+        {
+          key: "all",
+          href: "/campaigns",
+          label: t("all"),
+          icon: LayoutGrid,
+          active: !active,
+        },
+        ...ZAKAT_CATEGORIES.map((key) => ({
+          key,
+          href: `/campaigns?category=${categorySlug(key)}`,
+          label: t(`items.${key}.name`),
+          icon: CATEGORY_ICONS[key],
+          active: active === key,
+        })),
+      ]}
+    />
   );
 }

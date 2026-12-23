@@ -37,18 +37,64 @@ function PhotoTile({
   );
 }
 
+/**
+ * The centre card: square (a wide banner on phones), with the tab in the middle, so it reads as the
+ * focal point between the two photo tiles. It ends in the same button as the
+ * other call-to-action cards.
+ */
+function JoinTile({
+  image,
+  title,
+  action,
+}: {
+  image: string;
+  title: string;
+  action: string;
+}) {
+  return (
+    <Folder
+      shape="center"
+      tone="#3a3a36"
+      className="aspect-square max-md:col-span-2 max-md:aspect-[16/10]"
+    >
+      <Link
+        href="/signup"
+        className="group absolute inset-0 flex flex-col p-4 pt-7"
+      >
+        <Image
+          src={image}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 220px, (min-width: 768px) 33vw, 100vw"
+          className="object-cover transition duration-500 group-hover:scale-105"
+        />
+        {/* Darker low down: the photo is busy where the text sits. */}
+        <span className="absolute inset-0 bg-gradient-to-t from-black/90 from-20% via-black/55 via-55% to-black/5" />
+        <span className="relative mt-auto text-center text-lg leading-snug text-balance text-white drop-shadow-sm xl:text-xl">
+          {title}
+        </span>
+        <span className="relative mt-3 flex items-center justify-between rounded-none bg-white/15 py-1.5 ps-4 pe-1.5 text-sm text-white backdrop-blur transition group-hover:bg-white/25">
+          {action}
+          <ArrowDot className="bg-gold text-emerald-deep" />
+        </span>
+      </Link>
+    </Folder>
+  );
+}
+
 /** The five-column card collage under the home page heading. */
 export function HeroBento() {
   const t = useTranslations("Home.bento");
   const home = useTranslations("Home");
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 lg:items-end">
-      <div className="flex flex-col gap-3">
+    <div className="grid grid-flow-row-dense grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 lg:items-end">
+      {/* Phones: full width, so the text and button get room. */}
+      <div className="flex flex-col gap-3 max-md:col-span-2">
         <Folder
           shape="down"
           tone="var(--color-forest)"
-          className="h-72 lg:h-[19rem]"
+          className="h-72 max-md:h-auto max-md:min-h-60 lg:h-[19rem]"
         >
           <div className="relative flex flex-1 flex-col p-5 text-white">
             <svg
@@ -75,7 +121,7 @@ export function HeroBento() {
             </Link>
           </div>
         </Folder>
-        <div className="bg-emerald-deep folder-under flex h-28 items-center gap-3 rounded-none px-5 pt-4 text-white">
+        <div className="bg-emerald-deep folder-under folder-under-pair flex h-28 items-center gap-3 rounded-none px-5 pt-4 text-white max-md:h-32 max-md:pb-4">
           <svg
             viewBox="0 0 48 32"
             aria-hidden="true"
@@ -96,24 +142,11 @@ export function HeroBento() {
         title={t("campaignsTitle")}
       />
 
-      <Folder
-        shape="center"
-        tone="var(--color-stone)"
-        className="h-60 lg:h-[12.5rem]"
-      >
-        <div className="flex flex-1 flex-col p-4">
-          <p className="mt-4 text-center text-xl leading-tight">
-            {t("joinTitle")}
-          </p>
-          <Link
-            href="/signup"
-            className="mt-auto flex items-center justify-between rounded-none bg-white/60 py-1.5 ps-4 pe-1.5 text-sm transition hover:bg-white"
-          >
-            {t("joinAction")}
-            <ArrowDot className="bg-emerald-deep text-white" />
-          </Link>
-        </div>
-      </Folder>
+      <JoinTile
+        image="/images/meal.jpg"
+        title={t("joinTitle")}
+        action={t("joinAction")}
+      />
 
       <PhotoTile
         href="/calculator"

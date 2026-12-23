@@ -29,7 +29,7 @@ export async function notifyAdmins(subject: string, text: string) {
     if (!admins.length) return;
     await sendMail({
       to: admins.map((a) => a.email),
-      subject: `[Zakat Portal] ${subject}`,
+      subject: `[The Hope Good] ${subject}`,
       ...mailLayout({
         heading: subject,
         paragraphs: text.split(/\n{2,}/),
@@ -64,7 +64,7 @@ export async function notifyOrg(
     ];
     await sendMail({
       to,
-      subject: `Zakat Portal: ${subject}`,
+      subject: `The Hope Good: ${subject}`,
       ...mailLayout({
         heading: subject,
         paragraphs: text.split(/\n{2,}/),

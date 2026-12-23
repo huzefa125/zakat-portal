@@ -127,6 +127,7 @@ async function recordMonthlyPayment(
       isGuest: false,
       language: gift.language,
       category: gift.category,
+      purpose: gift.purpose,
       recurringGiftId: gift.id,
       stripeInvoiceId: invoice.id,
       stripePaymentIntentId: paymentIntentId,

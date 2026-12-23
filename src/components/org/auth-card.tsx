@@ -14,7 +14,7 @@ export function AuthCard({
   description,
   children,
   footer,
-  brand = "Zakat Portal for organizations",
+  brand = "The Hope Good for organizations",
 }: {
   brand?: string;
   title: string;

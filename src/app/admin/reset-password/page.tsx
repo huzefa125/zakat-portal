@@ -11,7 +11,7 @@ export default function AdminResetPasswordPage({
 }: PageProps<"/admin/reset-password">) {
   return (
     <AuthCard
-      brand="Zakat Portal Admin"
+      brand="The Hope Good Admin"
       title="Set a new password"
       description="Choose the password you will sign in with."
     >

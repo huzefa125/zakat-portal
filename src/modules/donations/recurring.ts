@@ -10,6 +10,7 @@ import { enqueueRecurringNotice, type RecurringNotice } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
 import { toLocale, translatorFor } from "@/lib/translate";
 import { categorySlug, ZAKAT_CATEGORIES } from "@/modules/campaigns/categories";
+import { GIFT_PURPOSES, purposeSlug } from "./gift-types";
 import {
   CheckoutRejected,
   normalizeEmail,
@@ -25,6 +26,8 @@ export const recurringSchema = z.object({
   amountCents: z.int().positive(),
   /** A Zakat category, or none for the general fund. */
   category: z.enum(ZAKAT_CATEGORIES).nullish(),
+  /** Zakat or Sadaqah. */
+  purpose: z.enum(GIFT_PURPOSES).nullish(),
   language: z.enum(routing.locales),
 });
 
@@ -48,14 +51,19 @@ async function checkAmount(amountCents: number) {
 }
 
 /** The line on Stripe's page, e.g. "Monthly gift: The poor". */
-async function giftLabel(gift: Pick<RecurringGift, "language" | "category">) {
+async function giftLabel(
+  gift: Pick<RecurringGift, "language" | "category" | "purpose">,
+) {
   const locale = toLocale(gift.language);
   const t = await translatorFor(locale, "Recurring");
   const categories = await translatorFor(locale, "Categories");
+  const receipt = await translatorFor(locale, "Receipt");
   return t("lineName", {
     destination: gift.category
       ? categories(`items.${gift.category}.name`)
-      : t("general"),
+      : gift.purpose
+        ? receipt(`purpose.${gift.purpose}`)
+        : t("general"),
   });
 }
 
@@ -70,7 +78,9 @@ export async function startRecurring(
 ) {
   await checkAmount(input.amountCents);
   const address = normalizeEmail(donor.email);
-  const category = input.category ?? null;
+  const purpose = input.purpose ?? null;
+  // The eight categories are for Zakat; Sadaqah goes to the general fund.
+  const category = purpose === "SADAQAH" ? null : (input.category ?? null);
 
   const gift = await db().$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${address}))`;
@@ -97,7 +107,8 @@ export async function startRecurring(
         existing.status === "INCOMPLETE" &&
         existing.donorId === record.id &&
         existing.amountCents === input.amountCents &&
-        existing.category === category;
+        existing.category === category &&
+        existing.purpose === purpose;
       if (!same) throw new CheckoutRejected("CHECKOUT_CONFLICT");
       return existing;
     }
@@ -107,6 +118,7 @@ export async function startRecurring(
         checkoutId: input.checkoutId,
         amountCents: input.amountCents,
         category,
+        purpose,
         language: input.language,
       },
     });
@@ -122,6 +134,7 @@ export async function startRecurring(
   const back = new URLSearchParams({
     amount: String(gift.amountCents / 100),
     monthly: "1",
+    ...(gift.purpose ? { purpose: purposeSlug(gift.purpose) } : {}),
     ...(gift.category ? { category: categorySlug(gift.category) } : {}),
   });
   const page = await gateway.createSubscriptionPage({

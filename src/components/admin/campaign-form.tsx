@@ -234,7 +234,7 @@ export function CampaignForm({
                 label="Organization"
                 htmlFor="organizationId"
                 error={errors.organizationId}
-                hint="The approved organization this campaign is for. Leave on Zakat Portal for the platform's own campaigns."
+                hint="The approved organization this campaign is for. Leave on The Hope Good for the platform's own campaigns."
               >
                 <FormSelect
                   id="organizationId"
@@ -243,7 +243,7 @@ export function CampaignForm({
                   value={organizationId}
                   onValueChange={setOrganizationId}
                   options={[
-                    { value: "", label: "Zakat Portal (no organization)" },
+                    { value: "", label: "The Hope Good (no organization)" },
                     ...orgChoices.map((o) => ({ value: o.id, label: o.name })),
                   ]}
                 />

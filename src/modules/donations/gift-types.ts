@@ -1,4 +1,19 @@
-import type { GiftType } from "@/generated/prisma/client";
+import type { GiftPurpose, GiftType } from "@/generated/prisma/client";
+
+/** A gift of any amount is either Zakat or Sadaqah. */
+export const GIFT_PURPOSES = [
+  "ZAKAT",
+  "SADAQAH",
+] as const satisfies readonly GiftPurpose[];
+
+export type { GiftPurpose };
+
+/** How a purpose appears in web addresses, such as /donate?purpose=sadaqah. */
+export const purposeSlug = (purpose: GiftPurpose) => purpose.toLowerCase();
+
+export function purposeFromSlug(slug: unknown): GiftPurpose | null {
+  return GIFT_PURPOSES.find((p) => purposeSlug(p) === slug) ?? null;
+}
 
 /**
  * Fixed-price gifts: Zakat al-Fitr per person, Fidya per missed fast, and

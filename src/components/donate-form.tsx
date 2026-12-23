@@ -2,6 +2,15 @@
 
 import { FormSelect } from "@/components/form-select";
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import {
+  HandHeart,
+  Landmark,
+  Lock,
+  Moon,
+  Scale,
+  Utensils,
+  type LucideIcon,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -27,29 +36,53 @@ import {
   giftTypeFromSlug,
   giftTypeSlug,
   MAX_GIFT_QUANTITY,
+  purposeFromSlug,
+  purposeSlug,
   unitCents,
   type GiftPrices,
+  type GiftPurpose,
   type GiftType,
 } from "@/modules/donations/gift-types";
 import { AnimatedNumber } from "./animated-number";
 import { BottomBar } from "./bottom-bar";
-import { buttonClass, Field } from "./form";
 import { LegalNotice } from "./legal-notice";
 import { Turnstile } from "./turnstile";
 
-/** The choices above the amount. Kaffarah then asks: fast or oath? */
-const KINDS = ["GENERAL", "FITR", "FIDYA", "KAFFARAH"] as const;
-type Kind = (typeof KINDS)[number];
+/**
+ * What the donor is giving. Zakat and Sadaqah take any amount; the other
+ * three are fixed-price gifts. Kaffarah then asks: fast or oath?
+ */
+type Kind = GiftPurpose | "FITR" | "FIDYA" | "KAFFARAH";
+const FIXED_KINDS = ["FITR", "FIDYA", "KAFFARAH"] as const;
 type Kaffarah = "KAFFARAH_FAST" | "KAFFARAH_OATH";
 
-const kindOf = (type: GiftType | null): Kind =>
-  !type ? "GENERAL" : type.startsWith("KAFFARAH") ? "KAFFARAH" : (type as Kind);
+const ICONS: Record<Kind, LucideIcon> = {
+  ZAKAT: Landmark,
+  SADAQAH: HandHeart,
+  FITR: Moon,
+  FIDYA: Utensils,
+  KAFFARAH: Scale,
+};
+
+const kindOf = (type: GiftType | null, purpose: GiftPurpose | null): Kind =>
+  !type
+    ? (purpose ?? "ZAKAT")
+    : type.startsWith("KAFFARAH")
+      ? "KAFFARAH"
+      : (type as Kind);
 
 const messageKeys: Record<string, string> = {
   PRICE_CHANGED: "priceChanged",
   TOO_MANY_REQUESTS: "tooMany",
   PAYMENTS_NOT_CONFIGURED: "unavailable",
 };
+
+/** A choice button: a thin rounded box, outlined in green when chosen. */
+const choice =
+  "cursor-pointer rounded-lg border border-black/10 bg-white transition hover:border-black/25 aria-pressed:border-emerald-deep aria-pressed:bg-emerald-deep/[0.04] aria-pressed:ring-1 aria-pressed:ring-emerald-deep disabled:cursor-not-allowed disabled:opacity-40";
+/** A text box. */
+const field =
+  "h-12 w-full rounded-lg border border-black/15 bg-white px-4 text-base outline-none transition focus:border-emerald-deep focus:ring-4 focus:ring-emerald-deep/10";
 
 export function DonateForm({
   campaignSlug,
@@ -76,9 +109,11 @@ export function DonateForm({
   const suggested = params.get("amount") ?? "";
   const [typed, setAmount] = useState<string | null>(null);
   const amount = typed ?? (Number(suggested) > 0 ? suggested : "");
-  // A fixed-price gift, also from ?gift=fitr&quantity=4.
+  // A fixed-price gift, also from ?gift=fitr&quantity=4; or ?purpose=sadaqah.
   const linked = prices ? giftTypeFromSlug(params.get("gift")) : null;
-  const [kind, setKind] = useState<Kind>(() => kindOf(linked));
+  const [kind, setKind] = useState<Kind>(() =>
+    kindOf(linked, purposeFromSlug(params.get("purpose"))),
+  );
   const [kaffarah, setKaffarah] = useState<Kaffarah>(() =>
     linked === "KAFFARAH_OATH" ? "KAFFARAH_OATH" : "KAFFARAH_FAST",
   );
@@ -89,17 +124,24 @@ export function DonateForm({
       : 1;
   });
   const giftType: GiftType | null =
-    !prices || kind === "GENERAL"
+    !prices || kind === "ZAKAT" || kind === "SADAQAH"
       ? null
       : kind === "KAFFARAH"
         ? kaffarah
         : kind;
-  // A general gift may name a category, also from ?category=fuqara.
+  const purpose: GiftPurpose | null = giftType
+    ? null
+    : kind === "SADAQAH"
+      ? "SADAQAH"
+      : "ZAKAT";
+  // A Zakat gift may name a category, also from ?category=fuqara.
   const categories = useTranslations("Categories");
   const [category, setCategory] = useState<string>(
     () => categoryFromSlug(params.get("category")) ?? "",
   );
-  // Monthly is offered for a general or category gift, also ?monthly=1.
+  const canCategory = !campaignSlug && purpose === "ZAKAT";
+  const chosenCategory = canCategory ? category : "";
+  // Monthly is offered for Zakat or Sadaqah, also ?monthly=1.
   const [monthly, setMonthly] = useState(() => params.get("monthly") === "1");
   const canMonthly = !campaignSlug && !giftType;
   const isMonthly = monthly && canMonthly;
@@ -145,6 +187,7 @@ export function DonateForm({
       : Math.round(Number(amount) * 100) || 0;
   const total = giftType && cents ? grossUp(cents, fee) : cents;
   const fees = feesFrom(total, fee);
+  const money = (c: number) => formatUsd(c, locale);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -154,16 +197,18 @@ export function DonateForm({
       ? {
           recurring: true,
           amountCents: cents,
-          category: category || undefined,
+          category: chosenCategory || undefined,
+          purpose: purpose ?? undefined,
           language: locale,
         }
       : {
           campaignSlug,
           category:
-            campaignSlug || giftType ? undefined : category || undefined,
+            campaignSlug || giftType ? undefined : chosenCategory || undefined,
           amountCents: cents,
           giftType: giftType ?? undefined,
           giftQuantity: giftType ? quantity : undefined,
+          purpose: purpose ?? undefined,
           language: locale,
           name: form.get("name") ?? undefined,
           email: form.get("email") ?? undefined,
@@ -203,20 +248,30 @@ export function DonateForm({
     setAttempt((n) => n + 1);
   }
 
-  // Carries the amount through logging in.
-  const back = giftType
-    ? `${pathname}?gift=${giftTypeSlug(giftType)}&quantity=${quantity}`
-    : cents
-      ? `${pathname}?amount=${amount}${isMonthly ? "&monthly=1" : ""}`
-      : isMonthly
-        ? `${pathname}?monthly=1`
-        : pathname;
+  // Carries the choice through logging in.
+  const query = new URLSearchParams();
+  if (giftType) {
+    query.set("gift", giftTypeSlug(giftType));
+    query.set("quantity", String(quantity));
+  } else {
+    if (purpose === "SADAQAH") query.set("purpose", purposeSlug(purpose));
+    if (cents) query.set("amount", amount);
+    if (isMonthly) query.set("monthly", "1");
+  }
+  const back = query.size ? `${pathname}?${query}` : pathname;
   const next = `?next=${encodeURIComponent(back)}`;
 
-  // The form reads as numbered steps; the first is only on the donate page.
-  const number = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
+  const kindHint = (option: Kind) =>
+    option === "ZAKAT" || option === "SADAQAH" || !prices
+      ? t(`kindHints.${option}`)
+      : t(`kindHints.${option}`, {
+          // Kaffarah starts at an oath, the cheaper of the two.
+          price: money(
+            unitCents(option === "KAFFARAH" ? "KAFFARAH_OATH" : option, prices),
+          ),
+        });
+
   let step = 0;
-  const nextStep = () => number.format(++step);
 
   return (
     <form
@@ -224,40 +279,69 @@ export function DonateForm({
       onSubmit={submit}
       className="@container flex flex-col gap-8"
     >
-      {prices && (
-        <Step number={nextStep()} title={t("kindLabel")}>
-          <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
-            {KINDS.map((option) => (
+      <Step number={++step} title={t("kindLabel")}>
+        <div className="grid grid-cols-2 gap-3">
+          {(["ZAKAT", "SADAQAH"] as const).map((option) => {
+            const Icon = ICONS[option];
+            return (
               <button
                 key={option}
                 type="button"
-                className="chip flex flex-col items-start gap-1 px-4 py-3.5 text-start"
+                className={`${choice} flex flex-col items-start gap-3 p-4 text-start`}
                 aria-pressed={kind === option}
                 onClick={() => setKind(option)}
               >
-                <span>{t(`kinds.${option}`)}</span>
-                <span className="text-xs font-normal opacity-70">
-                  {option === "GENERAL"
-                    ? t("kindHints.GENERAL")
-                    : t(`kindHints.${option}`, {
-                        // Kaffarah starts at an oath, the cheaper of the two.
-                        price: formatUsd(
-                          unitCents(
-                            option === "KAFFARAH" ? "KAFFARAH_OATH" : option,
-                            prices,
-                          ),
-                          locale,
-                        ),
-                      })}
+                <span className="bg-emerald-deep/[0.07] text-emerald-deep flex size-9 items-center justify-center rounded-full">
+                  <Icon aria-hidden className="size-[18px]" />
+                </span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-semibold">{t(`kinds.${option}`)}</span>
+                  <span className="text-xs text-black/55">
+                    {kindHint(option)}
+                  </span>
                 </span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+        {prices && (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium text-black/50">
+              {t("otherKinds")}
+            </span>
+            <div className="grid grid-cols-1 gap-2 @md:grid-cols-3">
+              {FIXED_KINDS.map((option) => {
+                const Icon = ICONS[option];
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`${choice} flex items-center gap-3 px-3 py-2.5 text-start`}
+                    aria-pressed={kind === option}
+                    onClick={() => setKind(option)}
+                  >
+                    <Icon
+                      aria-hidden
+                      className="text-emerald-deep size-4 shrink-0"
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-medium">
+                        {t(`kinds.${option}`)}
+                      </span>
+                      <span className="truncate text-xs text-black/50">
+                        {kindHint(option)}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </Step>
-      )}
+        )}
+      </Step>
 
       <Step
-        number={nextStep()}
+        number={++step}
         title={t(giftType ? "steps.count" : "steps.amount")}
       >
         {/* Keyed so switching between amount and count eases in. */}
@@ -271,14 +355,16 @@ export function DonateForm({
                       <button
                         key={option}
                         type="button"
-                        className="chip flex flex-col gap-0.5 px-4 py-3.5 text-start"
+                        className={`${choice} flex flex-col gap-0.5 px-4 py-3 text-start`}
                         aria-pressed={kaffarah === option}
                         onClick={() => setKaffarah(option)}
                       >
-                        <span>{t(`kaffarah.${option}.title`)}</span>
-                        <span className="text-xs font-normal opacity-75">
+                        <span className="text-sm font-medium">
+                          {t(`kaffarah.${option}.title`)}
+                        </span>
+                        <span className="text-xs text-black/55">
                           {t(`kaffarah.${option}.text`, {
-                            price: formatUsd(unitCents(option, prices), locale),
+                            price: money(unitCents(option, prices)),
                           })}
                         </span>
                       </button>
@@ -286,12 +372,12 @@ export function DonateForm({
                   )}
                 </div>
               )}
-              <div className="flex flex-col gap-1.5 text-sm font-medium">
+              <div className="flex flex-col gap-2 text-sm font-medium">
                 <span id="gift-quantity">{t(`quantity.${giftType}`)}</span>
-                <div className="flex items-stretch" dir="ltr">
+                <div className="flex items-stretch gap-2" dir="ltr">
                   <button
                     type="button"
-                    className="chip w-14 text-xl"
+                    className={`${choice} w-12 text-xl`}
                     aria-label={t("less")}
                     disabled={quantity <= 1}
                     onClick={() => setQuantity((n) => Math.max(1, n - 1))}
@@ -314,11 +400,11 @@ export function DonateForm({
                         ),
                       )
                     }
-                    className="input font-display w-24 text-center text-2xl"
+                    className={`${field} w-24 text-center text-xl font-semibold`}
                   />
                   <button
                     type="button"
-                    className="chip w-14 text-xl"
+                    className={`${choice} w-12 text-xl`}
                     aria-label={t("more")}
                     disabled={quantity >= MAX_GIFT_QUANTITY}
                     onClick={() =>
@@ -328,9 +414,9 @@ export function DonateForm({
                     +
                   </button>
                 </div>
-                <span className="text-xs font-normal text-black/60">
+                <span className="text-xs font-normal text-black/55">
                   {t(`unit.${giftType}`, {
-                    price: formatUsd(unitCents(giftType, prices), locale),
+                    price: money(unitCents(giftType, prices)),
                   })}
                 </span>
               </div>
@@ -341,19 +427,13 @@ export function DonateForm({
                 <div
                   role="group"
                   aria-label={t("frequency.label")}
-                  className="relative grid grid-cols-2 border border-black/15 bg-white p-1"
+                  className="grid grid-cols-2 gap-1 rounded-lg bg-black/[0.05] p-1"
                 >
-                  {/* The green block slides under the chosen option. */}
-                  <span
-                    aria-hidden="true"
-                    className="toggle-thumb bg-forest absolute inset-y-1 w-[calc(50%-0.25rem)]"
-                    style={{ insetInlineStart: monthly ? "50%" : "0.25rem" }}
-                  />
                   {([false, true] as const).map((option) => (
                     <button
                       key={String(option)}
                       type="button"
-                      className="relative cursor-pointer py-2.5 font-medium transition-colors duration-300 aria-pressed:text-white"
+                      className="cursor-pointer rounded-md py-2 text-sm font-medium text-black/60 transition aria-pressed:bg-white aria-pressed:text-black aria-pressed:shadow-sm"
                       aria-pressed={monthly === option}
                       onClick={() => setMonthly(option)}
                     >
@@ -362,12 +442,12 @@ export function DonateForm({
                   ))}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+              <div className="grid grid-cols-4 gap-2">
                 {presetAmounts.map((value) => (
                   <button
                     key={value}
                     type="button"
-                    className="chip font-display py-3 text-xl"
+                    className={`${choice} h-12 text-base font-semibold tabular-nums`}
                     aria-pressed={amount === String(value)}
                     onClick={() => setAmount(String(value))}
                   >
@@ -375,12 +455,12 @@ export function DonateForm({
                   </button>
                 ))}
               </div>
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
+              <label className="flex flex-col gap-2 text-sm font-medium">
                 {t("amount")}
                 <span className="relative" dir="ltr">
                   <span
                     aria-hidden="true"
-                    className="font-display pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-2xl text-black/35"
+                    className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-black/40"
                   >
                     $
                   </span>
@@ -392,33 +472,15 @@ export function DonateForm({
                     max={limits.maxCents / 100}
                     step="0.01"
                     required
+                    placeholder="0.00"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="input font-display ps-10 text-2xl"
+                    className={`${field} ps-9 text-lg font-semibold tabular-nums`}
                   />
                 </span>
               </label>
-              {total > 0 && (
-                <p className="pop-in text-forest -mt-2 flex items-center gap-2 text-sm font-medium">
-                  <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    className="size-4 fill-none stroke-current"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m5 12.5 4.5 4.5L19 7.5" />
-                  </svg>
-                  <span>
-                    {t(isMonthly ? "reachesCauseMonthly" : "reachesCause", {
-                      amount: formatUsd(fees.netCents, locale),
-                    })}
-                  </span>
-                </p>
-              )}
-              {!campaignSlug && (
-                <div className="flex flex-col gap-1.5 text-sm font-medium">
+              {canCategory && (
+                <div className="flex flex-col gap-2 text-sm font-medium">
                   <label htmlFor="donate-category">
                     {categories("donateLabel")}
                   </label>
@@ -427,7 +489,7 @@ export function DonateForm({
                     name="category"
                     value={category}
                     onValueChange={setCategory}
-                    className="h-auto rounded-none border-black/15 bg-white py-3 ps-4 pe-3 text-base font-normal data-[size=default]:h-auto focus-visible:border-forest focus-visible:ring-4 focus-visible:ring-lime/60"
+                    className="focus-visible:border-emerald-deep focus-visible:ring-emerald-deep/10 h-12 rounded-lg border-black/15 bg-white ps-4 pe-3 text-base font-normal data-[size=default]:h-12 focus-visible:ring-4"
                     options={[
                       { value: "", label: categories("donateAny") },
                       ...ZAKAT_CATEGORIES.map((key) => ({
@@ -443,7 +505,7 @@ export function DonateForm({
         </div>
       </Step>
 
-      <Step number={nextStep()} title={t("steps.details")}>
+      <Step number={++step} title={t("steps.details")}>
         {user ? (
           <p className="text-sm">{t("signedInAs", { email: user.email })}</p>
         ) : isMonthly ? (
@@ -458,65 +520,73 @@ export function DonateForm({
           </p>
         ) : (
           <div className="grid gap-4 @md:grid-cols-2">
-            <Field label={t("name")} name="name" autoComplete="name" required />
-            <Field
-              label={t("email")}
-              name="email"
-              type="email"
-              autoComplete="email"
-              dir="ltr"
-              required
-            />
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              {t("name")}
+              <input
+                name="name"
+                autoComplete="name"
+                required
+                className={field}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              {t("email")}
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                dir="ltr"
+                required
+                className={field}
+              />
+            </label>
           </div>
         )}
       </Step>
 
-      {/* Like a receipt: each fee on a dotted line, then the total. */}
       <section
         aria-label={t("breakdown.title")}
-        className="bg-paper flex flex-col gap-3 border border-dashed border-black/20 px-5 py-5 sm:px-6"
+        className="bg-canvas flex flex-col gap-3 rounded-xl p-5"
       >
-        <h2 className="kicker">{t("breakdown.title")}</h2>
-        <dl className="flex flex-col gap-2 text-sm">
-          {total > 0 && (
-            <>
-              {giftType && <Line label={t("breakdown.gift")} value={cents} />}
+        {total > 0 && (
+          <dl className="flex flex-col gap-1.5 text-sm">
+            {giftType && <Line label={t("breakdown.gift")} value={cents} />}
+            <Line
+              label={t("breakdown.card")}
+              value={fees.stripeFeeCents}
+              muted
+            />
+            {fees.platformFeeCents > 0 && (
               <Line
-                label={t("breakdown.card")}
-                value={fees.stripeFeeCents}
+                label={t("breakdown.platform")}
+                value={fees.platformFeeCents}
                 muted
               />
-              {fees.platformFeeCents > 0 && (
-                <Line
-                  label={t("breakdown.platform")}
-                  value={fees.platformFeeCents}
-                  muted
-                />
-              )}
-              <Line label={t("breakdown.cause")} value={fees.netCents} />
-            </>
-          )}
-          <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-black/15 pt-3">
-            <dt className="text-base font-semibold">
-              {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
-            </dt>
-            <dd className="font-display text-forest text-4xl tabular-nums">
-              <bdi>
-                <AnimatedNumber
-                  value={total}
-                  format={(c) => formatUsd(c, locale)}
-                />
-              </bdi>
-            </dd>
-          </div>
-        </dl>
+            )}
+            <Line label={t("breakdown.cause")} value={fees.netCents} />
+          </dl>
+        )}
+        <div
+          className={`flex items-baseline justify-between gap-4 ${total > 0 ? "border-t border-black/10 pt-3" : ""}`}
+        >
+          <span className="font-semibold">
+            {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
+          </span>
+          <span className="text-emerald-deep text-3xl font-semibold tabular-nums">
+            <bdi>
+              <AnimatedNumber value={total} format={money} />
+            </bdi>
+          </span>
+        </div>
         {total > 0 && (
           <p className="text-xs text-black/55">
             {t(giftType ? "breakdown.addedNote" : "breakdown.takenNote")}
           </p>
         )}
         {isMonthly && (
-          <p className="text-forest text-xs font-medium">{t("monthlyNote")}</p>
+          <p className="text-emerald-deep text-xs font-medium">
+            {t("monthlyNote")}
+          </p>
         )}
       </section>
 
@@ -530,7 +600,7 @@ export function DonateForm({
           <p
             key={attempt}
             role="alert"
-            className="shake flex flex-wrap gap-3 text-ink font-semibold"
+            className="shake text-ink flex flex-wrap gap-3 font-semibold"
           >
             {t("loginRequired")}
             <Link href={`/login${next}`} className="underline">
@@ -548,15 +618,15 @@ export function DonateForm({
                 ? problems("noReply")
                 : error === "AMOUNT_OUT_OF_RANGE"
                   ? problems("amountRange", {
-                      min: formatUsd(limits.minCents, locale),
-                      max: formatUsd(limits.maxCents, locale),
+                      min: money(limits.minCents),
+                      max: money(limits.maxCents),
                     })
                   : t(messageKeys[error] ?? "failed")}
           </p>
         ) : null}
         <button
           ref={payRef}
-          className={buttonClass}
+          className="bg-emerald-deep hover:bg-emerald flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
           disabled={busy || (isMonthly && !user)}
         >
           {busy ? (
@@ -568,18 +638,11 @@ export function DonateForm({
             t(isMonthly ? "startMonthly" : "continue")
           )}
         </button>
-        <LegalNotice kind="donate" />
-        <p className="text-center text-sm text-balance text-black/60">
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="me-1.5 inline size-4 fill-none stroke-current align-[-3px]"
-            strokeWidth="2"
-          >
-            <path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3" />
-          </svg>
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-black/55">
+          <Lock aria-hidden className="size-3.5 shrink-0" />
           {t("stripeNote")}
         </p>
+        <LegalNotice kind="donate" />
       </div>
 
       {total > 0 && !payInView && (
@@ -588,18 +651,15 @@ export function DonateForm({
             <span className="text-xs text-black/60">
               {t(isMonthly ? "monthlyTotal" : "breakdown.total")}
             </span>
-            <span className="font-display text-forest text-2xl tabular-nums">
+            <span className="text-emerald-deep text-2xl font-semibold tabular-nums">
               <bdi>
-                <AnimatedNumber
-                  value={total}
-                  format={(c) => formatUsd(c, locale)}
-                />
+                <AnimatedNumber value={total} format={money} />
               </bdi>
             </span>
           </div>
           <button
             type="button"
-            className="btn-primary ms-auto px-5 py-3"
+            className="bg-emerald-deep ms-auto rounded-lg px-5 py-3 text-sm font-semibold text-white"
             onClick={() =>
               payRef.current?.scrollIntoView({
                 behavior: "smooth",
@@ -630,24 +690,25 @@ export function Spinner() {
   );
 }
 
-/** One numbered part of the form, set off by a hairline. */
+/** One numbered part of the form. */
 function Step({
   number,
   title,
   children,
 }: {
-  number: string;
+  number: number;
   title: string;
   children: ReactNode;
 }) {
+  const locale = useLocale();
   return (
-    <section className="flex flex-col gap-4 border-t border-black/10 pt-7 first:border-t-0 first:pt-0">
-      <h2 className="flex items-baseline gap-3 text-lg font-semibold">
+    <section className="flex flex-col gap-4">
+      <h2 className="flex items-center gap-3 text-lg font-semibold">
         <span
           aria-hidden="true"
-          className="font-display text-lime-deep text-2xl tabular-nums"
+          className="bg-emerald-deep flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-white tabular-nums"
         >
-          {number}
+          {new Intl.NumberFormat(locale).format(number)}
         </span>
         {title}
       </h2>
@@ -656,7 +717,7 @@ function Step({
   );
 }
 
-/** A receipt line: the label, a dotted leader, then the amount. */
+/** A summary line: the label, then the amount. */
 function Line({
   label,
   value,
@@ -669,11 +730,9 @@ function Line({
   const locale = useLocale();
   return (
     <div
-      className={`flex items-baseline gap-2 ${muted ? "text-black/60" : "font-medium"}`}
+      className={`flex items-baseline justify-between gap-4 ${muted ? "text-black/55" : "font-medium"}`}
     >
-      <dt className="flex flex-1 items-baseline gap-2 after:flex-1 after:translate-y-[-3px] after:border-b after:border-dotted after:border-black/25 after:content-['']">
-        {label}
-      </dt>
+      <dt>{label}</dt>
       <dd className="tabular-nums">
         <bdi>{formatUsd(value, locale)}</bdi>
       </dd>

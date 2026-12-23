@@ -95,7 +95,7 @@ async function sendWithBrevo(
  */
 export async function sendMail(message: Omit<Mail.Options, "from">) {
   const { SMTP_HOST, MAIL_FROM, BREVO_API_KEY } = process.env;
-  const from = MAIL_FROM || "Zakat Portal <no-reply@example.org>";
+  const from = MAIL_FROM || "The Hope Good <no-reply@example.org>";
 
   // Tests save every email as a file, whatever else is set.
   const toFiles = process.env.MAIL_TO_FILES === "1";

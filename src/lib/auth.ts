@@ -66,12 +66,12 @@ async function sendInviteMail(
   if (request && !(await allow("authEmail", `reset:${user.email}`))) return;
   await sendMail({
     to: user.email,
-    subject: "You have been invited to Zakat Portal",
+    subject: "You have been invited to The Hope Good",
     ...mailLayout({
       heading: "You have been invited",
       paragraphs: [
         `Assalamu alaikum ${user.name},`,
-        "An account has been made for you on Zakat Portal. Choose a password to start using it.",
+        "An account has been made for you on The Hope Good. Choose a password to start using it.",
       ],
       button: { label: "Choose your password", url },
       note: 'The button works for one hour. If it has expired, use "Forgot password" on the login page with this email address.',
@@ -135,7 +135,7 @@ function create() {
       captcha({ provider: "cloudflare-turnstile", secretKey: turnstile }),
       // Authenticator-app codes. Required for admins (see requireAdmin);
       // anyone else may turn it on but does not have to.
-      twoFactor({ issuer: "Zakat Portal" }),
+      twoFactor({ issuer: "The Hope Good" }),
       // Must stay after twoFactor.
       loginLog,
     ],

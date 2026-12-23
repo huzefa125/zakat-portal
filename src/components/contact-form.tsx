@@ -1,12 +1,19 @@
 "use client";
 
 import { useScrollToError } from "@/components/use-scroll-to-error";
+import { HandHeart, Megaphone, MessageCircle, Receipt } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { buttonClass, Field } from "./form";
+import { ArrowDot } from "./folder";
+import { Field } from "./form";
 import { Turnstile } from "./turnstile";
 
-const topics = ["general", "donation", "receipt", "campaign"] as const;
+const topics = [
+  { key: "general", icon: MessageCircle },
+  { key: "donation", icon: HandHeart },
+  { key: "receipt", icon: Receipt },
+  { key: "campaign", icon: Megaphone },
+] as const;
 
 const errors: Record<string, string> = {
   TOO_MANY_REQUESTS: "tooMany",
@@ -99,8 +106,8 @@ export function ContactForm() {
       </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium">{t("topic")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {topics.map((topic, index) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {topics.map(({ key: topic, icon: Icon }, index) => (
             <label key={topic} className="cursor-pointer">
               <input
                 type="radio"
@@ -109,7 +116,12 @@ export function ContactForm() {
                 defaultChecked={index === 0}
                 className="peer sr-only"
               />
-              <span className="peer-checked:bg-forest peer-focus-visible:ring-lime/60 block rounded-none border border-black/15 px-4 py-2 text-sm transition peer-checked:border-transparent peer-checked:text-white peer-focus-visible:ring-4 hover:border-black/40">
+              <span className="peer-checked:bg-emerald-deep peer-focus-visible:ring-lime/60 bg-canvas hover:bg-stone flex h-full flex-col items-start gap-2 p-3 text-sm font-medium transition peer-checked:text-white peer-focus-visible:ring-4">
+                <Icon
+                  className="size-5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 {t(`topics.${topic}`)}
               </span>
             </label>
@@ -137,8 +149,12 @@ export function ContactForm() {
           {message}
         </p>
       )}
-      <button className={buttonClass} disabled={busy}>
+      <button
+        className="group bg-emerald-deep hover:bg-emerald flex items-center justify-between gap-4 py-2 ps-6 pe-2 text-base font-medium text-white transition disabled:opacity-60"
+        disabled={busy}
+      >
         {busy ? t("sending") : t("send")}
+        <ArrowDot className="bg-gold text-emerald-deep transition group-hover:scale-110" />
       </button>
     </form>
   );

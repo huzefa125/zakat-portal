@@ -38,8 +38,12 @@ export default async function MyDonationsPage({
   const t = await getTranslations("MyDonations");
   return (
     <main>
-      <PageHeader title={t("heading")} intro={t("intro")} />
-      <div className="container-page pt-2 pb-20">
+      <PageHeader
+        title={t("heading")}
+        intro={t("intro")}
+        image="promise-receipt"
+      />
+      <div className="container-page pt-10 pb-20">
         <Suspense fallback={<p>{t("loading")}</p>}>
           <Gifts searchParams={searchParams} />
         </Suspense>
@@ -192,6 +196,7 @@ async function Gifts({
                     general: receipt("general"),
                     giftType: (type, count) =>
                       receipt(`giftType.${type}`, { count }),
+                    purpose: (purpose) => receipt(`purpose.${purpose}`),
                   })}
                 </p>
                 <p className="text-sm text-black/60">

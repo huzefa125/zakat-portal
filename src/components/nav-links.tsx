@@ -83,14 +83,14 @@ export function NavLinks({ stacked = false }: { stacked?: boolean }) {
                 />
               </NavigationMenu.Trigger>
               <NavigationMenu.Content className="text-ink data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=from-]:slide-in-from-top-1 absolute start-0 top-full z-40 pt-4 whitespace-normal">
-                <div className="grid w-[620px] grid-cols-[1fr_220px] overflow-hidden border border-black/[0.06] bg-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.45)]">
-                  <ul className="flex flex-col gap-1 p-3">
+                <div className="grid w-[600px] grid-cols-[1fr_210px] overflow-hidden border border-black/[0.06] bg-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.45)]">
+                  <ul className="flex flex-col gap-1 p-2">
                     {zakatLinks.map(({ key, text, href, icon: Icon }) => (
                       <li key={key}>
                         <NavigationMenu.Link asChild active={isActive(href)}>
                           <Link
                             href={href}
-                            className="group/item hover:bg-brand-50 data-[active]:bg-brand-50 flex items-start gap-4 p-4 transition"
+                            className="group/item hover:bg-brand-50 data-[active]:bg-brand-50 flex items-start gap-3.5 p-3.5 transition"
                           >
                             <span className="bg-brand-50 text-emerald group-hover/item:bg-emerald flex size-11 shrink-0 items-center justify-center rounded-full transition group-hover/item:text-white">
                               <Icon className="size-5" aria-hidden />
@@ -108,19 +108,18 @@ export function NavLinks({ stacked = false }: { stacked?: boolean }) {
                       </li>
                     ))}
                   </ul>
-                  <div className="bg-forest relative flex flex-col justify-between gap-6 overflow-hidden p-6 text-white">
+                  <div className="bg-forest relative flex flex-col justify-between gap-3 overflow-hidden p-5 text-white">
                     {/* A soft gold glow in the corner. */}
                     <span
                       aria-hidden
                       className="bg-gold/30 absolute -end-12 -top-12 size-40 rounded-full blur-2xl"
                     />
-                    <div className="relative flex flex-col gap-2">
-                      <span className="text-lime text-4xl font-semibold">
+                    <div className="relative flex flex-col gap-1">
+                      <span className="text-lime text-3xl leading-none font-semibold">
                         2.5%
                       </span>
-                      <p className="font-semibold">{t("featureTitle")}</p>
-                      <p className="text-sm leading-snug text-white/70">
-                        {t("featureText")}
+                      <p className="mt-1 text-sm leading-snug font-semibold">
+                        {t("featureTitle")}
                       </p>
                     </div>
                     <NavigationMenu.Link asChild>

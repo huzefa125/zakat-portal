@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Forgot password" };
 export default function AdminForgotPasswordPage() {
   return (
     <AuthCard
-      brand="Zakat Portal Admin"
+      brand="The Hope Good Admin"
       title="Forgot password"
       description="Enter your email and we will send you a link to set a new password."
       footer={

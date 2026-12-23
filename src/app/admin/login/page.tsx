@@ -16,7 +16,7 @@ export default function AdminLoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface-sunken px-5 py-16">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Logo className="size-7" />
-        Zakat Portal Admin
+        The Hope Good Admin
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>

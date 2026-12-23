@@ -1,4 +1,4 @@
-# Zakat Portal
+# The Hope Good
 
 A donation platform for zakat and charity. One Next.js app serves four things:
 
@@ -71,7 +71,7 @@ Read in this order if you are new:
 
 Other references:
 
-- [Zakat Portal – Architecture.md](<Zakat Portal – Architecture.md>): the original design decisions and build plan. Its build checklist is ticked for what is in the code. Where it and `docs/` disagree, `docs/` and the code win.
+- [The Hope Good – Architecture.md](<The Hope Good – Architecture.md>): the original design decisions and build plan. Its build checklist is ticked for what is in the code. Where it and `docs/` disagree, `docs/` and the code win.
 - [src/modules/README.md](src/modules/README.md): module import rules
 - [deploy/README.md](deploy/README.md): one-time server setup
 

@@ -40,7 +40,7 @@ export function AdminSidebar({
                 </span>
                 <span className="grid leading-tight">
                   <span className="truncate text-sm font-semibold">
-                    Zakat Portal
+                    The Hope Good
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {AREAS[area].label}

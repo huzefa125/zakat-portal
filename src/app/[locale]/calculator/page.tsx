@@ -9,7 +9,7 @@ export default async function CalculatorPage() {
   return (
     <main>
       <PageHeader title={t("heading")} intro={t("intro")} />
-      <div className="container-page pt-2 pb-16">
+      <div className="container-page pt-10 pb-16">
         <Suspense fallback={<p>{t("loading")}</p>}>
           <WithPrices />
         </Suspense>

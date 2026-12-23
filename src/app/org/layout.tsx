@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s · Zakat Portal for organizations",
-    default: "Zakat Portal for organizations",
+    template: "%s · The Hope Good for organizations",
+    default: "The Hope Good for organizations",
   },
   robots: { index: false, follow: false },
 };
