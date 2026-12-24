@@ -16,6 +16,8 @@ export const QUEUES = {
   sweepReceipts: "sweep-receipts",
   pruneEvents: "prune-events",
   pruneLogins: "prune-logins",
+  /** Compares yesterday's Stripe payments with our records. */
+  reconcileStripe: "reconcile-stripe",
   /** Reads an uploaded organization document with AI. */
   checkOrgDocument: "check-org-document",
 } as const;
@@ -62,6 +64,12 @@ async function start(options: { worker: boolean }) {
   await boss.createQueue(QUEUES.sweepReceipts);
   await boss.createQueue(QUEUES.pruneEvents);
   await boss.createQueue(QUEUES.pruneLogins);
+  // A missed night is retried a few times over the next hours.
+  await boss.createQueue(QUEUES.reconcileStripe, {
+    retryLimit: 3,
+    retryDelay: 600,
+    retryBackoff: true,
+  });
   await boss.createQueue(QUEUES.checkOrgDocument, {
     retryLimit: 3,
     retryDelay: 60,

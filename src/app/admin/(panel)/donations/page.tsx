@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
@@ -13,6 +14,7 @@ import {
 import { usd, when } from "@/components/admin/format";
 import { StatusBadge, statusLabel } from "@/components/admin/status-badge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -93,7 +95,7 @@ async function Donations({
         size={filters.size}
         noun="donations"
       >
-        <p>
+        <p className="flex-1 text-right">
           Paid in this view, after refunds:{" "}
           <span className="font-medium text-foreground tabular-nums">
             {usd(result.paidCents)}
@@ -108,6 +110,13 @@ async function Donations({
             </>
           )}
         </p>
+        <Button variant="outline" size="sm" asChild>
+          {/* A plain link: the browser downloads the file. */}
+          <a href={exportHref(filters)} download>
+            <Download />
+            Download Excel
+          </a>
+        </Button>
       </ResultBar>
 
       {result.rows.length === 0 ? (
@@ -221,6 +230,18 @@ async function Donations({
 }
 
 const BASE = "/admin/donations";
+
+/** The Excel download for the filters and order on screen (every page). */
+function exportHref(filters: DonationFilters) {
+  const params = new URLSearchParams();
+  for (const key of FILTER_KEYS) {
+    const value = filters[key];
+    if (value) params.set(key, value);
+  }
+  params.set("sort", filters.sort);
+  params.set("dir", filters.dir);
+  return `${BASE}/export?${params}`;
+}
 const FILTER_KEYS = [
   "q",
   "status",

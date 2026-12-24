@@ -24,7 +24,8 @@ export {
   type RoleDetail,
   type RoleResult,
 } from "./roles";
-export { categoryTotals, dashboardStats } from "./dashboard";
+export { categoryTotals, dashboardStats, fundTotals } from "./dashboard";
+export { FUND_LABELS, FUNDS, fundOf, type Fund } from "./funds";
 export {
   campaignOptions,
   donationStatuses,

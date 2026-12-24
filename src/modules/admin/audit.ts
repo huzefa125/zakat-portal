@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = {
   "organization.reject": "Rejected an organization",
   "organization.suspend": "Suspended an organization",
   "settings.fees": "Changed fees or fixed gift prices",
+  "donations.export": "Downloaded donations as Excel",
   "role.create": "Created a role",
   "role.update": "Edited a role",
   "role.delete": "Deleted a role",

@@ -59,3 +59,12 @@ export { sendRecurringNotice } from "./recurring-mail";
 export { stripeRecurringGateway } from "./recurring-stripe";
 export { FeeNotSettled, recordStripeFee, unrecordedFeeIds } from "./stripe-fee";
 export { handleStripeEvent, pruneProcessedEvents } from "./webhook";
+export {
+  nightlyReconcile,
+  reconcile,
+  stripeLedger,
+  yesterday,
+  type Mismatch,
+  type PaymentLedger,
+  type StripePayment,
+} from "./reconcile";

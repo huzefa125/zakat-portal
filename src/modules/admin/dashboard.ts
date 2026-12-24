@@ -6,6 +6,7 @@ import {
   ZAKAT_CATEGORIES,
 } from "@/modules/campaigns/categories";
 import { requireAdmin } from "./access";
+import { FUND_LABELS, FUNDS, fundOf, type Fund } from "./funds";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -245,6 +246,36 @@ export async function dashboardStats() {
 }
 
 export type DashboardStats = Awaited<ReturnType<typeof dashboardStats>>;
+
+/**
+ * Paid giving per fund (Zakat, Sadaqah, fixed-price gifts), net of refunds,
+ * every fund in order. Funds with no gifts show zero, except "Not marked",
+ * which is left out once no gift needs it.
+ */
+export async function fundTotals() {
+  await requireAdmin("donations.view");
+  const rows = await db().donation.groupBy({
+    by: ["purpose", "giftType"],
+    where: { status: "PAID" },
+    _sum: { amountCents: true, refundedCents: true },
+    _count: true,
+  });
+  const totals = new Map<Fund, { cents: number; gifts: number }>(
+    FUNDS.map((fund) => [fund, { cents: 0, gifts: 0 }]),
+  );
+  for (const row of rows) {
+    const total = totals.get(fundOf(row))!;
+    total.cents += net(row._sum);
+    total.gifts += row._count;
+  }
+  return FUNDS.filter(
+    (fund) => fund !== "UNMARKED" || totals.get(fund)!.gifts > 0,
+  ).map((fund) => ({
+    key: fund,
+    label: FUND_LABELS[fund],
+    ...totals.get(fund)!,
+  }));
+}
 
 /**
  * Paid giving per zakat category, net of refunds: every category in order,

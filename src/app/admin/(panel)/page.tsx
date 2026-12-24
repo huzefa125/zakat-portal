@@ -39,6 +39,7 @@ import {
   currentAdmin,
   dashboardStats,
   donationStatuses,
+  fundTotals,
   type AdminUser,
 } from "@/modules/admin";
 import { orgAttention } from "@/modules/orgs";
@@ -107,9 +108,10 @@ async function Dashboard() {
   const [admin, orgs] = await Promise.all([currentAdmin(), orgAttention()]);
   if (!can(admin, "donations.view"))
     return <LimitedDashboard admin={admin} items={reviewItems(admin, orgs)} />;
-  const [stats, categories] = await Promise.all([
+  const [stats, categories, funds] = await Promise.all([
     dashboardStats(),
     categoryTotals(),
+    fundTotals(),
   ]);
 
   const kpis: Kpi[] = [
@@ -229,7 +231,10 @@ async function Dashboard() {
         <GiftSizeChart data={stats.giftSizes} />
       </div>
 
-      <CategoryCard rows={categories} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <FundCard rows={funds} />
+        <CategoryCard rows={categories} />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ShareDonut title="Guest or account" data={stats.byDonorType} />
@@ -293,6 +298,36 @@ async function Dashboard() {
         )}
       </SectionCard>
     </div>
+  );
+}
+
+/** Paid giving per fund, so Zakat and Sadaqah are never added together. */
+function FundCard({ rows }: { rows: Awaited<ReturnType<typeof fundTotals>> }) {
+  return (
+    <SectionCard icon={Landmark} title="By fund" bodyClassName="p-0">
+      <ul className="grid grid-cols-2">
+        {rows.map((row) => (
+          <li
+            key={row.key}
+            className="border-b px-4 py-3 odd:border-r [&:nth-last-child(-n+2)]:border-b-0"
+          >
+            <p className="text-sm text-muted-foreground">{row.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">
+              {usd(row.cents)}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {count(row.gifts)} paid gifts
+            </p>
+          </li>
+        ))}
+      </ul>
+      {rows.some((row) => row.key === "UNMARKED") && (
+        <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
+          &ldquo;Not marked&rdquo; is gifts made before donors chose Zakat or
+          Sadaqah.
+        </p>
+      )}
+    </SectionCard>
   );
 }
 

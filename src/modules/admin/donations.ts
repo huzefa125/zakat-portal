@@ -79,7 +79,7 @@ export function parseDonationFilters(
   };
 }
 
-function orderFor({
+export function orderFor({
   sort,
   dir,
 }: DonationFilters): Prisma.DonationOrderByWithRelationInput[] {
@@ -90,7 +90,7 @@ function orderFor({
   return [{ createdAt: dir }];
 }
 
-function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
+export function whereFor(filters: DonationFilters): Prisma.DonationWhereInput {
   const where: Prisma.DonationWhereInput = {};
   if (filters.status) where.status = filters.status;
   if (filters.campaign === "general") where.campaignId = null;
