@@ -1,0 +1,60 @@
+# Checks every push and pull request: lint, types, formatting, then the tests
+# against a throwaway PostgreSQL and stripe-mock (no real keys or email).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      # Same database and port as docker-compose.yml, so vitest.config.ts works unchanged.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: zakat
+          POSTGRES_PASSWORD: zakat_local
+          POSTGRES_DB: zakat_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U zakat"
+          --health-interval 2s
+          --health-retries 30
+      stripemock:
+        image: stripe/stripe-mock:latest
+        ports:
+          - 12111:12111
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      # Receipt PDFs are printed with Chromium in some tests.
+      - run: npx playwright-core install --with-deps chromium
+
+      - name: Lint
+        run: npx eslint
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Formatting
+        run: npx prettier --check .
+
+      - name: Tests
+        run: npm test
