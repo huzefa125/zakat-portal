@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Building2,
   FileText,
   HandCoins,
@@ -29,6 +30,12 @@ export const navItems: NavItem[] = [
     href: "/admin/donations",
     icon: HandCoins,
     need: "donations.view",
+  },
+  {
+    title: "Payouts",
+    href: "/admin/payouts",
+    icon: Banknote,
+    need: "payouts.view",
   },
   {
     title: "Fees and fixed gifts",
@@ -71,6 +78,7 @@ export const orgNavItems: NavItem[] = [
   { title: "Application", href: "/org/apply", icon: FileText },
   { title: "Campaigns", href: "/org/campaigns", icon: Megaphone },
   { title: "Donations", href: "/org/donations", icon: HandCoins },
+  { title: "Payouts", href: "/org/payouts", icon: Banknote },
 ];
 
 /** Which panel a shell component is drawn in. */

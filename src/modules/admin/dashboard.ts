@@ -6,6 +6,7 @@ import {
   ZAKAT_CATEGORIES,
 } from "@/modules/campaigns/categories";
 import { requireAdmin } from "./access";
+import { paidOutByFund } from "@/modules/payouts/balances";
 import { FUND_LABELS, FUNDS, fundOf, type Fund } from "./funds";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -268,12 +269,14 @@ export async function fundTotals() {
     total.cents += net(row._sum);
     total.gifts += row._count;
   }
+  const paidOut = await paidOutByFund();
   return FUNDS.filter(
     (fund) => fund !== "UNMARKED" || totals.get(fund)!.gifts > 0,
   ).map((fund) => ({
     key: fund,
     label: FUND_LABELS[fund],
     ...totals.get(fund)!,
+    paidOutCents: fund === "UNMARKED" ? 0 : (paidOut.get(fund) ?? 0),
   }));
 }
 

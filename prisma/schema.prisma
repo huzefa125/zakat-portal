@@ -171,6 +171,7 @@ model Organization {
   people    OrgPerson[]
   documents OrgDocument[]
   campaigns Campaign[]
+  payouts   Payout[]
 
   @@index([status])
 }
@@ -570,4 +571,81 @@ model LoginEvent {
   @@index([createdAt])
   @@index([userId, createdAt])
   @@index([ipAddress, createdAt])
+}
+
+/// Funds a payout can come out of. Gifts from before donors chose Zakat or
+/// Sadaqah count as Sadaqah.
+enum PayoutFund {
+  ZAKAT
+  SADAQAH
+  FITR
+  FIDYA
+  KAFFARAH
+}
+
+/// A payout goes REQUESTED -> FIRST_APPROVED -> APPROVED -> PAID. It can be
+/// REJECTED at either approval, or CANCELED by the organization before the
+/// first approval.
+enum PayoutStatus {
+  REQUESTED
+  FIRST_APPROVED
+  APPROVED
+  PAID
+  REJECTED
+  CANCELED
+}
+
+/// Money an organization asked for from what its campaigns raised. Two
+/// different admins approve it, then the transfer is recorded with proof.
+/// People are kept as id, name and email, so the history stays readable
+/// even if an account is removed later.
+model Payout {
+  id                String       @id @default(cuid())
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  fund              PayoutFund
+  /// In US cents.
+  amountCents       Int
+  /// What the money is for, written by the organization.
+  purpose           String
+  status            PayoutStatus @default(REQUESTED)
+
+  requestedById     String
+  requestedByName   String
+  requestedAt       DateTime     @default(now())
+
+  firstApprovedById   String?
+  firstApprovedByName String?
+  firstApprovedAt     DateTime?
+
+  finalApprovedById   String?
+  finalApprovedByName String?
+  finalApprovedAt     DateTime?
+
+  /// Set when rejected or canceled.
+  closedById        String?
+  closedByName      String?
+  closedAt          DateTime?
+  rejectReason      String?
+
+  /// The bank account at the time of the request: name, bank and last 4.
+  bankSnapshot      String       @default("")
+
+  paidById          String?
+  paidByName        String?
+  paidAt            DateTime?
+  /// The bank's reference for the transfer.
+  transferReference String?
+  /// Private Cloudinary file: the transfer receipt (PDF or image).
+  proofFileId       String?
+  /// What actually reached the organization, if not US dollars, such as
+  /// 8300000 with "INR" (in the currency's smallest unit).
+  sentMinor         Int?
+  sentCurrency      String?
+
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([organizationId, status])
+  @@index([status, createdAt])
 }

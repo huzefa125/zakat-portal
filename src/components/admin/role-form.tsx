@@ -73,6 +73,15 @@ export function RoleForm({
                   ) : (
                     <span className="text-xs text-muted-foreground">-</span>
                   )}
+                  {a.extra && (
+                    <div className="mt-2">
+                      <Box
+                        permission={a.extra.permission}
+                        text={a.extra.text}
+                        checked={has.has(a.extra.permission)}
+                      />
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

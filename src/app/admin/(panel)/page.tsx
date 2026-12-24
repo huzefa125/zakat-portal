@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowDownRight,
+  Banknote,
   ArrowUpRight,
   CalendarDays,
   CircleCheck,
@@ -43,6 +44,7 @@ import {
   type AdminUser,
 } from "@/modules/admin";
 import { orgAttention } from "@/modules/orgs";
+import { payoutsWaiting } from "@/modules/payouts";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -106,8 +108,24 @@ function reviewItems(
 
 async function Dashboard() {
   const [admin, orgs] = await Promise.all([currentAdmin(), orgAttention()]);
+  const waitingPayouts = await payoutsWaiting(admin);
+  const payoutItems: Attention[] = waitingPayouts
+    ? [
+        {
+          label: "Payouts waiting for you",
+          value: waitingPayouts,
+          icon: Banknote,
+          href: "/admin/payouts",
+        },
+      ]
+    : [];
   if (!can(admin, "donations.view"))
-    return <LimitedDashboard admin={admin} items={reviewItems(admin, orgs)} />;
+    return (
+      <LimitedDashboard
+        admin={admin}
+        items={[...reviewItems(admin, orgs), ...payoutItems]}
+      />
+    );
   const [stats, categories, funds] = await Promise.all([
     dashboardStats(),
     categoryTotals(),
@@ -194,6 +212,7 @@ async function Dashboard() {
       href: "/admin/donations?status=REFUNDED",
     },
     ...reviewItems(admin, orgs),
+    ...payoutItems,
   ];
 
   return (
@@ -318,6 +337,11 @@ function FundCard({ rows }: { rows: Awaited<ReturnType<typeof fundTotals>> }) {
             <p className="text-xs text-muted-foreground tabular-nums">
               {count(row.gifts)} paid gifts
             </p>
+            {row.paidOutCents > 0 && (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {usd(row.paidOutCents)} paid out
+              </p>
+            )}
           </li>
         ))}
       </ul>

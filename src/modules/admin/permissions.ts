@@ -12,13 +12,18 @@ export type Permission =
   | "organizations.manage"
   | "users.view"
   | "users.manage"
-  | "logins.view";
+  | "logins.view"
+  | "payouts.view"
+  | "payouts.approve"
+  | "payouts.final";
 
 type AreaInfo = {
   area: string;
   label: string;
   view: { permission: Permission; text: string };
   manage: { permission: Permission; text: string } | null;
+  /** A second "manage" permission, shown under the first. */
+  extra?: { permission: Permission; text: string };
 };
 
 /** The permissions screen: one row per area, with "view" and "manage". */
@@ -72,6 +77,22 @@ export const PERMISSION_AREAS: AreaInfo[] = [
     },
   },
   {
+    area: "payouts",
+    label: "Payouts",
+    view: {
+      permission: "payouts.view",
+      text: "See payout requests, balances and transfer proof.",
+    },
+    manage: {
+      permission: "payouts.approve",
+      text: "First approval: approve or reject requests, see full bank account numbers, and record the bank transfer.",
+    },
+    extra: {
+      permission: "payouts.final",
+      text: "Final approval: approve or reject payouts after the first approval. Nobody gives both approvals on one payout.",
+    },
+  },
+  {
     area: "logins",
     label: "Login log",
     view: {
@@ -82,22 +103,35 @@ export const PERMISSION_AREAS: AreaInfo[] = [
   },
 ];
 
-export const ALL_PERMISSIONS: Permission[] = PERMISSION_AREAS.flatMap((a) =>
-  a.manage ? [a.view.permission, a.manage.permission] : [a.view.permission],
+/** Each permission that needs another to make sense, mapped to its "view". */
+const VIEW_OF = new Map<Permission, Permission>(
+  PERMISSION_AREAS.flatMap((a) =>
+    [a.manage, a.extra].flatMap((p) =>
+      p ? [[p.permission, a.view.permission] as const] : [],
+    ),
+  ),
 );
+
+export const ALL_PERMISSIONS: Permission[] = PERMISSION_AREAS.flatMap((a) => [
+  a.view.permission,
+  ...(a.manage ? [a.manage.permission] : []),
+  ...(a.extra ? [a.extra.permission] : []),
+]);
 
 const known = new Set<string>(ALL_PERMISSIONS);
 
 /**
  * Keeps only known permissions, in a fixed order, and adds "view" wherever
- * "manage" is given: managing something you cannot see makes no sense.
+ * a manage permission is given: managing something you cannot see makes no
+ * sense.
  */
 export function cleanPermissions(values: Iterable<string>): Permission[] {
   const set = new Set<string>();
   for (const value of values) {
     if (!known.has(value)) continue;
     set.add(value);
-    if (value.endsWith(".manage")) set.add(value.replace(".manage", ".view"));
+    const view = VIEW_OF.get(value as Permission);
+    if (view) set.add(view);
   }
   return ALL_PERMISSIONS.filter((p) => set.has(p));
 }

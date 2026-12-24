@@ -21,13 +21,13 @@ export default function RolesPage({ searchParams }: PageProps<"/admin/roles">) {
 
 /** "Campaigns: manage" style labels for a role's permissions. */
 function summary(permissions: string[]) {
-  return PERMISSION_AREAS.flatMap((a) =>
-    a.manage && permissions.includes(a.manage.permission)
-      ? [`${a.label}: manage`]
-      : permissions.includes(a.view.permission)
-        ? [`${a.label}: view`]
-        : [],
-  );
+  return PERMISSION_AREAS.flatMap((a) => {
+    const extra = a.extra && permissions.includes(a.extra.permission);
+    if (a.manage && permissions.includes(a.manage.permission))
+      return [`${a.label}: ${extra ? "manage, final" : "manage"}`];
+    if (extra) return [`${a.label}: final approval`];
+    return permissions.includes(a.view.permission) ? [`${a.label}: view`] : [];
+  });
 }
 
 async function Roles({
